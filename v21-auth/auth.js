@@ -1,8 +1,10 @@
-/* V2.1 isolated account test. No demo-session or booking data is accessed. */
+/* V2.1.1 authenticated application shell; never reads demo data. */
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
   const mode = document.body.dataset.mode;
+  const appRoot = new URL('../',document.currentScript.src);
+  const protectedPage = mode !== 'login';
   const roles = ['student', 'reception', 'admin'];
   const sites = ['igk', 'trsat'];
   const storageKey = 'dom-app-v21-auth-session';
@@ -30,7 +32,7 @@
   function render() {
     document.documentElement.lang = lang;
     document.documentElement.dataset.theme = theme;
-    document.title = 'Dom App | ' + (mode==='login' ? tr(['Prijava','Sign in']) : tr(['Test računa','Account test']));
+    document.title = 'Dom App | ' + (mode==='login' ? tr(['Prijava','Sign in']) : tr(['Moj račun','My account']));
     for(const el of document.querySelectorAll('[data-hr][data-en]')) el.textContent = el.dataset[lang];
     for(const el of document.querySelectorAll('[data-lang]')) el.setAttribute('aria-pressed',String(el.dataset.lang===lang));
     $('theme').textContent = theme === 'dark' ? '☀':'☾';
@@ -39,6 +41,7 @@
     $('status').textContent = statusKey ? tr(messages[statusKey]) : '';
     if(account && user && mode==='account') {
       $('account-title').textContent=tr(['Moj račun','My account']);
+      for(const node of document.querySelectorAll('[data-person-name]'))node.textContent=account.firstName||'';
       $('person').textContent=[account.firstName,account.lastName].filter(Boolean).join(' ');
       $('account-email').textContent=user.email || '—';
       $('site').textContent=account.residenceId==='igk'?'IGK':'Trsat';
@@ -47,10 +50,10 @@
   }
   function notify(e='',s=''){errorKey=e;statusKey=s;render();}
   function setBusy(v){busy=v;if($('submit'))$('submit').disabled=v||!client;if($('logout'))$('logout').disabled=v||!client;}
-  function hideAccount(){account=null;user=null;if($('account-content')){$('account-content').hidden=true;for(const id of ['person','account-email','site','role'])$(id).textContent='';}}
-  function destination(a){return `${a.residenceId}-${a.role}.html`;}
+  function hideAccount(){account=null;user=null;if($('account-content')){$('account-content').hidden=true;for(const id of ['person','account-email','site','role'])$(id).textContent='';for(const node of document.querySelectorAll('[data-person-name]'))node.textContent='';}if($('auth-gate'))$('auth-gate').hidden=false;}
+  function destination(a){const page={student:'mainpage.html',reception:'recepcija.html',admin:'admin.html'}[a.role];return new URL((a.residenceId==='trsat'?'trsat/':'')+page,appRoot).href;}
   function safeAccount(a,u){return a && a.status==='ok' && a.id===u.id && sites.includes(a.residenceId) && roles.includes(a.role);}
-  function redirectLogin(reason='') {hideAccount();location.replace('index.html'+(reason?'?reason='+encodeURIComponent(reason):''));}
+  function redirectLogin(reason='') {hideAccount();const url=new URL('index.html',appRoot);if(reason)url.searchParams.set('reason',reason);location.replace(url.href);}
   function clearLocal(){try{sessionStorage.removeItem(storageKey);}catch{}}
   function validKey(k) {
     if(typeof k!=='string')return false;
@@ -85,7 +88,7 @@
       if(ae)throw ae;
       if(!safeAccount(a,ud.user)){await endSession();if(login)notify('denied');else redirectLogin('denied');return;}
       if(login || document.body.dataset.site!==a.residenceId || document.body.dataset.role!==a.role){location.replace(destination(a));return;}
-      account=a;user=ud.user;notify();$('account-content').hidden=false;
+      account=a;user=ud.user;notify();$('account-content').hidden=false;if($('auth-gate'))$('auth-gate').hidden=true;
     }catch{if(id===generation){hideAccount();notify('network');if($('retry'))$('retry').hidden=false;}}
     finally{if(id===generation)setBusy(false);}
   }
