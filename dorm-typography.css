@@ -1,0 +1,70 @@
+/* Dom App V1.20: authoritative shared type, language switch and navigation icons.
+   Load last on all pages, after module-specific and dark theme styles. */
+:root {
+  --dorm-font: ui-rounded,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --ui-lang-bg:#f0f8fc;--ui-lang-line:#c9e2ef;--ui-lang-ink:#275b78;
+  --ui-lang-active:#187ea6;--ui-lang-hover:#c9e8fc;
+  --ui-chevron:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m9 6 6 6-6 6' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  font-family:var(--dorm-font);font-synthesis:none;
+}
+html[data-theme=dark]{--ui-lang-bg:#1b3440;--ui-lang-line:#446a7e;--ui-lang-ink:#cfdee6;--ui-lang-active:#20637e;--ui-lang-hover:#1d3d51;}
+/* Identical typeface even in dialogs and dynamically rendered controls. */
+html,body,body *:not(svg):not(svg *),body *::before,body *::after {
+  font-family:var(--dorm-font)!important;font-synthesis:none!important;
+}
+input::file-selector-button{font-family:var(--dorm-font)!important;}
+body{font-size:14px;line-height:1.45;font-weight:400;}
+/* Consistent hierarchy: display greeting remains large, section titles use one scale. */
+body h1{font-weight:800!important;letter-spacing:-.7px!important;line-height:1.15!important;}
+body :is(.compact-header,.dc-brand,.ov-brand) h1{font-size:30px!important;}
+body :is(.compact-header .header-copy,.dc-brand,.ov-brand) p{font-size:13px!important;font-weight:400!important;line-height:1.45!important;}
+body h2{font-weight:750!important;letter-spacing:-.35px!important;}
+body :is(.panel,.dc-panel,.ov-section-head,.ov-day-panel,.restored-time-head,.compact-section-head) h2{font-size:18px!important;line-height:1.25!important;}
+body h3{font-weight:700!important;}
+/* All language switches, including the profile settings, share exact dimensions and colors. */
+html body .dorm-language{box-sizing:border-box!important;display:inline-flex!important;flex:0 0 auto!important;align-items:center!important;justify-content:center!important;gap:2px!important;padding:3px!important;width:76px!important;height:38px!important;min-width:76px!important;border:1px solid var(--ui-lang-line)!important;border-radius:10px!important;background:var(--ui-lang-bg)!important;color:var(--ui-lang-ink)!important;white-space:nowrap;vertical-align:middle;}
+html body .dorm-language button{box-sizing:border-box!important;display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 33px!important;min-width:33px!important;width:33px!important;height:30px!important;min-height:30px!important;margin:0!important;padding:0!important;border:0!important;border-radius:7px!important;background:transparent!important;color:var(--ui-lang-ink)!important;font-size:12px!important;font-weight:800!important;line-height:1!important;letter-spacing:0!important;box-shadow:none!important;transform:none!important;cursor:pointer;transition:background .2s,color .2s;}
+html body .dorm-language button[aria-pressed=true]{background:var(--ui-lang-active)!important;color:#fff!important;}
+html body .dorm-language button:hover:not([aria-pressed=true]){background:var(--ui-lang-hover)!important;}
+html body .dorm-language button:focus-visible{outline:2px solid #53a1ce!important;outline-offset:1px;}
+.dc-language-control{margin:12px 0 0!important;}
+/* One vector shape, independent of the platform font and module. */
+html body :is(.dorm-arrow,.machine-chevron){display:inline-block!important;width:18px!important;height:18px!important;flex:0 0 18px!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:currentColor!important;mask:var(--ui-chevron) center / 18px 18px no-repeat;-webkit-mask:var(--ui-chevron) center / 18px 18px no-repeat;}
+html body .dorm-arrow-right{transform:none!important;}
+html body .dorm-arrow-left{transform:rotate(180deg)!important;}
+html body .machine-chevron{transform:rotate(90deg)!important;color:inherit;transition:transform .22s;}
+html body [aria-expanded=true]>.machine-chevron{transform:rotate(-90deg)!important;}
+html body .notice>.arrow{color:#26728b;}
+html[data-theme=dark] body .notice>.arrow{color:#cce0e7;}
+html body .ov-chevron{color:var(--ov-accent);}
+html body .ov-nav{display:inline-flex;align-items:center;justify-content:center;}
+html body .ov-all{display:inline-flex;align-items:center;gap:4px;}
+html body .ov-all::after{content:"";display:inline-block;width:18px;height:18px;flex:0 0 18px;background:currentColor;mask:var(--ui-chevron) center / 18px 18px no-repeat;-webkit-mask:var(--ui-chevron) center / 18px 18px no-repeat;}
+html body :is(.home-return,.dc-back,.ov-home){display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;min-height:38px!important;padding:0 10px!important;border-radius:10px!important;font-size:12px!important;font-weight:750!important;line-height:1.2!important;white-space:nowrap;}
+html body .dorm-home-icon{display:block;width:18px!important;height:18px!important;flex:0 0 18px!important;}
+@media(max-width:600px){
+ body :is(.compact-header,.dc-brand,.ov-brand) h1{font-size:24px!important;}
+ body :is(.compact-header .header-copy,.dc-brand,.ov-brand) p{font-size:12px!important;}
+ body :is(.panel,.dc-panel,.ov-section-head,.ov-day-panel,.restored-time-head,.compact-section-head) h2{font-size:17px!important;}
+ .topbar,.ov-header{flex-wrap:wrap;}.topbar .top-actions,.ov-header .top-actions{margin-left:auto;}
+}
+@media(prefers-reduced-motion:reduce){html body .machine-chevron,html body .dorm-language button{transition:none!important;}}
+
+/* V1.21: Home, 8 px gap, HR/EN at the right edge of each header. */
+html body .dorm-header-actions {
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  flex:0 0 auto!important;flex-wrap:nowrap!important;gap:8px!important;
+  margin-left:auto!important;
+}
+html body .dorm-header-actions > :is(.home-return,.dc-back,.ov-home) {
+  order:0!important;margin:0!important;flex:0 0 auto!important;
+  box-sizing:border-box!important;height:38px!important;
+}
+html body .dorm-header-actions > .dorm-language {
+  order:1!important;margin:0!important;
+}
+html body .topbar > .dorm-language {margin-left:auto!important;}
+@media(max-width:600px){
+  html body .compact-header {flex-wrap:wrap!important;}
+  html body .dorm-header-actions {margin-left:auto!important;}
+}

@@ -1,0 +1,1128 @@
+/* Dark theme overrides generated from V1.17 design tokens and scoped per page. */
+html[data-theme="dark"][data-dorm-page="index"]{--ink:#d3ddeb;--muted:#ced7e0;--blue:#c7dcea;--teal:#c6eaee;--focus:#c5dbee;--card:#1f2933;--line:#394d60}
+html[data-theme="dark"][data-dorm-page="index"] body{background:radial-gradient(ellipse at 92% 10%,#22504f 0%,transparent 42%),radial-gradient(ellipse at 5% 90%,#1c344f 0%,transparent 46%),#193645}
+html[data-theme="dark"][data-dorm-page="index"] .shell{background:linear-gradient(140deg,#193145 0%,#244448 100%)}
+html[data-theme="dark"][data-dorm-page="index"] .round{border:1px solid #394d6055;background:#1f293320}
+html[data-theme="dark"][data-dorm-page="index"] .round:hover{background:#1f293335}
+html[data-theme="dark"][data-dorm-page="index"] .round:focus-visible{outline-color:#394d60}
+html[data-theme="dark"][data-dorm-page="index"] .dot{background:#70282c;border:1px solid #394d6044}
+html[data-theme="dark"][data-dorm-page="index"] .footer{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="index"] .dialog{border:1px solid #395260;background:#172d3f;box-shadow:0 22px 80px #0000005f}
+html[data-theme="dark"][data-dorm-page="index"] .dialog::backdrop{background:#173045a0}
+html[data-theme="dark"][data-dorm-page="index"] .primary{background:linear-gradient(125deg,#1e5376,#146a72);box-shadow:0 5px 15px #00000044}
+html[data-theme="dark"][data-dorm-page="index"] .small-pill{border:1px solid #496979;background:#1f293399;color:#cfd9e1}
+@media (min-width:760px){html[data-theme="dark"][data-dorm-page="index"] .shell{border:1px solid #394d60a0;box-shadow:0 15px 70px #00000040}}
+html[data-theme="dark"][data-dorm-page="index"] .role{background:#1f2933;border:1px solid #394d60;box-shadow:0 8px 26px #00000026}
+html[data-theme="dark"][data-dorm-page="index"] .role-arrow{color:#cadee6}
+html[data-theme="dark"][data-dorm-page="index"] .login-note svg{color:#c7e6ea}
+html[data-theme="dark"][data-dorm-page="index"] .secondary{border:1px solid #496979;background:#173440}
+@media (hover:hover) and (pointer:fine){html[data-theme="dark"][data-dorm-page="index"] .role:hover{background:#1d3d51;border-color:#3d6885;box-shadow:0 10px 25px #00000046}}
+html[data-theme="dark"][data-dorm-page="index"] .role:focus-visible{background:#1d3d51;border-color:#3d6885}
+@media (hover:none){html[data-theme="dark"][data-dorm-page="index"] .role:active{background:#1d3d51;border-color:#3d6885}}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-language{border:1px solid #446a7e;background:#1b3440;color:#cbdeea}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-language button{color:#cfdee6}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-language button[aria-pressed=true]{background:#20637e}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-language button:hover:not([aria-pressed=true]){background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-language button:focus-visible,html[data-theme="dark"][data-dorm-page="index"] .dorm-action:focus-visible{outline:2px solid #4d9ac4}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-quick-card{background:#1f2933;border:1px solid #395260}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-quick-card strong{color:#d2ddea}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-muted{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-action{border:1px solid #446a7e;background:#1f2933;color:#cadee9}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-action:hover{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-action.primary{background:#1e637d;border-color:#3395bb}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-action.primary:hover{background:#18546e}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-notice-count{background:#1e637d}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-dialog{border:1px solid #45667d;background:#1f2933;color:#d3deea;box-shadow:0 22px 65px #0000005f}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-dialog::backdrop{background:#1730456b}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-notice-item{border:1px solid #394f60;background:#182e3d}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-notice-item.unread{background:#193646;border-color:#3b6e87}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-notice-status{color:#cedde6}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-receipt-details{background:#1a3342;border:1px solid #335266}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-toast{background:#1f2933;border:1px solid #3f6d83;box-shadow:0 12px 36px #0000005f;color:#d2dfea}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-unread-summary{background:#1c3441;border:1px solid #365263;color:#cedde7}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-unread-count{background:#1e637d}
+html[data-theme="dark"][data-dorm-page="index"] #dorm-notices-dialog .dorm-notice-item{background:#1f2933;border:1px solid #385161}
+html[data-theme="dark"][data-dorm-page="index"] #dorm-notices-dialog .dorm-notice-item.unread{background:#183343;border-color:#3f6a83}
+@media (hover:hover){html[data-theme="dark"][data-dorm-page="index"] #dorm-notices-dialog .dorm-notice-item:hover{background:#1b374a;border-color:#3e6b84}}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-module-name{color:#d3deea}
+html[data-theme="dark"][data-dorm-page="index"] #dorm-notices-dialog .dorm-notice-action{color:#d1e6e1}
+html[data-theme="dark"][data-dorm-page="index"] #dorm-notices-dialog .dorm-notice-action.is-cancelled{color:#e2cacc}
+html[data-theme="dark"][data-dorm-page="index"] #dorm-notices-dialog .dorm-notice-detail{color:#d2dce5}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-notice-time{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-notice-empty{border:1px dashed #496879;color:#d2dce5}
+html[data-theme="dark"][data-dorm-page="index"] #dorm-notices-dialog .dorm-notice-footnote{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-live{color:#d2ddea}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-live-card{background:#1f2933;border:1px solid #44697e;box-shadow:0 6px 20px #00000024}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-live-range{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-live-state{color:#d0e7e3;background:#253e34}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-live-dot{background:#2a7460}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-live-details{background:#1b303e}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-live-caption{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-live-countdown{color:#c8dfea}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-live-progress{background:#253944}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-live-footer small{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-live-footer .dorm-action:hover{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-live-footer .dorm-action:focus-visible{outline:2px solid #4d9ac4}
+html[data-theme="dark"][data-dorm-page="index"] #dorm-notices-dialog .dorm-notice-item[data-module="dryers"].unread{background:#203e35;border-color:#49796e}
+@media (hover:hover){html[data-theme="dark"][data-dorm-page="index"] #dorm-notices-dialog .dorm-notice-item[data-module="dryers"]:hover{background:#24483d;border-color:#49796d}}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-live-card[data-module="dryers"]{border-color:#49796c}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-live-card[data-module="dryers"] .dorm-live-details{background:#1f3d35}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-live-card[data-module="dryers"] .dorm-live-countdown{color:#cbebe6}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-live-card[data-module="dryers"] .dorm-live-progress{background:#29443b}
+html[data-theme="dark"][data-dorm-page="index"] .dorm-live-card[data-module="dryers"] .dorm-action:hover{background:#284d46;border-color:#82bfb1}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"]{--ink:#d3ebe4;--muted:#cee0db;--blue:#c7eae0;--teal:#c7ede0;--focus:#c6ece1;--card:#1f2933;--line:#394d60}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] body{background:radial-gradient(ellipse at 92% 10%,#225040 0%,transparent 42%),radial-gradient(ellipse at 5% 90%,#1c4f41 0%,transparent 46%),#194538}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .shell{background:linear-gradient(140deg,#194538 0%,#24483c 100%)}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .round{border:1px solid #394d6055;background:#1f293320}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .round:hover{background:#1f293335}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .round:focus-visible{outline-color:#394d60}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dot{background:#70282c;border:1px solid #394d6044}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .footer{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dialog{border:1px solid #396055;background:#183d36;box-shadow:0 22px 80px #0000005f}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dialog::backdrop{background:#174538a0}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .primary{background:linear-gradient(125deg,#1e765c,#176f52);box-shadow:0 5px 15px #00000044}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .small-pill{border:1px solid #49796b;background:#1f293399;color:#cfe1db}
+@media (min-width:760px){html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .shell{border:1px solid #394d60a0;box-shadow:0 15px 70px #00000040}}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .tabs{border:1px solid #394d60;background:#1f2933a8}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .tab{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .tab[aria-selected=true]{background:#1f2933;color:#caebe1;box-shadow:0 2px 8px #00000034}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .panel{background:#1f2933ed;border:1px solid #394d60;box-shadow:0 6px 22px #00000024}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .step{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .step b{background:#1d5142;color:#caeae1}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .choice{background:#1f2933;border:1px solid #396055}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .choice:not(:disabled)[aria-pressed=true]{background:#1d5142;border-color:#78c9b2;box-shadow:0 0 0 1px #46cda6}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .choice:disabled{background:#233b36;border-color:#396056;color:#ccdfd9}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .date span{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .date small{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .machine small{color:#d2e3dd}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .machine.offline small{color:#e0cdcd}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .legend{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .legend i{border:1px solid #49796a}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .legend .selected{background:#1d5142;border-color:#78c9b2}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .legend .taken{background:#233b36;border-color:#396055}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .slot small{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .slot[data-state=free] small{color:#d0e7e4}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .slot[data-state=mine]{background:#253d38;color:#d1e9e0;border-color:#49796b}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .slot[data-state=blocked] small{color:#e0cdcd}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .slot[data-state=booked]{background:#233b36}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .slot[data-state=blocked]{background:#432118;border-color:#7c5145}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .booking-summary{border-top:1px solid #396055}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .booking-summary p{color:#d2e3de}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .secondary{border:1px solid #477b6b;background:#1f2933;color:#cce8e0}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .danger{color:#e1cacb;border-color:#7b474c}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .section-label{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .reservation{border:1px solid #396053;background:#1f2933}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .reservation p{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .state{background:#253e34;color:#d2e5e1}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .state.gray{background:#253e36;color:#cee0db}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .state.blocked{background:#462319;color:#e0cdcc}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .empty{border:1px dashed #49796b;color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .empty strong{color:#cfe8e1}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .note{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .note strong{color:#cee8e0}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .status-line{color:#cfebe1}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .status-line.error{color:#e3caca}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dialog input{border:1px solid #49796a}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .stat{border:1px solid #394d60;background:#1f2933dd}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .stat small{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .stat strong{color:#cbe9e0}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .subtle{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .tag{background:#1b4b3d;color:#cee7e0}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dialog .error{color:#e3caca}
+@media (hover:hover) and (pointer:fine){html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .choice:not(:disabled):hover,html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .secondary:hover,html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .tab:hover{background:#1d5142;border-color:#3d8570}}
+@media (hover:none){html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .choice:not(:disabled):active,html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .secondary:active{background:#1d5142}}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .date-input-wrap input{background:#1f2933;border:1px solid #477b6b;color:#cce8e0}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .date-window{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .periods button{color:#cce8e0}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .periods button[aria-pressed=true]{background:#1d5142;border-color:#78c9b2}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .slot-period-label{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .limit-panel{border:1px solid #396055;background:#1b3e34}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .limit-top{color:#d2e3de}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .limit-top strong{color:#cce8e0}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .limit-bar i{background:#28453c}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .limit-bar i.used{background:#3a7d68}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .limit-bar i.picked{background:#2a6e5a}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .limit-copy{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .booking-summary{background:#1a4236;border:1px solid #396055}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .selection-detail{color:#cfe1db!important}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .slot[aria-pressed=true] small{color:#caeae1}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .choice.slot:disabled[aria-pressed=true]{background:#1d5142}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-language{border:1px solid #447e6d;background:#1b4034;color:#cbeae1}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-language button{color:#cfe6df}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-language button[aria-pressed=true]{background:#207e61}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-language button:hover:not([aria-pressed=true]){background:#1d5142}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-language button:focus-visible,html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-action:focus-visible{outline:2px solid #4dc4a1}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-quick-card{background:#1f2933;border:1px solid #396055}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-quick-card strong{color:#d2eae3}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-muted{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-action{border:1px solid #447e6d;background:#1f2933;color:#cae9e0}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-action:hover{background:#1d5142}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-action.primary{background:#1e7d60;border-color:#33bb91}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-action.primary:hover{background:#186e54}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-notice-count{background:#1e7d60}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-dialog{border:1px solid #457d6d;background:#1f2933;color:#d3eae4;box-shadow:0 22px 65px #0000005f}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-dialog::backdrop{background:#1745386b}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-notice-item{border:1px solid #396055;background:#183d36}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-notice-item.unread{background:#194638;border-color:#3b8771}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-notice-status{color:#cee6df}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-receipt-details{background:#1a4236;border:1px solid #336658}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-toast{background:#1f2933;border:1px solid #3f836e;box-shadow:0 12px 36px #0000005f;color:#d2eae3}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-unread-summary{background:#1c4136;border:1px solid #366355;color:#cee7df}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-unread-count{background:#1e7d60}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] #dorm-notices-dialog .dorm-notice-item{background:#1f2933;border:1px solid #386156}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] #dorm-notices-dialog .dorm-notice-item.unread{background:#184336;border-color:#3f836f}
+@media (hover:hover){html[data-theme="dark"][data-dorm-page="recepcija-susilice"] #dorm-notices-dialog .dorm-notice-item:hover{background:#1b4a3b;border-color:#3e846e}}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-module-name{color:#d3eae4}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] #dorm-notices-dialog .dorm-notice-action{color:#d1e6e1}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] #dorm-notices-dialog .dorm-notice-action.is-cancelled{color:#e2cacc}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] #dorm-notices-dialog .dorm-notice-detail{color:#d2e5e0}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-notice-time{color:#ccdfda}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-notice-empty{border:1px dashed #49796b;color:#d2e5e0}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] #dorm-notices-dialog .dorm-notice-footnote{color:#ccdfda}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-live{color:#d2eae3}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-live-card{background:#1f2933;border:1px solid #447e6d;box-shadow:0 6px 20px #00000024}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-live-range{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-live-state{color:#d0e7e3;background:#253e34}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-live-dot{background:#2a7460}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-live-details{background:#1b3e34}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-live-caption{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-live-countdown{color:#c8eae0}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-live-progress{background:#25443b}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-live-footer small{color:#ccdfda}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-live-footer .dorm-action:hover{background:#1d5142}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-live-footer .dorm-action:focus-visible{outline:2px solid #4dc4a1}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-after-wash{background:#1f2933;border:1px solid #49796f}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .after-wash-controls select{border:1px solid #49796f;background:#1f2933;color:#d4eae7}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .after-wash-controls select:hover{background:#214138}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .after-wash-controls select:focus-visible{outline:2px solid #31b4a1}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] #dorm-notices-dialog .dorm-notice-item[data-module="dryers"].unread{background:#203e35;border-color:#49796e}
+@media (hover:hover){html[data-theme="dark"][data-dorm-page="recepcija-susilice"] #dorm-notices-dialog .dorm-notice-item[data-module="dryers"]:hover{background:#24483d;border-color:#49796d}}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-live-card[data-module="dryers"]{border-color:#49796c}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-live-card[data-module="dryers"] .dorm-live-details{background:#1f3d35}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-live-card[data-module="dryers"] .dorm-live-countdown{color:#cbebe6}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-live-card[data-module="dryers"] .dorm-live-progress{background:#29443b}
+html[data-theme="dark"][data-dorm-page="recepcija-susilice"] .dorm-live-card[data-module="dryers"] .dorm-action:hover{background:#284d46;border-color:#82bfb1}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-language{border:1px solid #446a7e;background:#1b3440;color:#cbdeea}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-language button{color:#cfdee6}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-language button[aria-pressed=true]{background:#20637e}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-language button:hover:not([aria-pressed=true]){background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-language button:focus-visible,html[data-theme="dark"][data-dorm-page="profil"] .dorm-action:focus-visible{outline:2px solid #4d9ac4}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-quick-card{background:#1f2933;border:1px solid #395260}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-quick-card strong{color:#d2ddea}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-muted{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-action{border:1px solid #446a7e;background:#1f2933;color:#cadee9}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-action:hover{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-action.primary{background:#1e637d;border-color:#3395bb}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-action.primary:hover{background:#18546e}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-notice-count{background:#1e637d}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-dialog{border:1px solid #45667d;background:#1f2933;color:#d3deea;box-shadow:0 22px 65px #0000005f}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-dialog::backdrop{background:#1730456b}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-notice-item{border:1px solid #394f60;background:#182e3d}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-notice-item.unread{background:#193646;border-color:#3b6e87}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-notice-status{color:#cedde6}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-receipt-details{background:#1a3342;border:1px solid #335266}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-toast{background:#1f2933;border:1px solid #3f6d83;box-shadow:0 12px 36px #0000005f;color:#d2dfea}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-unread-summary{background:#1c3441;border:1px solid #365263;color:#cedde7}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-unread-count{background:#1e637d}
+html[data-theme="dark"][data-dorm-page="profil"] #dorm-notices-dialog .dorm-notice-item{background:#1f2933;border:1px solid #385161}
+html[data-theme="dark"][data-dorm-page="profil"] #dorm-notices-dialog .dorm-notice-item.unread{background:#183343;border-color:#3f6a83}
+@media (hover:hover){html[data-theme="dark"][data-dorm-page="profil"] #dorm-notices-dialog .dorm-notice-item:hover{background:#1b374a;border-color:#3e6b84}}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-module-name{color:#d3deea}
+html[data-theme="dark"][data-dorm-page="profil"] #dorm-notices-dialog .dorm-notice-action{color:#d1e6e1}
+html[data-theme="dark"][data-dorm-page="profil"] #dorm-notices-dialog .dorm-notice-action.is-cancelled{color:#e2cacc}
+html[data-theme="dark"][data-dorm-page="profil"] #dorm-notices-dialog .dorm-notice-detail{color:#d2dce5}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-notice-time{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-notice-empty{border:1px dashed #496879;color:#d2dce5}
+html[data-theme="dark"][data-dorm-page="profil"] #dorm-notices-dialog .dorm-notice-footnote{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-live{color:#d2ddea}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-live-card{background:#1f2933;border:1px solid #44697e;box-shadow:0 6px 20px #00000024}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-live-range{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-live-state{color:#d0e7e3;background:#253e34}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-live-dot{background:#2a7460}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-live-details{background:#1b303e}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-live-caption{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-live-countdown{color:#c8dfea}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-live-progress{background:#253944}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-live-footer small{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-live-footer .dorm-action:hover{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-live-footer .dorm-action:focus-visible{outline:2px solid #4d9ac4}
+html[data-theme="dark"][data-dorm-page="profil"] #dorm-notices-dialog .dorm-notice-item[data-module="dryers"].unread{background:#203e35;border-color:#49796e}
+@media (hover:hover){html[data-theme="dark"][data-dorm-page="profil"] #dorm-notices-dialog .dorm-notice-item[data-module="dryers"]:hover{background:#24483d;border-color:#49796d}}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-live-card[data-module="dryers"]{border-color:#49796c}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-live-card[data-module="dryers"] .dorm-live-details{background:#1f3d35}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-live-card[data-module="dryers"] .dorm-live-countdown{color:#cbebe6}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-live-card[data-module="dryers"] .dorm-live-progress{background:#29443b}
+html[data-theme="dark"][data-dorm-page="profil"] .dorm-live-card[data-module="dryers"] .dorm-action:hover{background:#284d46;border-color:#82bfb1}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-language{border:1px solid #446a7e;background:#1b3440;color:#cbdeea}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-language button{color:#cfdee6}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-language button[aria-pressed=true]{background:#20637e}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-language button:hover:not([aria-pressed=true]){background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-language button:focus-visible,html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-action:focus-visible{outline:2px solid #4d9ac4}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-quick-card{background:#1f2933;border:1px solid #395260}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-quick-card strong{color:#d2ddea}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-muted{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-action{border:1px solid #446a7e;background:#1f2933;color:#cadee9}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-action:hover{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-action.primary{background:#1e637d;border-color:#3395bb}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-action.primary:hover{background:#18546e}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-notice-count{background:#1e637d}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-dialog{border:1px solid #45667d;background:#1f2933;color:#d3deea;box-shadow:0 22px 65px #0000005f}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-dialog::backdrop{background:#1730456b}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-notice-item{border:1px solid #394f60;background:#182e3d}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-notice-item.unread{background:#193646;border-color:#3b6e87}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-notice-status{color:#cedde6}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-receipt-details{background:#1a3342;border:1px solid #335266}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-toast{background:#1f2933;border:1px solid #3f6d83;box-shadow:0 12px 36px #0000005f;color:#d2dfea}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-unread-summary{background:#1c3441;border:1px solid #365263;color:#cedde7}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-unread-count{background:#1e637d}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] #dorm-notices-dialog .dorm-notice-item{background:#1f2933;border:1px solid #385161}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] #dorm-notices-dialog .dorm-notice-item.unread{background:#183343;border-color:#3f6a83}
+@media (hover:hover){html[data-theme="dark"][data-dorm-page="moje-rezervacije"] #dorm-notices-dialog .dorm-notice-item:hover{background:#1b374a;border-color:#3e6b84}}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-module-name{color:#d3deea}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] #dorm-notices-dialog .dorm-notice-action{color:#d1e6e1}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] #dorm-notices-dialog .dorm-notice-action.is-cancelled{color:#e2cacc}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] #dorm-notices-dialog .dorm-notice-detail{color:#d2dce5}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-notice-time{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-notice-empty{border:1px dashed #496879;color:#d2dce5}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] #dorm-notices-dialog .dorm-notice-footnote{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-live{color:#d2ddea}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-live-card{background:#1f2933;border:1px solid #44697e;box-shadow:0 6px 20px #00000024}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-live-range{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-live-state{color:#d0e7e3;background:#253e34}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-live-dot{background:#2a7460}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-live-details{background:#1b303e}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-live-caption{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-live-countdown{color:#c8dfea}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-live-progress{background:#253944}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-live-footer small{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-live-footer .dorm-action:hover{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-live-footer .dorm-action:focus-visible{outline:2px solid #4d9ac4}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] #dorm-notices-dialog .dorm-notice-item[data-module="dryers"].unread{background:#203e35;border-color:#49796e}
+@media (hover:hover){html[data-theme="dark"][data-dorm-page="moje-rezervacije"] #dorm-notices-dialog .dorm-notice-item[data-module="dryers"]:hover{background:#24483d;border-color:#49796d}}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-live-card[data-module="dryers"]{border-color:#49796c}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-live-card[data-module="dryers"] .dorm-live-details{background:#1f3d35}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-live-card[data-module="dryers"] .dorm-live-countdown{color:#cbebe6}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-live-card[data-module="dryers"] .dorm-live-progress{background:#29443b}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .dorm-live-card[data-module="dryers"] .dorm-action:hover{background:#284d46;border-color:#82bfb1}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .overview-upcoming{background:#1f2933eb;border:1px solid #395260;box-shadow:0 6px 18px #00000018;color:#d4ddea}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-all{color:#c8deea}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-subtitle{color:#ced8e1}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-booking{border:1px solid #395260;background:#1f2933;color:#d3deea}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-upcoming-list .ov-booking:hover{background:color-mix(in srgb,var(--ov-accent) 9%,#1f2933)}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-time{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-availability{color:#d1e2de}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-availability[data-state=busy]{color:#e7d9c9}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-availability[data-state=unknown]{color:#cbd5df}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-availability-note{color:#ced9e0}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-warning{color:#e3cdca}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-calendar-body{background:linear-gradient(125deg,#1b344c,#264746);color:#d4ddea}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-calendar-body button:focus-visible,html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-calendar-body a:focus-visible,html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .overview-upcoming a:focus-visible{outline:2px solid #399dcb}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-shell{background:#1f343be8;border:1px solid #394d60;box-shadow:0 18px 65px #0000002c}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-brand p{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-home,html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-small,html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-today{background:#1f2933;border:1px solid #496979;color:#c9dfeb}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-home:hover,html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-small:hover,html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-today:hover{background:#1b374a;border-color:#416981}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-calendar-body .dorm-language{background:#1f2933;border-color:#496879}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-calendar-body .dorm-language button{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-calendar-panel,html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-day-panel{background:#1f2933;border:1px solid #395260;box-shadow:0 5px 18px #00000020}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-nav{background:#1f2933;border:1px solid #395360;color:#c9dfeb}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-nav:hover{background:#1b364a}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-filter{border:1px solid #395160;background:#1f2933;color:#d1dbe2}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-filter:hover{background:#1a3241}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-filter[aria-pressed=true]{background:color-mix(in srgb,var(--ov-accent,#236688) 18%,#1f2933);border-color:var(--ov-accent,#3a98c7);color:#d2e0ea}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-weekday{color:#ccd8df}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-day{border:1px solid #395160;background:#182e3d;color:#d4dfe9}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-day:hover{background:#1a3448;border-color:#416981}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-day[aria-current=date]{border-color:#79abc8}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-day[aria-pressed=true]{background:#1d3d51;border-color:#67a2c6;box-shadow:inset 0 0 0 1px #439bd0}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-legend-item{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-count{background:#1e323f;color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-state{color:#cfe7e1;background:#253e34}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-state[data-state=past]{background:#24323c;color:#ccd6df}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-state[data-state=active]{background:#244238;color:#cfe7e1}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-empty{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-empty strong{color:#d4dfe9}
+html[data-theme="dark"][data-dorm-page="moje-rezervacije"] .ov-footer{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="praonica"]{--ink:#d3ddeb;--muted:#ced7e0;--blue:#c7dcea;--teal:#c6eaee;--focus:#c5dbee;--card:#1f2933;--line:#394d60}
+html[data-theme="dark"][data-dorm-page="praonica"] body{background:radial-gradient(ellipse at 92% 10%,#22504f 0%,transparent 42%),radial-gradient(ellipse at 5% 90%,#1c344f 0%,transparent 46%),#193645}
+html[data-theme="dark"][data-dorm-page="praonica"] .shell{background:linear-gradient(140deg,#193145 0%,#244448 100%)}
+html[data-theme="dark"][data-dorm-page="praonica"] .round{border:1px solid #394d6055;background:#1f293320}
+html[data-theme="dark"][data-dorm-page="praonica"] .round:hover{background:#1f293335}
+html[data-theme="dark"][data-dorm-page="praonica"] .round:focus-visible{outline-color:#394d60}
+html[data-theme="dark"][data-dorm-page="praonica"] .dot{background:#70282c;border:1px solid #394d6044}
+html[data-theme="dark"][data-dorm-page="praonica"] .footer{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="praonica"] .dialog{border:1px solid #395260;background:#172d3f;box-shadow:0 22px 80px #0000005f}
+html[data-theme="dark"][data-dorm-page="praonica"] .dialog::backdrop{background:#173045a0}
+html[data-theme="dark"][data-dorm-page="praonica"] .primary{background:linear-gradient(125deg,#1e5376,#146a72);box-shadow:0 5px 15px #00000044}
+html[data-theme="dark"][data-dorm-page="praonica"] .small-pill{border:1px solid #496979;background:#1f293399;color:#cfd9e1}
+@media (min-width:760px){html[data-theme="dark"][data-dorm-page="praonica"] .shell{border:1px solid #394d60a0;box-shadow:0 15px 70px #00000040}}
+html[data-theme="dark"][data-dorm-page="praonica"] .tabs{border:1px solid #394d60;background:#1f2933a8}
+html[data-theme="dark"][data-dorm-page="praonica"] .tab{color:#ced9e0}
+html[data-theme="dark"][data-dorm-page="praonica"] .tab[aria-selected=true]{background:#1f2933;color:#cadeeb;box-shadow:0 2px 8px #00000034}
+html[data-theme="dark"][data-dorm-page="praonica"] .panel{background:#1f2933ed;border:1px solid #394d60;box-shadow:0 6px 22px #00000024}
+html[data-theme="dark"][data-dorm-page="praonica"] .step{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="praonica"] .step b{background:#1d3d51;color:#caddea}
+html[data-theme="dark"][data-dorm-page="praonica"] .choice{background:#1f2933;border:1px solid #395260}
+html[data-theme="dark"][data-dorm-page="praonica"] .choice:not(:disabled)[aria-pressed=true]{background:#1d3d51;border-color:#78a8c9;box-shadow:0 0 0 1px #4695cd}
+html[data-theme="dark"][data-dorm-page="praonica"] .choice:disabled{background:#23313b;border-color:#395160;color:#ccd5df}
+html[data-theme="dark"][data-dorm-page="praonica"] .date span{color:#ced7e0}
+html[data-theme="dark"][data-dorm-page="praonica"] .date small{color:#ced7e0}
+html[data-theme="dark"][data-dorm-page="praonica"] .machine small{color:#d2e3e2}
+html[data-theme="dark"][data-dorm-page="praonica"] .machine.offline small{color:#e0cdcd}
+html[data-theme="dark"][data-dorm-page="praonica"] .legend{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="praonica"] .legend i{border:1px solid #496979}
+html[data-theme="dark"][data-dorm-page="praonica"] .legend .selected{background:#1d3d51;border-color:#78a8c9}
+html[data-theme="dark"][data-dorm-page="praonica"] .legend .taken{background:#23313b;border-color:#394e60}
+html[data-theme="dark"][data-dorm-page="praonica"] .slot small{color:#ced7e0}
+html[data-theme="dark"][data-dorm-page="praonica"] .slot[data-state=free] small{color:#d0e7e4}
+html[data-theme="dark"][data-dorm-page="praonica"] .slot[data-state=mine]{background:#253d38;color:#d1e9e6;border-color:#49796b}
+html[data-theme="dark"][data-dorm-page="praonica"] .slot[data-state=blocked] small{color:#e0cdcd}
+html[data-theme="dark"][data-dorm-page="praonica"] .slot[data-state=booked]{background:#23313b}
+html[data-theme="dark"][data-dorm-page="praonica"] .slot[data-state=blocked]{background:#432118;border-color:#7c5145}
+html[data-theme="dark"][data-dorm-page="praonica"] .booking-summary{border-top:1px solid #395360}
+html[data-theme="dark"][data-dorm-page="praonica"] .booking-summary p{color:#d2dbe3}
+html[data-theme="dark"][data-dorm-page="praonica"] .secondary{border:1px solid #476a7b;background:#1f2933;color:#ccdde8}
+html[data-theme="dark"][data-dorm-page="praonica"] .danger{color:#e1cacb;border-color:#7b474c}
+html[data-theme="dark"][data-dorm-page="praonica"] .section-label{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="praonica"] .reservation{border:1px solid #395360;background:#1f2933}
+html[data-theme="dark"][data-dorm-page="praonica"] .reservation p{color:#ced7e0}
+html[data-theme="dark"][data-dorm-page="praonica"] .state{background:#253e34;color:#d2e5e1}
+html[data-theme="dark"][data-dorm-page="praonica"] .state.gray{background:#25333e;color:#ced9e0}
+html[data-theme="dark"][data-dorm-page="praonica"] .state.blocked{background:#462319;color:#e0cdcc}
+html[data-theme="dark"][data-dorm-page="praonica"] .empty{border:1px dashed #496979;color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="praonica"] .empty strong{color:#cfdde8}
+html[data-theme="dark"][data-dorm-page="praonica"] .note{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="praonica"] .note strong{color:#cedee8}
+html[data-theme="dark"][data-dorm-page="praonica"] .status-line{color:#cfe7eb}
+html[data-theme="dark"][data-dorm-page="praonica"] .status-line.error{color:#e3caca}
+html[data-theme="dark"][data-dorm-page="praonica"] .dialog input{border:1px solid #496979}
+html[data-theme="dark"][data-dorm-page="praonica"] .stat{border:1px solid #394d60;background:#1f2933dd}
+html[data-theme="dark"][data-dorm-page="praonica"] .stat small{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="praonica"] .stat strong{color:#cbdee9}
+html[data-theme="dark"][data-dorm-page="praonica"] .subtle{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="praonica"] .tag{background:#1b3d4b;color:#cedee7}
+html[data-theme="dark"][data-dorm-page="praonica"] .dialog .error{color:#e3caca}
+@media (hover:hover) and (pointer:fine){html[data-theme="dark"][data-dorm-page="praonica"] .choice:not(:disabled):hover,html[data-theme="dark"][data-dorm-page="praonica"] .secondary:hover,html[data-theme="dark"][data-dorm-page="praonica"] .tab:hover{background:#1d3d51;border-color:#3d6885}}
+@media (hover:none){html[data-theme="dark"][data-dorm-page="praonica"] .choice:not(:disabled):active,html[data-theme="dark"][data-dorm-page="praonica"] .secondary:active{background:#1d3d51}}
+html[data-theme="dark"][data-dorm-page="praonica"] .date-input-wrap input{background:#1f2933;border:1px solid #476a7b;color:#ccdde8}
+html[data-theme="dark"][data-dorm-page="praonica"] .date-window{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="praonica"] .periods button{color:#ccdde8}
+html[data-theme="dark"][data-dorm-page="praonica"] .periods button[aria-pressed=true]{background:#1d3d51;border-color:#78a8c9}
+html[data-theme="dark"][data-dorm-page="praonica"] .slot-period-label{color:#ced9e0}
+html[data-theme="dark"][data-dorm-page="praonica"] .limit-panel{border:1px solid #395260;background:#1b303e}
+html[data-theme="dark"][data-dorm-page="praonica"] .limit-top{color:#d2dbe3}
+html[data-theme="dark"][data-dorm-page="praonica"] .limit-top strong{color:#ccdde8}
+html[data-theme="dark"][data-dorm-page="praonica"] .limit-bar i{background:#283a45}
+html[data-theme="dark"][data-dorm-page="praonica"] .limit-bar i.used{background:#3a6b7d}
+html[data-theme="dark"][data-dorm-page="praonica"] .limit-bar i.picked{background:#2a4e6e}
+html[data-theme="dark"][data-dorm-page="praonica"] .limit-copy{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="praonica"] .booking-summary{background:#1a3342;border:1px solid #395260}
+html[data-theme="dark"][data-dorm-page="praonica"] .selection-detail{color:#cfd9e1!important}
+html[data-theme="dark"][data-dorm-page="praonica"] .slot[aria-pressed=true] small{color:#caddea}
+html[data-theme="dark"][data-dorm-page="praonica"] .choice.slot:disabled[aria-pressed=true]{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="praonica"] .machine-list-summary{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="praonica"] .machine-list-summary strong{color:#ccdde8}
+html[data-theme="dark"][data-dorm-page="praonica"] .machine-reservation-card{border:1px solid #395260;background:#1f2933;box-shadow:0 3px 12px #00000012}
+html[data-theme="dark"][data-dorm-page="praonica"] .machine-reservation-toggle{background:#1f2933}
+html[data-theme="dark"][data-dorm-page="praonica"] .machine-reservation-meta{color:#ccdde8}
+html[data-theme="dark"][data-dorm-page="praonica"] .machine-reservation-next{color:#ced7e0}
+html[data-theme="dark"][data-dorm-page="praonica"] .machine-chevron{border-right:2px solid #5890b0;border-bottom:2px solid #5890b0}
+html[data-theme="dark"][data-dorm-page="praonica"] .machine-reservation-toggle[aria-expanded=true]{background:#1b303e}
+html[data-theme="dark"][data-dorm-page="praonica"] .machine-reservation-body{border-top:1px solid #395160}
+html[data-theme="dark"][data-dorm-page="praonica"] .timeline-section-title{color:#ccdde8}
+html[data-theme="dark"][data-dorm-page="praonica"] .timeline-day-heading h4{color:#d2dbe3}
+html[data-theme="dark"][data-dorm-page="praonica"] .timeline-day-heading>span{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="praonica"] .timeline:before{background:#2d5267}
+html[data-theme="dark"][data-dorm-page="praonica"] .timeline-item{border-bottom:1px solid #395360}
+html[data-theme="dark"][data-dorm-page="praonica"] .timeline-item:before{border:2px solid #394d60;box-shadow:0 0 0 1px #4695cd;background:#3b79a5}
+html[data-theme="dark"][data-dorm-page="praonica"] .timeline-item.archived:before{background:#758a97;box-shadow:0 0 0 1px #263c4a}
+html[data-theme="dark"][data-dorm-page="praonica"] .timeline-empty{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="praonica"] .machine-history{border-top:1px solid #395360}
+html[data-theme="dark"][data-dorm-page="praonica"] .machine-history-toggle{background:#1f2933;border:1px solid #395260;color:#cfd9e1}
+@media (hover:hover) and (pointer:fine){html[data-theme="dark"][data-dorm-page="praonica"] .machine-reservation-toggle:hover,html[data-theme="dark"][data-dorm-page="praonica"] .machine-history-toggle:hover{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="praonica"] .timeline-cancel:hover{background:#41181a;border-color:#7c464b}}
+@media (hover:none){html[data-theme="dark"][data-dorm-page="praonica"] .machine-reservation-toggle:active,html[data-theme="dark"][data-dorm-page="praonica"] .machine-history-toggle:active{background:#1d3d51}}
+html[data-theme="dark"][data-dorm-page="praonica"] body{background:radial-gradient(ellipse at 10% 12%,#204a55,transparent 58%),linear-gradient(125deg,#1b3d4b,#21434c)}
+html[data-theme="dark"][data-dorm-page="praonica"] .compact-shell{background:#1d303c}
+html[data-theme="dark"][data-dorm-page="praonica"] .page-column{background:linear-gradient(135deg,#182e3d,#1e353f)}
+html[data-theme="dark"][data-dorm-page="praonica"] .header-copy p{color:#ced7e0}
+html[data-theme="dark"][data-dorm-page="praonica"] .mobile-back,html[data-theme="dark"][data-dorm-page="praonica"] .info-button{color:#ccdeeb}
+html[data-theme="dark"][data-dorm-page="praonica"] .rules-panel{border:1px solid #46697c;background:#1a3746}
+html[data-theme="dark"][data-dorm-page="praonica"] .tabs{border:1px solid #395260;background:#1f3340}
+html[data-theme="dark"][data-dorm-page="praonica"] .tab[aria-selected=true]{background:linear-gradient(120deg,#2b718d,#1a5c77)}
+html[data-theme="dark"][data-dorm-page="praonica"] .status-line:not(:empty){background:#253f3f}
+html[data-theme="dark"][data-dorm-page="praonica"] .status-line.error:not(:empty){background:#431f18}
+html[data-theme="dark"][data-dorm-page="praonica"] .select-card{background:#1f2933;border:1px solid #496779;box-shadow:0 2px 6px #00000020}
+html[data-theme="dark"][data-dorm-page="praonica"] .select-card>svg{color:#c7ddeb}
+html[data-theme="dark"][data-dorm-page="praonica"] .select-card>svg:last-child{color:#d1dde6}
+html[data-theme="dark"][data-dorm-page="praonica"] .select-copy small{color:#ced7e0}
+html[data-theme="dark"][data-dorm-page="praonica"] .select-card:focus-within{outline:2px solid #78a8c9}
+html[data-theme="dark"][data-dorm-page="praonica"] .compact-meta{color:#ced7e0}
+html[data-theme="dark"][data-dorm-page="praonica"] .periods{border:1px solid #395360;background:#1e323f}
+html[data-theme="dark"][data-dorm-page="praonica"] .periods button{color:#d0dee7}
+html[data-theme="dark"][data-dorm-page="praonica"] .periods button[aria-pressed=true]{background:linear-gradient(125deg,#2c718d,#1a5d7a);box-shadow:0 2px 6px #00000044}
+html[data-theme="dark"][data-dorm-page="praonica"] .availability{background:#1f2933;border:1px solid #395260}
+html[data-theme="dark"][data-dorm-page="praonica"] .availability-block[data-picked=true]{box-shadow:inset 0 0 0 1px #38a0dc}
+html[data-theme="dark"][data-dorm-page="praonica"] .availability-axis{color:#ced9e0}
+html[data-theme="dark"][data-dorm-page="praonica"] .compact-legend .free{background:#2b3a47}
+html[data-theme="dark"][data-dorm-page="praonica"] .compact-legend .taken{background:#5a272b}
+html[data-theme="dark"][data-dorm-page="praonica"] .compact-legend .mine{background:#276a9c}
+html[data-theme="dark"][data-dorm-page="praonica"] .compact-legend .selected{background:#224c5e;border:1px solid #3593ca}
+html[data-theme="dark"][data-dorm-page="praonica"] .compact-legend .past{background:#758999}
+html[data-theme="dark"][data-dorm-page="praonica"] .compact-section-head h2 small{color:#ced7e0}
+html[data-theme="dark"][data-dorm-page="praonica"] .period-card{background:#1f2933;border:1px solid #395160;box-shadow:0 2px 6px #00000020}
+html[data-theme="dark"][data-dorm-page="praonica"] .period-toggle{background:#1f2933}
+html[data-theme="dark"][data-dorm-page="praonica"] .period-toggle .free-count{color:#cfe7e1}
+html[data-theme="dark"][data-dorm-page="praonica"] .period-toggle .picked-count{color:#c8deea}
+html[data-theme="dark"][data-dorm-page="praonica"] .period-toggle[aria-expanded=true]{background:#1a3448}
+html[data-theme="dark"][data-dorm-page="praonica"] .period-card.expanded{border-color:#3e6884}
+html[data-theme="dark"][data-dorm-page="praonica"] .period-content{background:#172e3f}
+html[data-theme="dark"][data-dorm-page="praonica"] .period-content .slot{box-shadow:0 2px 4px #00000014}
+html[data-theme="dark"][data-dorm-page="praonica"] .period-content .slot[data-state=booked],html[data-theme="dark"][data-dorm-page="praonica"] .period-content .slot[data-state=blocked]{background:#41181a;border-color:#7a4850;color:#dfccce}
+html[data-theme="dark"][data-dorm-page="praonica"] .period-content .slot[data-state=mine]{background:#1a3348;border-color:#396789;color:#cbddea}
+html[data-theme="dark"][data-dorm-page="praonica"] .period-content .slot[data-state=past]{background:#25333e;border-color:#395060;color:#ccd5df}
+html[data-theme="dark"][data-dorm-page="praonica"] .period-content .slot[aria-pressed=true]{background:#1d3d51;border-color:#78a8c9;box-shadow:inset 0 0 0 1px #4695cd}
+html[data-theme="dark"][data-dorm-page="praonica"] .slot-check{background:#1f6485}
+html[data-theme="dark"][data-dorm-page="praonica"] .compact-summary{border:1px solid #395260;background:#172d3ff7;box-shadow:0 -4px 20px #00000024}
+html[data-theme="dark"][data-dorm-page="praonica"] .summary-head{color:#d1dde5}
+html[data-theme="dark"][data-dorm-page="praonica"] .summary-head strong{color:#c7dcea}
+html[data-theme="dark"][data-dorm-page="praonica"] .summary-limit{color:#ced7e0}
+@media (hover:hover) and (pointer:fine){html[data-theme="dark"][data-dorm-page="praonica"] .select-card:hover,html[data-theme="dark"][data-dorm-page="praonica"] .period-toggle:hover,html[data-theme="dark"][data-dorm-page="praonica"] .mobile-back:hover,html[data-theme="dark"][data-dorm-page="praonica"] .info-button:hover{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="praonica"] .periods button:not([aria-pressed=true]):hover{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="praonica"] .period-toggle[aria-expanded=true]:hover{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="praonica"] .period-content .slot[data-state=free]:not([aria-pressed=true]):hover{background:#1d3d51}}
+@media (min-width:980px){html[data-theme="dark"][data-dorm-page="praonica"] .compact-shell{border:1px solid #394d60dd;box-shadow:0 16px 70px #0000004a}
+html[data-theme="dark"][data-dorm-page="praonica"] .mobile-back{border:1px solid #395260;background:#1f2933}}
+html[data-theme="dark"][data-dorm-page="praonica"] .periods .choice:not(:disabled)[aria-pressed=true]{background:linear-gradient(125deg,#2b718d,#1a5c77);box-shadow:0 2px 6px #00000044}
+html[data-theme="dark"][data-dorm-page="praonica"] .periods .choice:not(:disabled)[aria-pressed=true]:hover{background:linear-gradient(125deg,#2b718d,#1a5c77)}
+html[data-theme="dark"][data-dorm-page="praonica"] .restored-selectors .panel{background:#1f2933;border:1px solid #395060}
+html[data-theme="dark"][data-dorm-page="praonica"] .restored-selectors .choice:not([aria-pressed=true]){background:#1f2933}
+@media (hover:hover) and (pointer:fine){html[data-theme="dark"][data-dorm-page="praonica"] .restored-selectors .choice:not(:disabled):not([aria-pressed=true]):hover{background:#1d3d51;border-color:#3b6787}}
+html[data-theme="dark"][data-dorm-page="praonica"] .restored-selectors .choice[aria-pressed=true]{background:#1d3d51;border-color:#78a8c9;box-shadow:inset 0 0 0 1px #4695cd}
+html[data-theme="dark"][data-dorm-page="praonica"] .restored-booking-layout .compact-booking{background:#1f2933;border:1px solid #395060}
+html[data-theme="dark"][data-dorm-page="praonica"] .home-return{border:1px solid #395260;background:#1f2933;color:#ccdeeb}
+html[data-theme="dark"][data-dorm-page="praonica"] .home-return:focus-visible,html[data-theme="dark"][data-dorm-page="praonica"] .rules-link:focus-visible{outline:2px solid #589dc9}
+html[data-theme="dark"][data-dorm-page="praonica"] .rules-link{color:#ccdeeb}
+@media (hover:hover) and (pointer:fine){html[data-theme="dark"][data-dorm-page="praonica"] .home-return:hover,html[data-theme="dark"][data-dorm-page="praonica"] .rules-link:hover{background:#1d3d51;border-color:#3d6885}}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-language{border:1px solid #446a7e;background:#1b3440;color:#cbdeea}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-language button{color:#cfdee6}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-language button[aria-pressed=true]{background:#20637e}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-language button:hover:not([aria-pressed=true]){background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-language button:focus-visible,html[data-theme="dark"][data-dorm-page="praonica"] .dorm-action:focus-visible{outline:2px solid #4d9ac4}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-quick-card{background:#1f2933;border:1px solid #395260}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-quick-card strong{color:#d2ddea}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-muted{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-action{border:1px solid #446a7e;background:#1f2933;color:#cadee9}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-action:hover{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-action.primary{background:#1e637d;border-color:#3395bb}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-action.primary:hover{background:#18546e}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-notice-count{background:#1e637d}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-dialog{border:1px solid #45667d;background:#1f2933;color:#d3deea;box-shadow:0 22px 65px #0000005f}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-dialog::backdrop{background:#1730456b}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-notice-item{border:1px solid #394f60;background:#182e3d}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-notice-item.unread{background:#193646;border-color:#3b6e87}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-notice-status{color:#cedde6}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-receipt-details{background:#1a3342;border:1px solid #335266}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-toast{background:#1f2933;border:1px solid #3f6d83;box-shadow:0 12px 36px #0000005f;color:#d2dfea}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-unread-summary{background:#1c3441;border:1px solid #365263;color:#cedde7}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-unread-count{background:#1e637d}
+html[data-theme="dark"][data-dorm-page="praonica"] #dorm-notices-dialog .dorm-notice-item{background:#1f2933;border:1px solid #385161}
+html[data-theme="dark"][data-dorm-page="praonica"] #dorm-notices-dialog .dorm-notice-item.unread{background:#183343;border-color:#3f6a83}
+@media (hover:hover){html[data-theme="dark"][data-dorm-page="praonica"] #dorm-notices-dialog .dorm-notice-item:hover{background:#1b374a;border-color:#3e6b84}}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-module-name{color:#d3deea}
+html[data-theme="dark"][data-dorm-page="praonica"] #dorm-notices-dialog .dorm-notice-action{color:#d1e6e1}
+html[data-theme="dark"][data-dorm-page="praonica"] #dorm-notices-dialog .dorm-notice-action.is-cancelled{color:#e2cacc}
+html[data-theme="dark"][data-dorm-page="praonica"] #dorm-notices-dialog .dorm-notice-detail{color:#d2dce5}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-notice-time{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-notice-empty{border:1px dashed #496879;color:#d2dce5}
+html[data-theme="dark"][data-dorm-page="praonica"] #dorm-notices-dialog .dorm-notice-footnote{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-live{color:#d2ddea}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-live-card{background:#1f2933;border:1px solid #44697e;box-shadow:0 6px 20px #00000024}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-live-range{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-live-state{color:#d0e7e3;background:#253e34}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-live-dot{background:#2a7460}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-live-details{background:#1b303e}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-live-caption{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-live-countdown{color:#c8dfea}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-live-progress{background:#253944}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-live-footer small{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-live-footer .dorm-action:hover{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-live-footer .dorm-action:focus-visible{outline:2px solid #4d9ac4}
+html[data-theme="dark"][data-dorm-page="praonica"] #dorm-notices-dialog .dorm-notice-item[data-module="dryers"].unread{background:#203e35;border-color:#49796e}
+@media (hover:hover){html[data-theme="dark"][data-dorm-page="praonica"] #dorm-notices-dialog .dorm-notice-item[data-module="dryers"]:hover{background:#24483d;border-color:#49796d}}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-live-card[data-module="dryers"]{border-color:#49796c}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-live-card[data-module="dryers"] .dorm-live-details{background:#1f3d35}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-live-card[data-module="dryers"] .dorm-live-countdown{color:#cbebe6}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-live-card[data-module="dryers"] .dorm-live-progress{background:#29443b}
+html[data-theme="dark"][data-dorm-page="praonica"] .dorm-live-card[data-module="dryers"] .dorm-action:hover{background:#284d46;border-color:#82bfb1}
+html[data-theme="dark"][data-dorm-page="susilice"]{--ink:#d3ebe4;--muted:#cee0db;--blue:#c7eae0;--teal:#c7ede0;--focus:#c6ece1;--card:#1f2933;--line:#394d60}
+html[data-theme="dark"][data-dorm-page="susilice"] body{background:radial-gradient(ellipse at 92% 10%,#225040 0%,transparent 42%),radial-gradient(ellipse at 5% 90%,#1c4f41 0%,transparent 46%),#194538}
+html[data-theme="dark"][data-dorm-page="susilice"] .shell{background:linear-gradient(140deg,#194538 0%,#24483c 100%)}
+html[data-theme="dark"][data-dorm-page="susilice"] .round{border:1px solid #394d6055;background:#1f293320}
+html[data-theme="dark"][data-dorm-page="susilice"] .round:hover{background:#1f293335}
+html[data-theme="dark"][data-dorm-page="susilice"] .round:focus-visible{outline-color:#394d60}
+html[data-theme="dark"][data-dorm-page="susilice"] .dot{background:#70282c;border:1px solid #394d6044}
+html[data-theme="dark"][data-dorm-page="susilice"] .footer{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="susilice"] .dialog{border:1px solid #396055;background:#183d36;box-shadow:0 22px 80px #0000005f}
+html[data-theme="dark"][data-dorm-page="susilice"] .dialog::backdrop{background:#174538a0}
+html[data-theme="dark"][data-dorm-page="susilice"] .primary{background:linear-gradient(125deg,#1e765c,#176f52);box-shadow:0 5px 15px #00000044}
+html[data-theme="dark"][data-dorm-page="susilice"] .small-pill{border:1px solid #49796b;background:#1f293399;color:#cfe1db}
+@media (min-width:760px){html[data-theme="dark"][data-dorm-page="susilice"] .shell{border:1px solid #394d60a0;box-shadow:0 15px 70px #00000040}}
+html[data-theme="dark"][data-dorm-page="susilice"] .tabs{border:1px solid #394d60;background:#1f2933a8}
+html[data-theme="dark"][data-dorm-page="susilice"] .tab{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="susilice"] .tab[aria-selected=true]{background:#1f2933;color:#caebe1;box-shadow:0 2px 8px #00000034}
+html[data-theme="dark"][data-dorm-page="susilice"] .panel{background:#1f2933ed;border:1px solid #394d60;box-shadow:0 6px 22px #00000024}
+html[data-theme="dark"][data-dorm-page="susilice"] .step{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="susilice"] .step b{background:#1d5142;color:#caeae1}
+html[data-theme="dark"][data-dorm-page="susilice"] .choice{background:#1f2933;border:1px solid #396055}
+html[data-theme="dark"][data-dorm-page="susilice"] .choice:not(:disabled)[aria-pressed=true]{background:#1d5142;border-color:#78c9b2;box-shadow:0 0 0 1px #46cda6}
+html[data-theme="dark"][data-dorm-page="susilice"] .choice:disabled{background:#233b36;border-color:#396056;color:#ccdfd9}
+html[data-theme="dark"][data-dorm-page="susilice"] .date span{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="susilice"] .date small{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="susilice"] .machine small{color:#d2e3dd}
+html[data-theme="dark"][data-dorm-page="susilice"] .machine.offline small{color:#e0cdcd}
+html[data-theme="dark"][data-dorm-page="susilice"] .legend{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="susilice"] .legend i{border:1px solid #49796a}
+html[data-theme="dark"][data-dorm-page="susilice"] .legend .selected{background:#1d5142;border-color:#78c9b2}
+html[data-theme="dark"][data-dorm-page="susilice"] .legend .taken{background:#233b36;border-color:#396055}
+html[data-theme="dark"][data-dorm-page="susilice"] .slot small{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="susilice"] .slot[data-state=free] small{color:#d0e7e4}
+html[data-theme="dark"][data-dorm-page="susilice"] .slot[data-state=mine]{background:#253d38;color:#d1e9e0;border-color:#49796b}
+html[data-theme="dark"][data-dorm-page="susilice"] .slot[data-state=blocked] small{color:#e0cdcd}
+html[data-theme="dark"][data-dorm-page="susilice"] .slot[data-state=booked]{background:#233b36}
+html[data-theme="dark"][data-dorm-page="susilice"] .slot[data-state=blocked]{background:#432118;border-color:#7c5145}
+html[data-theme="dark"][data-dorm-page="susilice"] .booking-summary{border-top:1px solid #396055}
+html[data-theme="dark"][data-dorm-page="susilice"] .booking-summary p{color:#d2e3de}
+html[data-theme="dark"][data-dorm-page="susilice"] .secondary{border:1px solid #477b6b;background:#1f2933;color:#cce8e0}
+html[data-theme="dark"][data-dorm-page="susilice"] .danger{color:#e1cacb;border-color:#7b474c}
+html[data-theme="dark"][data-dorm-page="susilice"] .section-label{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="susilice"] .reservation{border:1px solid #396053;background:#1f2933}
+html[data-theme="dark"][data-dorm-page="susilice"] .reservation p{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="susilice"] .state{background:#253e34;color:#d2e5e1}
+html[data-theme="dark"][data-dorm-page="susilice"] .state.gray{background:#253e36;color:#cee0db}
+html[data-theme="dark"][data-dorm-page="susilice"] .state.blocked{background:#462319;color:#e0cdcc}
+html[data-theme="dark"][data-dorm-page="susilice"] .empty{border:1px dashed #49796b;color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="susilice"] .empty strong{color:#cfe8e1}
+html[data-theme="dark"][data-dorm-page="susilice"] .note{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="susilice"] .note strong{color:#cee8e0}
+html[data-theme="dark"][data-dorm-page="susilice"] .status-line{color:#cfebe1}
+html[data-theme="dark"][data-dorm-page="susilice"] .status-line.error{color:#e3caca}
+html[data-theme="dark"][data-dorm-page="susilice"] .dialog input{border:1px solid #49796a}
+html[data-theme="dark"][data-dorm-page="susilice"] .stat{border:1px solid #394d60;background:#1f2933dd}
+html[data-theme="dark"][data-dorm-page="susilice"] .stat small{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="susilice"] .stat strong{color:#cbe9e0}
+html[data-theme="dark"][data-dorm-page="susilice"] .subtle{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="susilice"] .tag{background:#1b4b3d;color:#cee7e0}
+html[data-theme="dark"][data-dorm-page="susilice"] .dialog .error{color:#e3caca}
+@media (hover:hover) and (pointer:fine){html[data-theme="dark"][data-dorm-page="susilice"] .choice:not(:disabled):hover,html[data-theme="dark"][data-dorm-page="susilice"] .secondary:hover,html[data-theme="dark"][data-dorm-page="susilice"] .tab:hover{background:#1d5142;border-color:#3d8570}}
+@media (hover:none){html[data-theme="dark"][data-dorm-page="susilice"] .choice:not(:disabled):active,html[data-theme="dark"][data-dorm-page="susilice"] .secondary:active{background:#1d5142}}
+html[data-theme="dark"][data-dorm-page="susilice"] .date-input-wrap input{background:#1f2933;border:1px solid #477b6b;color:#cce8e0}
+html[data-theme="dark"][data-dorm-page="susilice"] .date-window{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="susilice"] .periods button{color:#cce8e0}
+html[data-theme="dark"][data-dorm-page="susilice"] .periods button[aria-pressed=true]{background:#1d5142;border-color:#78c9b2}
+html[data-theme="dark"][data-dorm-page="susilice"] .slot-period-label{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="susilice"] .limit-panel{border:1px solid #396055;background:#1b3e34}
+html[data-theme="dark"][data-dorm-page="susilice"] .limit-top{color:#d2e3de}
+html[data-theme="dark"][data-dorm-page="susilice"] .limit-top strong{color:#cce8e0}
+html[data-theme="dark"][data-dorm-page="susilice"] .limit-bar i{background:#28453c}
+html[data-theme="dark"][data-dorm-page="susilice"] .limit-bar i.used{background:#3a7d68}
+html[data-theme="dark"][data-dorm-page="susilice"] .limit-bar i.picked{background:#2a6e5a}
+html[data-theme="dark"][data-dorm-page="susilice"] .limit-copy{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="susilice"] .booking-summary{background:#1a4236;border:1px solid #396055}
+html[data-theme="dark"][data-dorm-page="susilice"] .selection-detail{color:#cfe1db!important}
+html[data-theme="dark"][data-dorm-page="susilice"] .slot[aria-pressed=true] small{color:#caeae1}
+html[data-theme="dark"][data-dorm-page="susilice"] .choice.slot:disabled[aria-pressed=true]{background:#1d5142}
+html[data-theme="dark"][data-dorm-page="susilice"] .machine-list-summary{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="susilice"] .machine-list-summary strong{color:#cce8e0}
+html[data-theme="dark"][data-dorm-page="susilice"] .machine-reservation-card{border:1px solid #396055;background:#1f2933;box-shadow:0 3px 12px #00000012}
+html[data-theme="dark"][data-dorm-page="susilice"] .machine-reservation-toggle{background:#1f2933}
+html[data-theme="dark"][data-dorm-page="susilice"] .machine-reservation-meta{color:#cce8e0}
+html[data-theme="dark"][data-dorm-page="susilice"] .machine-reservation-next{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="susilice"] .machine-chevron{border-right:2px solid #58b096;border-bottom:2px solid #58b096}
+html[data-theme="dark"][data-dorm-page="susilice"] .machine-reservation-toggle[aria-expanded=true]{background:#1b3e34}
+html[data-theme="dark"][data-dorm-page="susilice"] .machine-reservation-body{border-top:1px solid #396054}
+html[data-theme="dark"][data-dorm-page="susilice"] .timeline-section-title{color:#cce8e0}
+html[data-theme="dark"][data-dorm-page="susilice"] .timeline-day-heading h4{color:#d2e3de}
+html[data-theme="dark"][data-dorm-page="susilice"] .timeline-day-heading>span{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="susilice"] .timeline:before{background:#2d6756}
+html[data-theme="dark"][data-dorm-page="susilice"] .timeline-item{border-bottom:1px solid #396053}
+html[data-theme="dark"][data-dorm-page="susilice"] .timeline-item:before{border:2px solid #394d60;box-shadow:0 0 0 1px #46cda6;background:#3ba587}
+html[data-theme="dark"][data-dorm-page="susilice"] .timeline-item.archived:before{background:#75978d;box-shadow:0 0 0 1px #264a40}
+html[data-theme="dark"][data-dorm-page="susilice"] .timeline-empty{color:#cfe1db}
+html[data-theme="dark"][data-dorm-page="susilice"] .machine-history{border-top:1px solid #396055}
+html[data-theme="dark"][data-dorm-page="susilice"] .machine-history-toggle{background:#1f2933;border:1px solid #396055;color:#cfe1db}
+@media (hover:hover) and (pointer:fine){html[data-theme="dark"][data-dorm-page="susilice"] .machine-reservation-toggle:hover,html[data-theme="dark"][data-dorm-page="susilice"] .machine-history-toggle:hover{background:#1d5142}
+html[data-theme="dark"][data-dorm-page="susilice"] .timeline-cancel:hover{background:#41181a;border-color:#7c464b}}
+@media (hover:none){html[data-theme="dark"][data-dorm-page="susilice"] .machine-reservation-toggle:active,html[data-theme="dark"][data-dorm-page="susilice"] .machine-history-toggle:active{background:#1d5142}}
+html[data-theme="dark"][data-dorm-page="susilice"] body{background:radial-gradient(ellipse at 10% 12%,#205544,transparent 58%),linear-gradient(125deg,#1b4b3d,#214c3f)}
+html[data-theme="dark"][data-dorm-page="susilice"] .compact-shell{background:#1d3c34}
+html[data-theme="dark"][data-dorm-page="susilice"] .page-column{background:linear-gradient(135deg,#183d36,#1e3f35)}
+html[data-theme="dark"][data-dorm-page="susilice"] .header-copy p{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="susilice"] .mobile-back,html[data-theme="dark"][data-dorm-page="susilice"] .info-button{color:#ccebe2}
+html[data-theme="dark"][data-dorm-page="susilice"] .rules-panel{border:1px solid #467c6b;background:#1a4639}
+html[data-theme="dark"][data-dorm-page="susilice"] .tabs{border:1px solid #396055;background:#1f4037}
+html[data-theme="dark"][data-dorm-page="susilice"] .tab[aria-selected=true]{background:linear-gradient(120deg,#2b8d6f,#1a775b)}
+html[data-theme="dark"][data-dorm-page="susilice"] .status-line:not(:empty){background:#253f36}
+html[data-theme="dark"][data-dorm-page="susilice"] .status-line.error:not(:empty){background:#431f18}
+html[data-theme="dark"][data-dorm-page="susilice"] .select-card{background:#1f2933;border:1px solid #49796a;box-shadow:0 2px 6px #00000020}
+html[data-theme="dark"][data-dorm-page="susilice"] .select-card>svg{color:#c7ebe0}
+html[data-theme="dark"][data-dorm-page="susilice"] .select-card>svg:last-child{color:#d1e6e0}
+html[data-theme="dark"][data-dorm-page="susilice"] .select-copy small{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="susilice"] .select-card:focus-within{outline:2px solid #78c9b2}
+html[data-theme="dark"][data-dorm-page="susilice"] .compact-meta{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="susilice"] .periods{border:1px solid #396053;background:#1e3f35}
+html[data-theme="dark"][data-dorm-page="susilice"] .periods button{color:#d0e7e1}
+html[data-theme="dark"][data-dorm-page="susilice"] .periods button[aria-pressed=true]{background:linear-gradient(125deg,#2c8d6f,#1a7a5c);box-shadow:0 2px 6px #00000044}
+html[data-theme="dark"][data-dorm-page="susilice"] .availability{background:#1f2933;border:1px solid #396054}
+html[data-theme="dark"][data-dorm-page="susilice"] .availability-block[data-picked=true]{box-shadow:inset 0 0 0 1px #38dcab}
+html[data-theme="dark"][data-dorm-page="susilice"] .availability-axis{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="susilice"] .compact-legend .free{background:#2b473f}
+html[data-theme="dark"][data-dorm-page="susilice"] .compact-legend .taken{background:#5a272b}
+html[data-theme="dark"][data-dorm-page="susilice"] .compact-legend .mine{background:#279c7b}
+html[data-theme="dark"][data-dorm-page="susilice"] .compact-legend .selected{background:#225e4c;border:1px solid #35ca9e}
+html[data-theme="dark"][data-dorm-page="susilice"] .compact-legend .past{background:#75998e}
+html[data-theme="dark"][data-dorm-page="susilice"] .compact-section-head h2 small{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="susilice"] .period-card{background:#1f2933;border:1px solid #396054;box-shadow:0 2px 6px #00000020}
+html[data-theme="dark"][data-dorm-page="susilice"] .period-toggle{background:#1f2933}
+html[data-theme="dark"][data-dorm-page="susilice"] .period-toggle .free-count{color:#cfe7e1}
+html[data-theme="dark"][data-dorm-page="susilice"] .period-toggle .picked-count{color:#c8eae0}
+html[data-theme="dark"][data-dorm-page="susilice"] .period-toggle[aria-expanded=true]{background:#1a483b}
+html[data-theme="dark"][data-dorm-page="susilice"] .period-card.expanded{border-color:#3e8470}
+html[data-theme="dark"][data-dorm-page="susilice"] .period-content{background:#173f34}
+html[data-theme="dark"][data-dorm-page="susilice"] .period-content .slot{box-shadow:0 2px 4px #00000014}
+html[data-theme="dark"][data-dorm-page="susilice"] .period-content .slot[data-state=booked],html[data-theme="dark"][data-dorm-page="susilice"] .period-content .slot[data-state=blocked]{background:#41181a;border-color:#7a4850;color:#dfccce}
+html[data-theme="dark"][data-dorm-page="susilice"] .period-content .slot[data-state=mine]{background:#1a483a;border-color:#398972;color:#cbeae1}
+html[data-theme="dark"][data-dorm-page="susilice"] .period-content .slot[data-state=past]{background:#253e36;border-color:#396055;color:#ccdfd9}
+html[data-theme="dark"][data-dorm-page="susilice"] .period-content .slot[aria-pressed=true]{background:#1d5142;border-color:#78c9b2;box-shadow:inset 0 0 0 1px #46cda6}
+html[data-theme="dark"][data-dorm-page="susilice"] .slot-check{background:#1f8566}
+html[data-theme="dark"][data-dorm-page="susilice"] .compact-summary{border:1px solid #396055;background:#172d3ff7;box-shadow:0 -4px 20px #00000024}
+html[data-theme="dark"][data-dorm-page="susilice"] .summary-head{color:#d1e5df}
+html[data-theme="dark"][data-dorm-page="susilice"] .summary-head strong{color:#c7eae0}
+html[data-theme="dark"][data-dorm-page="susilice"] .summary-limit{color:#cee0db}
+@media (hover:hover) and (pointer:fine){html[data-theme="dark"][data-dorm-page="susilice"] .select-card:hover,html[data-theme="dark"][data-dorm-page="susilice"] .period-toggle:hover,html[data-theme="dark"][data-dorm-page="susilice"] .mobile-back:hover,html[data-theme="dark"][data-dorm-page="susilice"] .info-button:hover{background:#1d5142}
+html[data-theme="dark"][data-dorm-page="susilice"] .periods button:not([aria-pressed=true]):hover{background:#1d5142}
+html[data-theme="dark"][data-dorm-page="susilice"] .period-toggle[aria-expanded=true]:hover{background:#1d5142}
+html[data-theme="dark"][data-dorm-page="susilice"] .period-content .slot[data-state=free]:not([aria-pressed=true]):hover{background:#1d5142}}
+@media (min-width:980px){html[data-theme="dark"][data-dorm-page="susilice"] .compact-shell{border:1px solid #394d60dd;box-shadow:0 16px 70px #0000004a}
+html[data-theme="dark"][data-dorm-page="susilice"] .mobile-back{border:1px solid #396055;background:#1f2933}}
+html[data-theme="dark"][data-dorm-page="susilice"] .periods .choice:not(:disabled)[aria-pressed=true]{background:linear-gradient(125deg,#2b8d6f,#1a775b);box-shadow:0 2px 6px #00000044}
+html[data-theme="dark"][data-dorm-page="susilice"] .periods .choice:not(:disabled)[aria-pressed=true]:hover{background:linear-gradient(125deg,#2b8d6f,#1a775b)}
+html[data-theme="dark"][data-dorm-page="susilice"] .restored-selectors .panel{background:#1f2933;border:1px solid #396054}
+html[data-theme="dark"][data-dorm-page="susilice"] .restored-selectors .choice:not([aria-pressed=true]){background:#1f2933}
+@media (hover:hover) and (pointer:fine){html[data-theme="dark"][data-dorm-page="susilice"] .restored-selectors .choice:not(:disabled):not([aria-pressed=true]):hover{background:#1d5142;border-color:#3b8771}}
+html[data-theme="dark"][data-dorm-page="susilice"] .restored-selectors .choice[aria-pressed=true]{background:#1d5142;border-color:#78c9b2;box-shadow:inset 0 0 0 1px #46cda6}
+html[data-theme="dark"][data-dorm-page="susilice"] .restored-booking-layout .compact-booking{background:#1f2933;border:1px solid #396054}
+html[data-theme="dark"][data-dorm-page="susilice"] .home-return{border:1px solid #396055;background:#1f2933;color:#ccebe2}
+html[data-theme="dark"][data-dorm-page="susilice"] .home-return:focus-visible,html[data-theme="dark"][data-dorm-page="susilice"] .rules-link:focus-visible{outline:2px solid #58c9a7}
+html[data-theme="dark"][data-dorm-page="susilice"] .rules-link{color:#ccebe2}
+@media (hover:hover) and (pointer:fine){html[data-theme="dark"][data-dorm-page="susilice"] .home-return:hover,html[data-theme="dark"][data-dorm-page="susilice"] .rules-link:hover{background:#1d5142;border-color:#3d8570}}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-language{border:1px solid #447e6d;background:#1b4034;color:#cbeae1}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-language button{color:#cfe6df}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-language button[aria-pressed=true]{background:#207e61}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-language button:hover:not([aria-pressed=true]){background:#1d5142}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-language button:focus-visible,html[data-theme="dark"][data-dorm-page="susilice"] .dorm-action:focus-visible{outline:2px solid #4dc4a1}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-quick-card{background:#1f2933;border:1px solid #396055}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-quick-card strong{color:#d2eae3}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-muted{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-action{border:1px solid #447e6d;background:#1f2933;color:#cae9e0}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-action:hover{background:#1d5142}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-action.primary{background:#1e7d60;border-color:#33bb91}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-action.primary:hover{background:#186e54}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-notice-count{background:#1e7d60}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-dialog{border:1px solid #457d6d;background:#1f2933;color:#d3eae4;box-shadow:0 22px 65px #0000005f}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-dialog::backdrop{background:#1745386b}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-notice-item{border:1px solid #396055;background:#183d36}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-notice-item.unread{background:#194638;border-color:#3b8771}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-notice-status{color:#cee6df}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-receipt-details{background:#1a4236;border:1px solid #336658}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-toast{background:#1f2933;border:1px solid #3f836e;box-shadow:0 12px 36px #0000005f;color:#d2eae3}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-unread-summary{background:#1c4136;border:1px solid #366355;color:#cee7df}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-unread-count{background:#1e7d60}
+html[data-theme="dark"][data-dorm-page="susilice"] #dorm-notices-dialog .dorm-notice-item{background:#1f2933;border:1px solid #386156}
+html[data-theme="dark"][data-dorm-page="susilice"] #dorm-notices-dialog .dorm-notice-item.unread{background:#184336;border-color:#3f836f}
+@media (hover:hover){html[data-theme="dark"][data-dorm-page="susilice"] #dorm-notices-dialog .dorm-notice-item:hover{background:#1b4a3b;border-color:#3e846e}}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-module-name{color:#d3eae4}
+html[data-theme="dark"][data-dorm-page="susilice"] #dorm-notices-dialog .dorm-notice-action{color:#d1e6e1}
+html[data-theme="dark"][data-dorm-page="susilice"] #dorm-notices-dialog .dorm-notice-action.is-cancelled{color:#e2cacc}
+html[data-theme="dark"][data-dorm-page="susilice"] #dorm-notices-dialog .dorm-notice-detail{color:#d2e5e0}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-notice-time{color:#ccdfda}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-notice-empty{border:1px dashed #49796b;color:#d2e5e0}
+html[data-theme="dark"][data-dorm-page="susilice"] #dorm-notices-dialog .dorm-notice-footnote{color:#ccdfda}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-live{color:#d2eae3}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-live-card{background:#1f2933;border:1px solid #447e6d;box-shadow:0 6px 20px #00000024}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-live-range{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-live-state{color:#d0e7e3;background:#253e34}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-live-dot{background:#2a7460}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-live-details{background:#1b3e34}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-live-caption{color:#cee0db}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-live-countdown{color:#c8eae0}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-live-progress{background:#25443b}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-live-footer small{color:#ccdfda}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-live-footer .dorm-action:hover{background:#1d5142}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-live-footer .dorm-action:focus-visible{outline:2px solid #4dc4a1}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-after-wash{background:#1f2933;border:1px solid #49796f}
+html[data-theme="dark"][data-dorm-page="susilice"] .after-wash-controls select{border:1px solid #49796f;background:#1f2933;color:#d4eae7}
+html[data-theme="dark"][data-dorm-page="susilice"] .after-wash-controls select:hover{background:#214138}
+html[data-theme="dark"][data-dorm-page="susilice"] .after-wash-controls select:focus-visible{outline:2px solid #31b4a1}
+html[data-theme="dark"][data-dorm-page="susilice"] #dorm-notices-dialog .dorm-notice-item[data-module="dryers"].unread{background:#203e35;border-color:#49796e}
+@media (hover:hover){html[data-theme="dark"][data-dorm-page="susilice"] #dorm-notices-dialog .dorm-notice-item[data-module="dryers"]:hover{background:#24483d;border-color:#49796d}}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-live-card[data-module="dryers"]{border-color:#49796c}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-live-card[data-module="dryers"] .dorm-live-details{background:#1f3d35}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-live-card[data-module="dryers"] .dorm-live-countdown{color:#cbebe6}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-live-card[data-module="dryers"] .dorm-live-progress{background:#29443b}
+html[data-theme="dark"][data-dorm-page="susilice"] .dorm-live-card[data-module="dryers"] .dorm-action:hover{background:#284d46;border-color:#82bfb1}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-language{border:1px solid #446a7e;background:#1b3440;color:#cbdeea}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-language button{color:#cfdee6}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-language button[aria-pressed=true]{background:#20637e}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-language button:hover:not([aria-pressed=true]){background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-language button:focus-visible,html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-action:focus-visible{outline:2px solid #4d9ac4}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-quick-card{background:#1f2933;border:1px solid #395260}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-quick-card strong{color:#d2ddea}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-muted{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-action{border:1px solid #446a7e;background:#1f2933;color:#cadee9}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-action:hover{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-action.primary{background:#1e637d;border-color:#3395bb}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-action.primary:hover{background:#18546e}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-notice-count{background:#1e637d}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-dialog{border:1px solid #45667d;background:#1f2933;color:#d3deea;box-shadow:0 22px 65px #0000005f}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-dialog::backdrop{background:#1730456b}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-notice-item{border:1px solid #394f60;background:#182e3d}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-notice-item.unread{background:#193646;border-color:#3b6e87}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-notice-status{color:#cedde6}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-receipt-details{background:#1a3342;border:1px solid #335266}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-toast{background:#1f2933;border:1px solid #3f6d83;box-shadow:0 12px 36px #0000005f;color:#d2dfea}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-unread-summary{background:#1c3441;border:1px solid #365263;color:#cedde7}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-unread-count{background:#1e637d}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] #dorm-notices-dialog .dorm-notice-item{background:#1f2933;border:1px solid #385161}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] #dorm-notices-dialog .dorm-notice-item.unread{background:#183343;border-color:#3f6a83}
+@media (hover:hover){html[data-theme="dark"][data-dorm-page="obavijesti-doma"] #dorm-notices-dialog .dorm-notice-item:hover{background:#1b374a;border-color:#3e6b84}}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-module-name{color:#d3deea}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] #dorm-notices-dialog .dorm-notice-action{color:#d1e6e1}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] #dorm-notices-dialog .dorm-notice-action.is-cancelled{color:#e2cacc}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] #dorm-notices-dialog .dorm-notice-detail{color:#d2dce5}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-notice-time{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-notice-empty{border:1px dashed #496879;color:#d2dce5}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] #dorm-notices-dialog .dorm-notice-footnote{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-live{color:#d2ddea}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-live-card{background:#1f2933;border:1px solid #44697e;box-shadow:0 6px 20px #00000024}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-live-range{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-live-state{color:#d0e7e3;background:#253e34}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-live-dot{background:#2a7460}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-live-details{background:#1b303e}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-live-caption{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-live-countdown{color:#c8dfea}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-live-progress{background:#253944}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-live-footer small{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-live-footer .dorm-action:hover{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-live-footer .dorm-action:focus-visible{outline:2px solid #4d9ac4}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] #dorm-notices-dialog .dorm-notice-item[data-module="dryers"].unread{background:#203e35;border-color:#49796e}
+@media (hover:hover){html[data-theme="dark"][data-dorm-page="obavijesti-doma"] #dorm-notices-dialog .dorm-notice-item[data-module="dryers"]:hover{background:#24483d;border-color:#49796d}}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-live-card[data-module="dryers"]{border-color:#49796c}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-live-card[data-module="dryers"] .dorm-live-details{background:#1f3d35}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-live-card[data-module="dryers"] .dorm-live-countdown{color:#cbebe6}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-live-card[data-module="dryers"] .dorm-live-progress{background:#29443b}
+html[data-theme="dark"][data-dorm-page="obavijesti-doma"] .dorm-live-card[data-module="dryers"] .dorm-action:hover{background:#284d46;border-color:#82bfb1}
+html[data-theme="dark"][data-dorm-page="mainpage"]{--ink:#d3ddeb;--muted:#ced7e0;--blue:#c7dcea;--teal:#c6eaee;--focus:#c5dbee;--card:#1f2933;--line:#394d60}
+html[data-theme="dark"][data-dorm-page="mainpage"] body{background:radial-gradient(ellipse at 92% 10%,#22504f 0%,transparent 42%),radial-gradient(ellipse at 5% 90%,#1c344f 0%,transparent 46%),#193645}
+html[data-theme="dark"][data-dorm-page="mainpage"] .shell{background:linear-gradient(140deg,#193145 0%,#244448 100%)}
+html[data-theme="dark"][data-dorm-page="mainpage"] .round{border:1px solid #394d6055;background:#1f293320}
+html[data-theme="dark"][data-dorm-page="mainpage"] .round:hover{background:#1f293335}
+html[data-theme="dark"][data-dorm-page="mainpage"] .round:focus-visible{outline-color:#394d60}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dot{background:#70282c;border:1px solid #394d6044}
+html[data-theme="dark"][data-dorm-page="mainpage"] .footer{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dialog{border:1px solid #395260;background:#172d3f;box-shadow:0 22px 80px #0000005f}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dialog::backdrop{background:#173045a0}
+html[data-theme="dark"][data-dorm-page="mainpage"] .primary{background:linear-gradient(125deg,#1e5376,#146a72);box-shadow:0 5px 15px #00000044}
+html[data-theme="dark"][data-dorm-page="mainpage"] .small-pill{border:1px solid #496979;background:#1f293399;color:#cfd9e1}
+@media (min-width:760px){html[data-theme="dark"][data-dorm-page="mainpage"] .shell{border:1px solid #394d60a0;box-shadow:0 15px 70px #00000040}}
+html[data-theme="dark"][data-dorm-page="mainpage"] .tile{background:#1f2933;box-shadow:0 7px 20px #00000024,inset 0 1px 0 #26394a66}
+html[data-theme="dark"][data-dorm-page="mainpage"] .notice{background:linear-gradient(110deg,#25504fa8,#183941b0);border:1px solid #394d6099;border-left:5px solid #4ac2c7;box-shadow:0 5px 14px #00000024}
+html[data-theme="dark"][data-dorm-page="mainpage"] .notice:hover{background:#174141}
+html[data-theme="dark"][data-dorm-page="mainpage"] .notice-title{color:#ccdeeb}
+html[data-theme="dark"][data-dorm-page="mainpage"] .notice-body{color:#d2dce3}
+html[data-theme="dark"][data-dorm-page="mainpage"] .notice>.arrow svg{color:#cce0e7}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dialog .module-note{border-left:3px solid #74b3ba}
+@media (hover:hover) and (pointer:fine){html[data-theme="dark"][data-dorm-page="mainpage"] .tile:hover{background-color:var(--tile-color,#1e3f53);border-color:var(--tile-color,#346c8d)}}
+html[data-theme="dark"][data-dorm-page="mainpage"] .tile:focus-visible{background-color:var(--tile-color,#1e3f53)}
+@media (hover:none){html[data-theme="dark"][data-dorm-page="mainpage"] .tile:active{background-color:var(--tile-color,#1e3f53)}}
+html[data-theme="dark"][data-dorm-page="mainpage"] .booking-module-links .dryer-link:hover{background:#284d46;border-color:#82bfb1}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-language{border:1px solid #446a7e;background:#1b3440;color:#cbdeea}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-language button{color:#cfdee6}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-language button[aria-pressed=true]{background:#20637e}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-language button:hover:not([aria-pressed=true]){background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-language button:focus-visible,html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-action:focus-visible{outline:2px solid #4d9ac4}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-quick-card{background:#1f2933;border:1px solid #395260}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-quick-card strong{color:#d2ddea}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-muted{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-action{border:1px solid #446a7e;background:#1f2933;color:#cadee9}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-action:hover{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-action.primary{background:#1e637d;border-color:#3395bb}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-action.primary:hover{background:#18546e}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-notice-count{background:#1e637d}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-dialog{border:1px solid #45667d;background:#1f2933;color:#d3deea;box-shadow:0 22px 65px #0000005f}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-dialog::backdrop{background:#1730456b}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-notice-item{border:1px solid #394f60;background:#182e3d}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-notice-item.unread{background:#193646;border-color:#3b6e87}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-notice-status{color:#cedde6}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-receipt-details{background:#1a3342;border:1px solid #335266}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-toast{background:#1f2933;border:1px solid #3f6d83;box-shadow:0 12px 36px #0000005f;color:#d2dfea}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-unread-summary{background:#1c3441;border:1px solid #365263;color:#cedde7}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-unread-count{background:#1e637d}
+html[data-theme="dark"][data-dorm-page="mainpage"] #dorm-notices-dialog .dorm-notice-item{background:#1f2933;border:1px solid #385161}
+html[data-theme="dark"][data-dorm-page="mainpage"] #dorm-notices-dialog .dorm-notice-item.unread{background:#183343;border-color:#3f6a83}
+@media (hover:hover){html[data-theme="dark"][data-dorm-page="mainpage"] #dorm-notices-dialog .dorm-notice-item:hover{background:#1b374a;border-color:#3e6b84}}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-module-name{color:#d3deea}
+html[data-theme="dark"][data-dorm-page="mainpage"] #dorm-notices-dialog .dorm-notice-action{color:#d1e6e1}
+html[data-theme="dark"][data-dorm-page="mainpage"] #dorm-notices-dialog .dorm-notice-action.is-cancelled{color:#e2cacc}
+html[data-theme="dark"][data-dorm-page="mainpage"] #dorm-notices-dialog .dorm-notice-detail{color:#d2dce5}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-notice-time{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-notice-empty{border:1px dashed #496879;color:#d2dce5}
+html[data-theme="dark"][data-dorm-page="mainpage"] #dorm-notices-dialog .dorm-notice-footnote{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-live{color:#d2ddea}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-live-card{background:#1f2933;border:1px solid #44697e;box-shadow:0 6px 20px #00000024}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-live-range{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-live-state{color:#d0e7e3;background:#253e34}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-live-dot{background:#2a7460}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-live-details{background:#1b303e}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-live-caption{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-live-countdown{color:#c8dfea}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-live-progress{background:#253944}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-live-footer small{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-live-footer .dorm-action:hover{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-live-footer .dorm-action:focus-visible{outline:2px solid #4d9ac4}
+html[data-theme="dark"][data-dorm-page="mainpage"] #dorm-notices-dialog .dorm-notice-item[data-module="dryers"].unread{background:#203e35;border-color:#49796e}
+@media (hover:hover){html[data-theme="dark"][data-dorm-page="mainpage"] #dorm-notices-dialog .dorm-notice-item[data-module="dryers"]:hover{background:#24483d;border-color:#49796d}}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-live-card[data-module="dryers"]{border-color:#49796c}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-live-card[data-module="dryers"] .dorm-live-details{background:#1f3d35}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-live-card[data-module="dryers"] .dorm-live-countdown{color:#cbebe6}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-live-card[data-module="dryers"] .dorm-live-progress{background:#29443b}
+html[data-theme="dark"][data-dorm-page="mainpage"] .dorm-live-card[data-module="dryers"] .dorm-action:hover{background:#284d46;border-color:#82bfb1}
+html[data-theme="dark"][data-dorm-page="mainpage"] .overview-upcoming{background:#1f2933eb;border:1px solid #395260;box-shadow:0 6px 18px #00000018;color:#d4ddea}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-all{color:#c8deea}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-subtitle{color:#ced8e1}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-booking{border:1px solid #395260;background:#1f2933;color:#d3deea}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-upcoming-list .ov-booking:hover{background:color-mix(in srgb,var(--ov-accent) 9%,#1f2933)}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-time{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-availability{color:#d1e2de}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-availability[data-state=busy]{color:#e7d9c9}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-availability[data-state=unknown]{color:#cbd5df}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-availability-note{color:#ced9e0}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-warning{color:#e3cdca}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-calendar-body{background:linear-gradient(125deg,#1b344c,#264746);color:#d4ddea}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-calendar-body button:focus-visible,html[data-theme="dark"][data-dorm-page="mainpage"] .ov-calendar-body a:focus-visible,html[data-theme="dark"][data-dorm-page="mainpage"] .overview-upcoming a:focus-visible{outline:2px solid #399dcb}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-shell{background:#1f343be8;border:1px solid #394d60;box-shadow:0 18px 65px #0000002c}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-brand p{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-home,html[data-theme="dark"][data-dorm-page="mainpage"] .ov-small,html[data-theme="dark"][data-dorm-page="mainpage"] .ov-today{background:#1f2933;border:1px solid #496979;color:#c9dfeb}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-home:hover,html[data-theme="dark"][data-dorm-page="mainpage"] .ov-small:hover,html[data-theme="dark"][data-dorm-page="mainpage"] .ov-today:hover{background:#1b374a;border-color:#416981}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-calendar-body .dorm-language{background:#1f2933;border-color:#496879}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-calendar-body .dorm-language button{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-calendar-panel,html[data-theme="dark"][data-dorm-page="mainpage"] .ov-day-panel{background:#1f2933;border:1px solid #395260;box-shadow:0 5px 18px #00000020}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-nav{background:#1f2933;border:1px solid #395360;color:#c9dfeb}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-nav:hover{background:#1b364a}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-filter{border:1px solid #395160;background:#1f2933;color:#d1dbe2}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-filter:hover{background:#1a3241}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-filter[aria-pressed=true]{background:color-mix(in srgb,var(--ov-accent,#236688) 18%,#1f2933);border-color:var(--ov-accent,#3a98c7);color:#d2e0ea}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-weekday{color:#ccd8df}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-day{border:1px solid #395160;background:#182e3d;color:#d4dfe9}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-day:hover{background:#1a3448;border-color:#416981}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-day[aria-current=date]{border-color:#79abc8}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-day[aria-pressed=true]{background:#1d3d51;border-color:#67a2c6;box-shadow:inset 0 0 0 1px #439bd0}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-legend-item{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-count{background:#1e323f;color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-state{color:#cfe7e1;background:#253e34}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-state[data-state=past]{background:#24323c;color:#ccd6df}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-state[data-state=active]{background:#244238;color:#cfe7e1}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-empty{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-empty strong{color:#d4dfe9}
+html[data-theme="dark"][data-dorm-page="mainpage"] .ov-footer{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-language{border:1px solid #446a7e;background:#1b3440;color:#cbdeea}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-language button{color:#cfdee6}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-language button[aria-pressed=true]{background:#20637e}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-language button:hover:not([aria-pressed=true]){background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-language button:focus-visible,html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-action:focus-visible{outline:2px solid #4d9ac4}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-quick-card{background:#1f2933;border:1px solid #395260}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-quick-card strong{color:#d2ddea}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-muted{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-action{border:1px solid #446a7e;background:#1f2933;color:#cadee9}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-action:hover{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-action.primary{background:#1e637d;border-color:#3395bb}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-action.primary:hover{background:#18546e}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-notice-count{background:#1e637d}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-dialog{border:1px solid #45667d;background:#1f2933;color:#d3deea;box-shadow:0 22px 65px #0000005f}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-dialog::backdrop{background:#1730456b}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-notice-item{border:1px solid #394f60;background:#182e3d}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-notice-item.unread{background:#193646;border-color:#3b6e87}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-notice-status{color:#cedde6}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-receipt-details{background:#1a3342;border:1px solid #335266}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-toast{background:#1f2933;border:1px solid #3f6d83;box-shadow:0 12px 36px #0000005f;color:#d2dfea}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-unread-summary{background:#1c3441;border:1px solid #365263;color:#cedde7}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-unread-count{background:#1e637d}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] #dorm-notices-dialog .dorm-notice-item{background:#1f2933;border:1px solid #385161}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] #dorm-notices-dialog .dorm-notice-item.unread{background:#183343;border-color:#3f6a83}
+@media (hover:hover){html[data-theme="dark"][data-dorm-page="lista-cekanja"] #dorm-notices-dialog .dorm-notice-item:hover{background:#1b374a;border-color:#3e6b84}}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-module-name{color:#d3deea}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] #dorm-notices-dialog .dorm-notice-action{color:#d1e6e1}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] #dorm-notices-dialog .dorm-notice-action.is-cancelled{color:#e2cacc}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] #dorm-notices-dialog .dorm-notice-detail{color:#d2dce5}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-notice-time{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-notice-empty{border:1px dashed #496879;color:#d2dce5}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] #dorm-notices-dialog .dorm-notice-footnote{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-live{color:#d2ddea}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-live-card{background:#1f2933;border:1px solid #44697e;box-shadow:0 6px 20px #00000024}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-live-range{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-live-state{color:#d0e7e3;background:#253e34}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-live-dot{background:#2a7460}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-live-details{background:#1b303e}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-live-caption{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-live-countdown{color:#c8dfea}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-live-progress{background:#253944}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-live-footer small{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-live-footer .dorm-action:hover{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-live-footer .dorm-action:focus-visible{outline:2px solid #4d9ac4}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] #dorm-notices-dialog .dorm-notice-item[data-module="dryers"].unread{background:#203e35;border-color:#49796e}
+@media (hover:hover){html[data-theme="dark"][data-dorm-page="lista-cekanja"] #dorm-notices-dialog .dorm-notice-item[data-module="dryers"]:hover{background:#24483d;border-color:#49796d}}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-live-card[data-module="dryers"]{border-color:#49796c}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-live-card[data-module="dryers"] .dorm-live-details{background:#1f3d35}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-live-card[data-module="dryers"] .dorm-live-countdown{color:#cbebe6}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-live-card[data-module="dryers"] .dorm-live-progress{background:#29443b}
+html[data-theme="dark"][data-dorm-page="lista-cekanja"] .dorm-live-card[data-module="dryers"] .dorm-action:hover{background:#284d46;border-color:#82bfb1}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"]{--ink:#d3ddeb;--muted:#ced7e0;--blue:#c7dcea;--teal:#c6eaee;--focus:#c5dbee;--card:#1f2933;--line:#394d60}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] body{background:radial-gradient(ellipse at 92% 10%,#22504f 0%,transparent 42%),radial-gradient(ellipse at 5% 90%,#1c344f 0%,transparent 46%),#193645}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .shell{background:linear-gradient(140deg,#193145 0%,#244448 100%)}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .round{border:1px solid #394d6055;background:#1f293320}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .round:hover{background:#1f293335}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .round:focus-visible{outline-color:#394d60}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dot{background:#70282c;border:1px solid #394d6044}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .footer{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dialog{border:1px solid #395260;background:#172d3f;box-shadow:0 22px 80px #0000005f}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dialog::backdrop{background:#173045a0}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .primary{background:linear-gradient(125deg,#1e5376,#146a72);box-shadow:0 5px 15px #00000044}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .small-pill{border:1px solid #496979;background:#1f293399;color:#cfd9e1}
+@media (min-width:760px){html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .shell{border:1px solid #394d60a0;box-shadow:0 15px 70px #00000040}}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .tabs{border:1px solid #394d60;background:#1f2933a8}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .tab{color:#ced9e0}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .tab[aria-selected=true]{background:#1f2933;color:#cadeeb;box-shadow:0 2px 8px #00000034}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .panel{background:#1f2933ed;border:1px solid #394d60;box-shadow:0 6px 22px #00000024}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .step{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .step b{background:#1d3d51;color:#caddea}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .choice{background:#1f2933;border:1px solid #395260}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .choice:not(:disabled)[aria-pressed=true]{background:#1d3d51;border-color:#78a8c9;box-shadow:0 0 0 1px #4695cd}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .choice:disabled{background:#23313b;border-color:#395160;color:#ccd5df}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .date span{color:#ced7e0}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .date small{color:#ced7e0}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .machine small{color:#d2e3e2}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .machine.offline small{color:#e0cdcd}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .legend{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .legend i{border:1px solid #496979}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .legend .selected{background:#1d3d51;border-color:#78a8c9}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .legend .taken{background:#23313b;border-color:#394e60}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .slot small{color:#ced7e0}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .slot[data-state=free] small{color:#d0e7e4}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .slot[data-state=mine]{background:#253d38;color:#d1e9e6;border-color:#49796b}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .slot[data-state=blocked] small{color:#e0cdcd}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .slot[data-state=booked]{background:#23313b}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .slot[data-state=blocked]{background:#432118;border-color:#7c5145}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .booking-summary{border-top:1px solid #395360}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .booking-summary p{color:#d2dbe3}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .secondary{border:1px solid #476a7b;background:#1f2933;color:#ccdde8}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .danger{color:#e1cacb;border-color:#7b474c}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .section-label{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .reservation{border:1px solid #395360;background:#1f2933}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .reservation p{color:#ced7e0}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .state{background:#253e34;color:#d2e5e1}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .state.gray{background:#25333e;color:#ced9e0}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .state.blocked{background:#462319;color:#e0cdcc}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .empty{border:1px dashed #496979;color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .empty strong{color:#cfdde8}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .note{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .note strong{color:#cedee8}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .status-line{color:#cfe7eb}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .status-line.error{color:#e3caca}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dialog input{border:1px solid #496979}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .stat{border:1px solid #394d60;background:#1f2933dd}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .stat small{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .stat strong{color:#cbdee9}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .subtle{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .tag{background:#1b3d4b;color:#cedee7}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dialog .error{color:#e3caca}
+@media (hover:hover) and (pointer:fine){html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .choice:not(:disabled):hover,html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .secondary:hover,html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .tab:hover{background:#1d3d51;border-color:#3d6885}}
+@media (hover:none){html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .choice:not(:disabled):active,html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .secondary:active{background:#1d3d51}}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .date-input-wrap input{background:#1f2933;border:1px solid #476a7b;color:#ccdde8}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .date-window{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .periods button{color:#ccdde8}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .periods button[aria-pressed=true]{background:#1d3d51;border-color:#78a8c9}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .slot-period-label{color:#ced9e0}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .limit-panel{border:1px solid #395260;background:#1b303e}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .limit-top{color:#d2dbe3}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .limit-top strong{color:#ccdde8}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .limit-bar i{background:#283a45}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .limit-bar i.used{background:#3a6b7d}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .limit-bar i.picked{background:#2a4e6e}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .limit-copy{color:#cfd9e1}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .booking-summary{background:#1a3342;border:1px solid #395260}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .selection-detail{color:#cfd9e1!important}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .slot[aria-pressed=true] small{color:#caddea}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .choice.slot:disabled[aria-pressed=true]{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-language{border:1px solid #446a7e;background:#1b3440;color:#cbdeea}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-language button{color:#cfdee6}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-language button[aria-pressed=true]{background:#20637e}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-language button:hover:not([aria-pressed=true]){background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-language button:focus-visible,html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-action:focus-visible{outline:2px solid #4d9ac4}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-quick-card{background:#1f2933;border:1px solid #395260}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-quick-card strong{color:#d2ddea}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-muted{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-action{border:1px solid #446a7e;background:#1f2933;color:#cadee9}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-action:hover{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-action.primary{background:#1e637d;border-color:#3395bb}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-action.primary:hover{background:#18546e}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-notice-count{background:#1e637d}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-dialog{border:1px solid #45667d;background:#1f2933;color:#d3deea;box-shadow:0 22px 65px #0000005f}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-dialog::backdrop{background:#1730456b}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-notice-item{border:1px solid #394f60;background:#182e3d}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-notice-item.unread{background:#193646;border-color:#3b6e87}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-notice-status{color:#cedde6}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-receipt-details{background:#1a3342;border:1px solid #335266}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-toast{background:#1f2933;border:1px solid #3f6d83;box-shadow:0 12px 36px #0000005f;color:#d2dfea}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-unread-summary{background:#1c3441;border:1px solid #365263;color:#cedde7}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-unread-count{background:#1e637d}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] #dorm-notices-dialog .dorm-notice-item{background:#1f2933;border:1px solid #385161}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] #dorm-notices-dialog .dorm-notice-item.unread{background:#183343;border-color:#3f6a83}
+@media (hover:hover){html[data-theme="dark"][data-dorm-page="recepcija-praonica"] #dorm-notices-dialog .dorm-notice-item:hover{background:#1b374a;border-color:#3e6b84}}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-module-name{color:#d3deea}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] #dorm-notices-dialog .dorm-notice-action{color:#d1e6e1}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] #dorm-notices-dialog .dorm-notice-action.is-cancelled{color:#e2cacc}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] #dorm-notices-dialog .dorm-notice-detail{color:#d2dce5}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-notice-time{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-notice-empty{border:1px dashed #496879;color:#d2dce5}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] #dorm-notices-dialog .dorm-notice-footnote{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-live{color:#d2ddea}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-live-card{background:#1f2933;border:1px solid #44697e;box-shadow:0 6px 20px #00000024}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-live-range{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-live-state{color:#d0e7e3;background:#253e34}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-live-dot{background:#2a7460}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-live-details{background:#1b303e}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-live-caption{color:#ced8e0}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-live-countdown{color:#c8dfea}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-live-progress{background:#253944}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-live-footer small{color:#ccd7df}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-live-footer .dorm-action:hover{background:#1d3d51}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-live-footer .dorm-action:focus-visible{outline:2px solid #4d9ac4}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] #dorm-notices-dialog .dorm-notice-item[data-module="dryers"].unread{background:#203e35;border-color:#49796e}
+@media (hover:hover){html[data-theme="dark"][data-dorm-page="recepcija-praonica"] #dorm-notices-dialog .dorm-notice-item[data-module="dryers"]:hover{background:#24483d;border-color:#49796d}}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-live-card[data-module="dryers"]{border-color:#49796c}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-live-card[data-module="dryers"] .dorm-live-details{background:#1f3d35}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-live-card[data-module="dryers"] .dorm-live-countdown{color:#cbebe6}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-live-card[data-module="dryers"] .dorm-live-progress{background:#29443b}
+html[data-theme="dark"][data-dorm-page="recepcija-praonica"] .dorm-live-card[data-module="dryers"] .dorm-action:hover{background:#284d46;border-color:#82bfb1}
+
+html[data-theme=dark]{color-scheme:dark}
+html[data-theme=dark] .wave path[fill^="url"]{fill:#192b3c}
+html[data-theme=dark] .tile{--tile-hover:color-mix(in srgb,var(--tile-color,#c3e6fb) 24%,#172b3b);--tile-border:color-mix(in srgb,var(--tile-color,#c3e6fb) 52%,#364959);--tile-shadow:#00000044;background:#203347!important;color:#e8f4fc;border-color:#3a5064!important}
+html[data-theme=dark] .tile:hover,html[data-theme=dark] .tile:focus-visible,html[data-theme=dark] .tile:active{background:var(--tile-hover)!important;border-color:var(--tile-border)!important}
+html[data-theme=dark] .tile .art{box-shadow:inset 0 0 0 1px #ffffff40}
+html[data-theme=dark] .tile[style*="--tile-color:#ffffff"]:hover{background:#324255!important;border-color:#8296ab!important}
+html[data-theme=dark] .dorm-language button[aria-pressed=true],html[data-theme=dark] .primary:not(:disabled),html[data-theme=dark] .tab[aria-selected=true]{color:white}
+html[data-theme=dark] .period-content .slot[data-state=free][aria-pressed=true],html[data-theme=dark] .date[aria-pressed=true],html[data-theme=dark] .machine[aria-pressed=true]{border-color:#60b9ea;background:#254e6e;color:#edfaff}
+html[data-theme=dark] body[data-module=dryers] .period-content .slot[data-state=free][aria-pressed=true],html[data-theme=dark] body[data-module=dryers] .date[aria-pressed=true],html[data-theme=dark] body[data-module=dryers] .machine[aria-pressed=true]{background:#205548;border-color:#5bd1ab;color:#eafdf7}
+html[data-theme=dark] .dorm-dialog::backdrop,html[data-theme=dark] dialog::backdrop{background:#050b14b8}
+html[data-theme=dark] .dc-community-note{color:#aec5d8}
+.dc-wait-shortcut,.dc-admin-link a,.dc-profile-link{text-decoration:none!important}
