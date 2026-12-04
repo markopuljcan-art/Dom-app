@@ -47,3 +47,23 @@ html body.dining-page .da-dining-refresh:disabled{opacity:.65;cursor:default;}
 .dining-page .dining-empty{margin:0;color:var(--da-muted);border-color:var(--da-line);}
 @media(max-width:850px){.da-dining-live-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:540px){.da-dining-live-grid{grid-template-columns:1fr;}.dining-page .dining-title{align-items:center;}}
+
+/* V2.1.6: source status is distinct from menu availability. */
+.dining-page{--dining-ok:#27653b;--dining-warn:#825013;--dining-error:#a12c32;--dining-warn-bg:#fff6e3;--dining-warn-line:#ead1a0;--dining-error-bg:#fff0ee;--dining-error-line:#edc1be;}
+html[data-theme=dark] .dining-page{--dining-ok:#a8dea7;--dining-warn:#f3ca87;--dining-error:#ffc0bb;--dining-warn-bg:#382e20;--dining-warn-line:#6b5636;--dining-error-bg:#39282a;--dining-error-line:#774b4b;}
+.dining-page .da-dining-choice-state{display:flex;align-items:flex-start;gap:5px;line-height:1.35;}
+.dining-page .da-dining-choice-state::before{content:'';flex:none;width:7px;height:7px;border-radius:50%;background:currentColor;margin-top:.32em;}
+.dining-page .da-dining-pill{font-size:12px;line-height:1.4;padding:4px 9px;border-radius:20px;border:1px solid currentColor;font-weight:650;}
+.dining-page .da-dining-choice-state[data-kind=current],.dining-page .da-dining-pill[data-kind=current]{color:var(--dining-ok)!important;}
+.dining-page .da-dining-choice-state[data-kind=warning],.dining-page .da-dining-pill[data-kind=warning]{color:var(--dining-warn)!important;}
+.dining-page .da-dining-choice-state[data-kind=error],.dining-page .da-dining-pill[data-kind=error]{color:var(--dining-error)!important;}
+.dining-page .da-dining-notice{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:10px;padding:24px 16px!important;border:1px solid var(--da-line);border-radius:16px;}
+.dining-page .da-dining-notice[data-kind=warning]{background:var(--dining-warn-bg);border-color:var(--dining-warn-line);}
+.dining-page .da-dining-notice[data-kind=error]{background:var(--dining-error-bg);border-color:var(--dining-error-line);}
+.dining-page .da-dining-notice-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;color:var(--da-muted);}
+.dining-page .da-dining-notice[data-kind=warning] .da-dining-notice-icon{color:var(--dining-warn);}
+.dining-page .da-dining-notice[data-kind=error] .da-dining-notice-icon{color:var(--dining-error);}
+.dining-page .da-dining-notice-icon svg{width:32px;height:32px;}
+.dining-page .da-dining-notice-copy{max-width:540px;min-width:0;}
+.dining-page .da-dining-notice-copy strong{font-size:16px;line-height:1.4;}
+.dining-page .da-dining-notice-copy p{font-size:13px;line-height:1.55;margin:6px 0 0;color:var(--da-ink);}

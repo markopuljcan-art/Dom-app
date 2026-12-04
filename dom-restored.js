@@ -295,7 +295,7 @@ async function calendarView(host){
     };
     draw();const result=await readReservationWindow(first,last);if(seq!==serial||!ready||request!==calendarRequest||!host.contains(p))return;records=result.blocks;failed=result.failed;loading=false;draw();
 }
-/* V2.1.5: live read-only dining view. The service credential stays on the server. */
+/* V2.1.6: source-aware live read-only dining view. The service credential stays on the server. */
 let selectedDining=null;
 let diningDate=null;
 const diningVenues=[['index','Restoran Index','Rijeka'],['kampus','Restoran Kampus','Trsat'],['mini','Restoran Mini','Rijeka'],['pravri','Bistro Pravri','Pravni fakultet','Faculty of Law'],['riteh','Bistro Riteh','Tehnički fakultet','Faculty of Engineering'],['pomorac','Bistro Pomorac','Pomorski fakultet','Faculty of Maritime Studies'],['mul','Bistro Mul','Ika']];
@@ -303,6 +303,26 @@ function diningCategory(title){
     const t=title.trim(),u=t.toLocaleUpperCase('hr');
     const labels={'MENI 1':['Meni 1','Menu 1'],'MENI 2':['Meni 2','Menu 2'],'MENI 3':['Meni 3','Menu 3'],'MENI 3 (VEGE)':['Meni 3 (Vege)','Menu 3 (Vegetarian)'],'VEGE MENI':['Vege meni','Vegetarian menu'],'MENI VEGE':['Vege meni','Vegetarian menu'],'VEGE':['Vege meni','Vegetarian menu'],'PRILOG':['Prilozi','Side dishes'],'PRILOZI':['Prilozi','Side dishes'],'SLOBODNA PRODAJA':['Slobodna prodaja','À la carte']};
     return labels[u]?L(...labels[u]):t;
+}
+// Distinguish the published menu from the outcome of the latest source check.
+// A legacy error never proves that the SCRI menu is unpublished.
+function diningState(row,loading,failed){
+    const hasSaved=Array.isArray(row?.sections),hasMenu=hasSaved&&row.sections.length>0;
+    const status=row?.sync_status;
+    const old=!!row?.stale||!!row?.last_success_at&&Date.now()-Date.parse(row.last_success_at)>1200000;
+    const state=(kind,hr,en,headingHr='',headingEn='',bodyHr='',bodyEn='')=>({kind,label:L(hr,en),heading:L(headingHr,headingEn),body:L(bodyHr,bodyEn)});
+    const cachedHr=hasMenu?' Prikazan je posljednji uspješno spremljen jelovnik za danas.':hasSaved?' Posljednja uspješna provjera nije sadržavala jelovnik.':'';
+    const cachedEn=hasMenu?' Showing the last successfully saved menu for today.':hasSaved?' No menu was published at the last successful check.':'';
+    if(failed)return state('error','Pogreška učitavanja','Loading error','Nije moguće učitati jelovnik','Unable to load the menu','Podaci iz baze trenutačno nisu dostupni. Pokušaj ponovno.'+cachedHr,'The database could not be reached. Try again.'+cachedEn);
+    if(loading&&!row)return state('pending','Učitavanje…','Loading…','Dohvaćanje jelovnika…','Loading the menu…');
+    if(status==='stale_source_date')return state('warning',hasMenu?'Potrebna provjera':'Nema aktualnog jelovnika',hasMenu?'Needs verification':'No current menu',hasMenu?'Aktualnost nije potvrđena':'Današnji jelovnik još nije dostupan',hasMenu?'Freshness is unconfirmed':'Today’s menu is not available yet','SCRI trenutačno prikazuje jelovnik za drugi datum. Ponovna provjera izvršava se svakih 10 minuta.'+cachedHr,'SCRI currently shows a menu for a different date. The source is checked every 10 minutes.'+cachedEn);
+    if(status==='source_error'||status==='incomplete_source')return state('error','Pogreška provjere izvora','Source check error',hasMenu?'Aktualnost nije potvrđena':'Jelovnik nije moguće provjeriti',hasMenu?'Freshness is unconfirmed':'Unable to verify the menu',(status==='incomplete_source'?'Podaci o obrocima na SCRI-ju nisu potpuni.':'Posljednja provjera SCRI-ja nije uspjela.')+' Sustav će automatski pokušati ponovno.'+cachedHr,(status==='incomplete_source'?'Meal data on SCRI is incomplete.':'The last SCRI check failed.')+' The system will retry automatically.'+cachedEn);
+    if(status==='error')return state('warning','Potrebna provjera','Needs verification',hasMenu?'Aktualnost nije potvrđena':'Današnji jelovnik nije dostupan',hasMenu?'Freshness is unconfirmed':'Today’s menu is unavailable','Razlog posljednje neuspješne provjere još nije evidentiran.'+cachedHr,'The reason for the last unsuccessful check has not been recorded.'+cachedEn);
+    if(!row||status==='pending')return state('pending','Čeka provjeru','Awaiting check','Današnji jelovnik još nije dostupan','Today’s menu is not available yet','Čeka se prva provjera izvora za danas.','Awaiting the first source check for today.');
+    if(old)return state('warning','Potrebna provjera','Needs verification','Aktualnost nije potvrđena','Freshness is unconfirmed','Posljednja uspješna provjera starija je od 20 minuta ili nije dostupna.'+cachedHr,'The last successful check is over 20 minutes old or unavailable.'+cachedEn);
+    if(status==='not_published'&&hasSaved&&!hasMenu)return state('warning','Nije objavljen','Not published','Današnji jelovnik još nije objavljen','Today’s menu has not been published yet','SCRI još nije objavio jelovnik za današnji datum. Ponovna provjera izvršava se svakih 10 minuta.','SCRI has not published today’s menu yet. The source is checked every 10 minutes.');
+    if(status==='ok'&&hasMenu)return state('current','Jelovnik dostupan','Menu available');
+    return state('warning','Potrebna provjera','Needs verification','Današnji jelovnik nije dostupan','Today’s menu is unavailable','Podatke još nije moguće potvrditi.'+cachedHr,'The data could not be verified yet.'+cachedEn);
 }
 async function diningView(host){
     const seq=serial;
@@ -313,7 +333,7 @@ async function diningView(host){
     const refresh=btn('dc-btn da-dining-refresh',L('Osvježi','Refresh'),()=>{void load();});
     copy.append(title,date);heading.append(copy,refresh);detail.append(heading);
     const info=el('div','dining-meta');info.setAttribute('aria-live','polite');
-    const note=el('p','da-menu-pending');note.setAttribute('role','status');
+    const note=el('div','da-menu-pending da-dining-notice');note.setAttribute('role','status');
     const mealsHost=el('div');detail.append(info,note,mealsHost);
     detail.append(el('p','restored-muted da-menu-note',L('Izvor: Studentski centar Rijeka (SCRI). Nazivi jela prikazani su kako ih je izvor objavio. Jelovnik je informativan i podložan promjenama.','Source: Student Centre Rijeka (SCRI). Dish names are shown as published by the source. Menus are informational and subject to change.')));
     let rows=[],loading=true,failed=false,request=0;
@@ -334,26 +354,30 @@ async function diningView(host){
         for(const [key,{b,state}] of tiles){
             b.setAttribute('aria-pressed',String(key===code));
             const row=rows.find(r=>r.canteen_code===key&&validRow(r));
-            const has=Array.isArray(row?.sections)&&row.sections.length>0;
-            const stale=!!row?.stale||row?.sync_status==='error'||failed||!!row?.last_success_at&&Date.now()-Date.parse(row.last_success_at)>1200000;
-            state.textContent=loading&&!row?L('Učitavanje…','Loading…'):has?(stale?L('Potrebna provjera','Needs verification'):L('Jelovnik dostupan','Menu available')):row?.sync_status==='not_published'?L('Nije objavljen','Not published'):L('Nema aktualnog jelovnika','No current menu');
+            const result=diningState(row,loading,failed);
+            state.dataset.kind=result.kind;
+            state.textContent=result.label;
         }
         const row=rows.find(r=>r.canteen_code===code&&validRow(r));
         const hasSaved=Array.isArray(row?.sections);
-        const stale=!!row?.stale||row?.sync_status==='error'||failed||!!row?.last_success_at&&Date.now()-Date.parse(row.last_success_at)>1200000;
+        const result=diningState(row,loading,failed);
         refresh.disabled=loading;
         refresh.textContent=loading?L('Učitavanje…','Loading…'):L('Osvježi','Refresh');
         info.replaceChildren();
         if(row?.last_success_at)info.append(el('span','',L('Zadnje uspješno ažuriranje: ','Last successful update: ')+stamp(row.last_success_at)));
         if(row?.last_checked_at)info.append(el('span','',L('Zadnja provjera izvora: ','Last source check: ')+stamp(row.last_checked_at)));
         info.append(el('span','',L('Provjera baze svakih 10 min','Database refresh every 10 min')));
-        let msg='';
-        if(loading&&!hasSaved)msg=L('Dohvaćanje današnjeg jelovnika…','Loading today’s menu…');
-        else if(!hasSaved)msg=failed?L('Nije moguće dohvatiti jelovnik iz baze. Pokušaj ponovno.','Unable to read the menu. Try again.'):L('Današnji jelovnik još nije dostupan. Stari jelovnici se ne prikazuju.','Today’s menu is not available yet. Older menus are not shown.');
-        else if(stale)msg=L('Aktualnost nije potvrđena. Prikazani su posljednji uspješno spremljeni podaci za danas.','Freshness is unconfirmed. Showing the last successfully saved data for today.');
-        else if(!row.sections.length)msg=L('Današnji jelovnik još nije objavljen.','Today’s menu has not been published yet.');
-        note.hidden=!msg;note.textContent=msg;
+        const pill=el('span','da-dining-pill',result.label);pill.dataset.kind=result.kind;info.append(pill);
+        note.hidden=!result.heading;
+        note.dataset.kind=result.kind;
+        note.replaceChildren();
+        if(result.heading){
+            const icon=el('span','da-dining-notice-icon');icon.setAttribute('aria-hidden','true');
+            icon.innerHTML=result.kind==='error'?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 4h.01"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-9 3v4l3 1"/></svg>';
+            const copy=el('div','da-dining-notice-copy');copy.append(el('strong','',result.heading));if(result.body)copy.append(el('p','',result.body));note.append(icon,copy);
+        }
         mealsHost.replaceChildren();
+        if(!hasSaved||!row.sections.length)return;
         for(const [meal,hr,en] of [['RUČAK','Ručak','Lunch'],['VEČERA','Večera','Dinner']]){
             const section=el('section','da-menu-meal');section.append(el('h3','',L(hr,en)));
             const list=hasSaved?row.sections.filter(s=>typeof s?.title==='string'&&Array.isArray(s.items)&&s.title.split(' · ')[0].trim().toLocaleUpperCase('hr')===meal):[];
