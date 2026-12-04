@@ -1,0 +1,84 @@
+/* Dom App V2.1.3: shared header controls only. Module cards and themes stay intact. */
+:root {
+  --da-header-font: ui-rounded,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --da-header-bg: #f0f8fc;
+  --da-header-ink: #275b78;
+  --da-header-line: #c9e2ef;
+  --da-header-hover: #dceffa;
+  --da-header-accent: #187ea6;
+  --da-header-focus: #258bc7;
+}
+html[data-theme="dark"] {
+  --da-header-bg:#203340;
+  --da-header-ink:#e0eaf2;
+  --da-header-line:#436175;
+  --da-header-hover:#2a485b;
+  --da-header-accent:#20637e;
+  --da-header-focus:#85c9f3;
+}
+/* An opaque surface provides sufficient contrast on both the hero and module backgrounds. */
+html body .da-header-actions {
+  display:flex!important;align-items:center!important;justify-content:flex-end!important;
+  flex:0 1 auto!important;flex-wrap:wrap!important;gap:8px!important;
+  margin:0 0 0 auto!important;padding:0!important;min-width:0!important;max-width:100%!important;
+}
+html body .da-header-actions > * {order:0!important;flex-shrink:0!important;margin:0!important;}
+html body .da-header-actions > .da-header-button,
+html body .da-header-actions > .da-header-language {
+  box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  height:40px!important;min-height:40px!important;max-height:40px!important;min-width:40px!important;
+  gap:6px!important;padding:0 11px!important;border:1px solid var(--da-header-line)!important;
+  border-radius:11px!important;background:var(--da-header-bg)!important;color:var(--da-header-ink)!important;
+  font:700 12px/1 var(--da-header-font)!important;letter-spacing:0!important;text-transform:none!important;
+  text-decoration:none!important;white-space:nowrap!important;box-shadow:none!important;transform:none!important;
+  position:relative!important;cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease;
+}
+html body .da-header-actions > .da-header-button.da-header-icon {width:40px!important;max-width:40px!important;padding:0!important;}
+html body .da-header-actions > .da-header-button svg {width:18px!important;height:18px!important;flex:0 0 18px!important;display:block!important;}
+html body .da-header-actions > .da-header-button > span {font:inherit!important;color:inherit!important;}
+html body .da-header-actions > .da-header-button:hover {background:var(--da-header-hover)!important;border-color:var(--da-header-focus)!important;}
+html body .da-header-actions > .da-header-button:focus-visible,
+html body .da-header-actions .da-header-language button:focus-visible {outline:2px solid var(--da-header-focus)!important;outline-offset:2px!important;}
+html body .da-header-actions > .da-header-language {width:80px!important;min-width:80px!important;max-width:80px!important;padding:3px!important;gap:2px!important;cursor:default;}
+html body .da-header-actions .da-header-language > button {
+  box-sizing:border-box!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  flex:1 1 0!important;min-width:0!important;width:auto!important;height:32px!important;min-height:32px!important;max-height:32px!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:8px!important;background:transparent!important;color:var(--da-header-ink)!important;
+  font:700 12px/1 var(--da-header-font)!important;letter-spacing:0!important;box-shadow:none!important;transform:none!important;cursor:pointer;
+}
+html body .da-header-actions .da-header-language > button[aria-pressed="true"] {background:var(--da-header-accent)!important;color:#fff!important;}
+html body .da-header-actions .da-header-language > button:not([aria-pressed="true"]):hover {background:var(--da-header-hover)!important;}
+/* Vector moon/sun replaces font-dependent glyphs on every screen, including login. */
+html body .da-header-actions > .da-header-theme {font-size:0!important;}
+html body .da-header-actions > .da-header-theme::before {
+  content:"";display:block;width:18px;height:18px;flex:0 0 18px;background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z'/%3E%3C/svg%3E") center/contain no-repeat;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' d='M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+html[data-theme="dark"] body .da-header-actions > .da-header-theme::before {
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;
+}
+/* No logout on subpages, even before JS normalizes the header. */
+body[data-restored-view]:not([data-restored-view="home"]):not([data-restored-view="reception"]):not([data-restored-view="admin"]) :is([data-real-logout],.dc-exit),
+body[data-mode="account"] #logout {display:none!important;}
+.da-header-dialog {box-sizing:border-box;width:min(460px,calc(100% - 28px));max-height:80dvh;overflow:auto;padding:20px;border:1px solid var(--da-header-line);border-radius:18px;background:var(--da-header-bg);color:var(--da-header-ink);font:400 14px/1.5 var(--da-header-font);box-shadow:0 18px 60px #102e4844;}
+.da-header-dialog::backdrop{background:#102e4877;backdrop-filter:blur(3px)}
+.da-header-dialog h2{margin:0 0 12px;font-size:19px!important;letter-spacing:-.3px!important;}
+.da-header-dialog p{margin:5px 0;overflow-wrap:anywhere;}
+.da-header-dialog .da-notice-item{padding:10px 0;border-bottom:1px solid var(--da-header-line);}
+.da-header-dialog small{display:block;opacity:.82;margin-top:3px;}
+.da-header-dialog .da-notice-close{width:100%;margin-top:16px;padding:10px;border-radius:10px;border:1px solid var(--da-header-line);background:var(--da-header-hover);color:var(--da-header-ink);font:700 13px/1.3 var(--da-header-font);cursor:pointer;}
+@media(max-width:600px){
+  html body .compact-header{flex-wrap:wrap!important;}
+  html body .da-header-actions{gap:6px!important;}
+}
+@media(max-width:360px){html body .da-header-actions{width:100%!important;}}
+@media(prefers-reduced-motion:reduce){html body .da-header-actions .da-header-button{transition:none!important;}}
+/* Explicit order overrides old per-module toolbar ordering. */
+html body .da-header-actions > [data-da-header-kind="home"] {order:0!important;}
+html body .da-header-actions > .da-header-language {order:1!important;}
+html body .da-header-actions > .da-header-theme {order:2!important;}
+html body .da-header-actions > [data-da-header-kind="bell"] {order:3!important;}
+html body .da-header-actions > [data-da-header-kind="profile"] {order:4!important;}
+html body .da-header-actions > [data-da-header-kind="logout"] {order:5!important;}

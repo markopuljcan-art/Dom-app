@@ -36,6 +36,8 @@
     for(const el of document.querySelectorAll('[data-hr][data-en]')) el.textContent = el.dataset[lang];
     for(const el of document.querySelectorAll('[data-lang]')) el.setAttribute('aria-pressed',String(el.dataset.lang===lang));
     $('theme').textContent = theme === 'dark' ? '☀':'☾';
+    $('theme').setAttribute('aria-label',tr(theme==='dark'?['Svijetla tema','Light mode']:['Tamna tema','Dark mode']));
+    $('theme').title=$('theme').getAttribute('aria-label');
     if($('show-password')) $('show-password').textContent = $('password').type==='text' ? tr(['Sakrij','Hide']):tr(['Prikaži','Show']);
     $('error').textContent = errorKey ? tr(messages[errorKey]) : '';
     $('status').textContent = statusKey ? tr(messages[statusKey]) : '';
@@ -106,7 +108,7 @@
     });
     if(['denied','expired','logoutError'].includes(reason)){notify(reason);setBusy(false);}else check({login:true});
   }else{
-    $('logout').addEventListener('click',async()=>{if(busy)return;generation++;hideAccount();setBusy(true);notify('','logout');const ok=await endSession();redirectLogin(ok?'':'logoutError');});
+    $('logout')?.addEventListener('click',async()=>{if(busy)return;generation++;hideAccount();setBusy(true);notify('','logout');const ok=await endSession();redirectLogin(ok?'':'logoutError');});
     $('retry').addEventListener('click',()=>{if(!busy)check();});
     // Clear displayed account information before leaving or when the tab is hidden;
     // revalidate server-side before revealing it again on return.
