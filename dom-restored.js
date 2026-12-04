@@ -1,4 +1,4 @@
-/* V2.1.3 unified toolbar; includes V2.1.2 hotfix: verify account before revealing UI; load module data independently. */
+/* V2.1.4 activity colours and restored read-only views; includes V2.1.2 hotfix: verify account before revealing UI; load module data independently. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),root=new URL('./',document.currentScript.src),site=document.body.dataset.site,role=document.body.dataset.role,view=document.body.dataset.restoredView;
 const lang=()=>window.DORM_I18N?.language()||'hr',L=(hr,en)=>lang()==='en'?en:hr;
@@ -36,7 +36,7 @@ async function verify(){
   if(a.role!==role||a.residenceId!==site){location.replace(dest(a));return;}
   account=a;user=ud.user;ready=true;
   // Render synchronous placeholders first; never wait for the module requests to finish.
-  void render(true);
+  void render(true);void refreshUnread();
   if(seq===serial&&ready)show();
  }catch(error){if(seq===serial){hide();gateMsg(error?.code==='REQUEST_TIMEOUT'?'Provjera računa traje predugo. Pokušaj ponovno.':'Nije moguće potvrditi račun. Pokušaj ponovno.',error?.code==='REQUEST_TIMEOUT'?'Account verification timed out. Try again.':'Unable to verify your account. Try again.',true);}}
 }
@@ -48,6 +48,8 @@ const headerPaths = {
     home:'<path d="M3 10 12 3l9 7M5 9v12h14V9M9 21v-7h6v7"/>',
     bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-9 12a3 3 0 0 0 6 0"/>',
     profile:'<circle cx="12" cy="8" r="3.5"/><path d="M4 21v-2a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7v2"/>',
+    moon:'<path d="M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
     logout:'<path d="M10 17l5-5-5-5m5 5H3m11-9h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/>'
 };
 function headerIcon(kind){
@@ -74,7 +76,7 @@ function setTheme(){
     let t;try{t=localStorage.getItem('dom-app-login-theme');}catch{}
     const dark=t==='dark';document.documentElement.dataset.theme=dark?'dark':'light';
     document.querySelectorAll('[data-real-theme]').forEach(b=>{
-        b.textContent=dark?'☀':'☾';
+        b.replaceChildren(headerIcon(dark?'sun':'moon'));
         headerLabel(b,dark?'Svijetla tema':'Tamna tema',dark?'Light mode':'Dark mode',false);
     });
     updateHeaderLabels();
@@ -113,6 +115,7 @@ function buildHeader(){
     controls.push(theme);
     if(role==='student'){
         const bell=control('bell',$('notifications')||el('button'),true);bell.id='notifications';
+        const badge=el('span','da-unread');badge.id='da-unread';badge.hidden=true;bell.append(badge);
         bell.addEventListener('click',openHeaderNotifications);
     }
     if(role==='student'&&isDashboard){
@@ -129,6 +132,12 @@ function buildHeader(){
     // moving every action into one toolbar fixes alignment on mobile.
     if(compact&&toolbar.parentElement===compact)compact.append(toolbar);
     setTheme();
+}
+async function refreshUnread(){
+ const badge=$('da-unread');if(!badge||!ready||role!=='student')return;
+ const seq=serial;try{const {count,error}=await readRequest(()=>client.from('notifications').select('id',{count:'exact',head:true}).eq('residence_id',site).eq('student_id',account.id).is('read_at',null));
+ if(seq!==serial||!ready)return;badge.hidden=!!error||!count;badge.textContent=count>99?'99+':String(count||0);
+ }catch{if(seq===serial)badge.hidden=true;}
 }
 async function openHeaderNotifications(){
     if(!ready||role!=='student')return;
@@ -178,7 +187,7 @@ function boardRows(host,r,limit=20){host.replaceChildren();if(!textResult(host,r
 const boardQuery=()=>query('residence_announcements','title_hr,title_en,body_hr,body_en,important,published_at',q=>q.is('withdrawn_at',null).order('published_at',{ascending:false}).limit(20));
 const bookingsQuery=()=>query('machine_reservations','id,activity_code,machine_number,booking_date,slot_minute,starts_at,cancelled_at',q=>q.eq('student_id',account.id).is('cancelled_at',null).gte('booking_date',wall().date).order('starts_at').limit(200));
 function drawBookings(host,r,kind){host.replaceChildren();if(r.error){host.append(el('p','restored-muted',unknown().text));return;}const a=(r.data||[]).filter(x=>(!kind||x.activity_code===kind)&&new Date(x.starts_at).getTime()+1800000>Date.now());if(!a.length){host.append(el('p','restored-muted',L('Nema nadolazećih rezervacija.','No upcoming bookings.')));return;}for(const x of a)item(host,`${name(x.activity_code)} · ${x.machine_number}`,`${dateFmt(x.booking_date)} · ${clock(x.slot_minute)}–${clock(x.slot_minute+30)}`);}
-async function home(){put('restored-greeting',L(`Bok, ${account.firstName}!`,`Hi, ${account.firstName}!`));for(const b of document.querySelectorAll('[data-target]'))b.onclick=()=>location.href=b.dataset.target;const seq=serial;for(const k of modules)statusNode(document.querySelector(`[data-activity="${k}"] .ov-availability`),{text:L('Učitavanje…','Loading…'),state:'unknown'});const board=$('db-board-entries');if(board)board.replaceChildren(el('p','db-empty',L('Učitavanje objava…','Loading announcements…')));const upcoming=$('dorm-upcoming');if(upcoming){upcoming.hidden=true;upcoming.replaceChildren();}const all=modules.map(async k=>{const s=await availability(k);if(seq===serial&&ready)statusNode(document.querySelector(`[data-activity="${k}"] .ov-availability`),s);});const b=boardQuery().then(r=>{if(seq===serial&&ready)boardRows($('db-board-entries'),r,3);});const up=bookingsQuery().then(r=>{if(seq!==serial||!ready)return;const host=$('dorm-upcoming');host.replaceChildren();const a=(r.data||[]).filter(x=>new Date(x.starts_at).getTime()+1800000>Date.now()).slice(0,3);host.hidden=!!r.error||!a.length;if(!host.hidden){host.append(el('h2','',L('Moje rezervacije','My bookings')));const g=el('div','restored-grid');drawBookings(g,{data:a});host.append(g);}});put('ov-availability-note',L('Dostupnost prema testnoj bazi Supabase, ne fizičkom stanju uređaja.','Availability from the Supabase test database, not the physical device status.'));await Promise.all([...all,b,up]);}
+async function home(){put('restored-greeting',L(`Bok, ${account.firstName}!`,`Hi, ${account.firstName}!`));for(const b of document.querySelectorAll('[data-target]'))b.onclick=()=>location.href=b.dataset.target;const seq=serial;for(const k of modules)statusNode(document.querySelector(`[data-activity="${k}"] .ov-availability`),{text:L('Učitavanje…','Loading…'),state:'unknown'});const board=$('db-board-entries');if(board)board.replaceChildren(el('p','db-empty',L('Učitavanje objava…','Loading announcements…')));const upcoming=$('dorm-upcoming');if(upcoming){upcoming.hidden=true;upcoming.replaceChildren();}const all=modules.map(async k=>{const s=await availability(k);if(seq===serial&&ready)statusNode(document.querySelector(`[data-activity="${k}"] .ov-availability`),s);});const b=boardQuery().then(r=>{if(seq===serial&&ready)boardRows($('db-board-entries'),r,3);});const up=upcomingView(seq);put('ov-availability-note',L('Dostupnost prema testnoj bazi Supabase, ne fizičkom stanju uređaja.','Availability from the Supabase test database, not the physical device status.'));await Promise.all([...all,b,up]);}
 function rxTile(k,s){const m=meta[k],a=link('rx-tile','',m[3]);a.dataset.module=k;a.style.setProperty('--rx-color',m[5]);a.style.setProperty('--rx-hover',m[6]);const st=el('span','rx-state');statusNode(st,s,true);a.append(art(k),el('strong','',name(k)),st);return a;}
 function rxRow(k,t,sub,h){const a=link('rx-row','',h),c=el('span','rx-row-copy');c.append(el('strong','',t),el('small','',sub));a.append(art(k),c,el('span','dorm-arrow dorm-arrow-right'));return a;}
 function rxKpi(k,t,v,sub,h){const a=link('rx-kpi','',h),top=el('div','rx-kpi-top');top.append(el('span','',t),art(k,'rx-kpi-icon'));a.append(top,el('strong','',v),el('small','',sub));return a;}
@@ -197,13 +206,126 @@ function drawSlots(){const rows=machineRows.filter(x=>x.machine_number===selecte
 async function loadMachines(){const req=++dateRequest,seq=serial,kind=mKind();put('status',L('Učitavanje rasporeda…','Loading schedule…'));$('machines').replaceChildren();$('slots').replaceChildren();$('availability-track').replaceChildren();put('machine-pill','—');put('limit-count','—');put('picked-count','0');const r=await rpc('machine_availability',{p_activity:kind,p_date:selectedDate});if(req!==dateRequest||seq!==serial||!ready)return;machineRows=Array.isArray(r.data)?r.data:[];if(r.error||!machineRows.length){put('status',r.error?errState(r.error).text:pending().text);selectedMachine=null;drawSlots();return;}put('status','');const ids=[...new Set(machineRows.map(x=>x.machine_number))];if(!ids.includes(selectedMachine))selectedMachine=ids[0];function drawMachines(){const g=$('machines');g.replaceChildren();for(const id of ids){const n=machineRows.filter(x=>x.machine_number===id&&x.status==='free').length,b=btn('choice machine','',()=>{selectedMachine=id;drawMachines();drawSlots();});b.dataset.machine=id;b.setAttribute('aria-pressed',String(id===selectedMachine));b.append($('washer-icon').content.cloneNode(true),el('strong','',`${mName()} ${id}`),el('small','',`${L('Slobodno','Free')}: ${n}`));g.append(b);}}drawMachines();drawSlots();}
 async function machinePage(){document.body.classList.add('restored-readonly');drawDates();$('date-picker').onchange=e=>changeDate(e.target.value||wall().date);$('prev-week').onclick=()=>changeDate(add(selectedDate,-7)<wall().date?wall().date:add(selectedDate,-7));$('next-week').onclick=()=>changeDate(add(selectedDate,7)>add(wall().date,dateLimit())?add(wall().date,dateLimit()):add(selectedDate,7));$('show-all').onclick=()=>{allExpanded=!allExpanded;period=-1;drawSlots();};$('find-first').onclick=async()=>{const seq=serial;let d=wall().date;for(let i=0;i<=dateLimit();i++,d=add(d,1)){if(seq!==serial||!ready)return;const r=await rpc('machine_availability',{p_activity:mKind(),p_date:d});if(r.error)break;const x=(r.data||[]).filter(y=>y.status==='free').sort((a,b)=>a.slot_minute-b.slot_minute)[0];if(x){selectedMachine=x.machine_number;period=Math.floor(x.slot_minute/360);changeDate(d);return;}}put('status',L('Nije pronađen slobodan termin ili modul nije dostupan.','No available slot found or module unavailable.'));};$('book-tab').onclick=()=>{ $('book-panel').hidden=false;$('list-panel').hidden=true;$('book-tab').setAttribute('aria-selected','true');$('list-tab').setAttribute('aria-selected','false');};$('list-tab').onclick=async()=>{$('book-panel').hidden=true;$('list-panel').hidden=false;$('book-tab').setAttribute('aria-selected','false');$('list-tab').setAttribute('aria-selected','true');const seq=serial,r=await bookingsQuery();if(seq===serial&&ready)drawBookings($('upcoming'),r,mKind());};if($('rules-toggle'))$('rules-toggle').onclick=()=>{const p=$('rules-panel');p.hidden=!p.hidden;$('rules-toggle').setAttribute('aria-expanded',String(!p.hidden));};await loadMachines();}
 async function staffMachine(host){const p=panel(host,L('Dostupnost uređaja','Machine availability'),L('Pregled iz baze; izmjene kvarova još nisu omogućene.','Database view; outage changes not enabled yet.'));const tools=el('div','restored-module-tools'),date=el('input');date.type='date';date.min=wall().date;date.max=add(wall().date,dateLimit());date.value=selectedDate||wall().date;tools.append(date);p.append(tools);const g=el('div','restored-grid');p.append(g);async function load(){selectedDate=date.value;g.replaceChildren(el('p','restored-muted',L('Učitavanje…','Loading…')));const seq=serial,r=await rpc('machine_availability',{p_activity:mKind(),p_date:date.value});if(seq!==serial||!ready)return;g.replaceChildren();if(!textResult(g,r,L('Modul u pripremi.','Module pending.')))return;for(const id of [...new Set(r.data.map(x=>x.machine_number))]){const rows=r.data.filter(x=>x.machine_number===id),a=item(g,`${mName()} ${id}`,`${rows.filter(x=>x.status==='free').length} ${L('slobodnih termina','available slots')}`),detail=el('details');detail.append(el('summary','',L('Termini','Slots')));for(const x of rows)detail.append(el('p','restored-slot-label',`${clock(x.slot_minute)} · ${L(...(states[x.status]||['Nema podataka','Unknown']))}`));a.append(detail);}}date.onchange=load;await load();}
+/* V2.1.4 read-only views ported from the original overview / room / dining layouts.
+   No demo storage or new database writes. All data is read through the authenticated client. */
+async function readReservationWindow(first,last){
+    // Query only the authenticated user's own rows; RLS also enforces residence.
+    const fetchAll=async (table,cols,configure)=>{
+        const rows=[];const pageSize=250;
+        for(let i=0;i<8;i++){
+            const r=await query(table,cols,q=>configure(q.eq('student_id',account.id).gte('booking_date',first).lte('booking_date',last)).order('starts_at').order('id').range(i*pageSize,(i+1)*pageSize-1));
+            if(r.error)return {data:rows,error:r.error};
+            if(!Array.isArray(r.data))return {data:rows,error:new Error('INVALID_ROWS')};
+            rows.push(...r.data);if(r.data.length<pageSize)return {data:rows};
+        }
+        return {data:rows,error:new Error('PAGE_LIMIT')};
+    };
+    const [machine,gym]=await Promise.all([
+        fetchAll('machine_reservations','id,activity_code,machine_number,booking_date,slot_minute,starts_at,cancelled_at',q=>q.is('cancelled_at',null)),
+        fetchAll('gym_bookings','id,booking_date,slot_minute,duration_minutes,starts_at,ends_at,status',q=>q.in('status',['booked','active','done']))
+    ]);
+    const grouped=[];const groups=new Map();
+    for(const x of machine.data){
+        const start=Date.parse(x.starts_at);if(!Number.isFinite(start)||!['laundry','dryers'].includes(x.activity_code))continue;
+        const key=[x.activity_code,x.machine_number,x.booking_date].join('|');
+        if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);
+    }
+    for(const rows of groups.values()){
+        rows.sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));let prev;
+        for(const x of rows){const start=Date.parse(x.starts_at),end=start+1800000;
+            if(prev&&prev.endAt===start){prev.endAt=end;prev.end=x.slot_minute+30;}
+            else {prev={module:x.activity_code,machine:x.machine_number,date:x.booking_date,start:x.slot_minute,end:x.slot_minute+30,startAt:start,endAt:end};grouped.push(prev);}
+        }
+    }
+    for(const x of gym.data){const start=Date.parse(x.starts_at),end=Date.parse(x.ends_at);if(Number.isFinite(start)&&Number.isFinite(end)&&end>start)grouped.push({module:'gym',date:x.booking_date,start:x.slot_minute,end:x.slot_minute+x.duration_minutes,startAt:start,endAt:end,status:x.status});}
+    return {blocks:grouped.sort((a,b)=>a.startAt-b.startAt),failed:!!(machine.error||gym.error)};
+}
+function reservationCard(b,compact){
+    const m=meta[b.module],row=compact?link('ov-booking','',`moje-rezervacije.html?datum=${encodeURIComponent(b.date)}&aktivnost=${encodeURIComponent(b.module)}`):el('article','ov-booking');
+    row.style.setProperty('--ov-accent',m[5]);
+    const ico=art(b.module,'ov-art');ico.style.background=m[4];
+    const info=el('div','ov-booking-info');info.append(el('strong','',b.module==='gym'?name(b.module):`${name(b.module)} · ${b.machine}`),el('span','ov-time',`${compact?dateFmt(b.date)+' · ':''}${clock(b.start)}–${clock(b.end)}`));row.append(ico,info);
+    if(compact){row.append(el('span','ov-chevron dorm-arrow dorm-arrow-right'));}
+    else{const now=Date.now(),finished=b.status==='done'||(!b.status&&b.endAt<=now),active=b.status==='active'||(!b.status&&b.startAt<=now&&!finished),expired=b.status==='booked'&&b.endAt<=now,state=el('span','ov-state',finished?L('Završeno','Completed'):active?L('U tijeku','In progress'):expired?L('Termin istekao','Slot ended'):L('Potvrđeno','Confirmed'));state.dataset.state=finished||expired?'past':active?'active':'future';info.append(state);const actions=el('div','ov-booking-actions');actions.append(link('ov-small',L('Otvori aktivnost','Open activity'),m[2]));row.append(actions);}
+    return row;
+}
+async function upcomingView(seq){
+    const host=$('dorm-upcoming');if(!host)return;
+    const r=await readReservationWindow(wall().date,add(wall().date,30));if(seq!==serial||!ready)return;
+    const upcoming=r.blocks.filter(b=>b.status==='active'||(b.endAt>Date.now()&&b.status!=='done'));
+    host.replaceChildren();host.hidden=!upcoming.length&&!r.failed;if(host.hidden)return;
+    const head=el('div','ov-section-head');head.append(el('h2','',L('Moje aktivnosti','My activities')),link('ov-all',L('Sve rezervacije','All bookings'),'moje-rezervacije.html'));host.append(head);
+    if(upcoming.length){
+        host.append(el('p','ov-subtitle',L('Tvoje nadolazeće rezervacije','Your upcoming bookings')));
+        const list=el('div','ov-upcoming-list');list.tabIndex=0;list.setAttribute('role','region');list.setAttribute('aria-label',L('Nadolazeće rezervacije','Upcoming bookings'));
+        for(let i=0;i<upcoming.length;i+=4){const page=el('div','ov-upcoming-page');for(const b of upcoming.slice(i,i+4))page.append(reservationCard(b,true));list.append(page);}
+        host.append(list);const n=list.children.length;
+        if(n>1){let at=0;const nav=el('div','ov-carousel-nav'),count=el('span','ov-carousel-count');const go=i=>{at=Math.max(0,Math.min(n-1,i));list.scrollTo({left:list.children[at].offsetLeft-list.children[0].offsetLeft,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});sync();};const prev=btn('ov-carousel-arrow','‹',()=>go(at-1)),next=btn('ov-carousel-arrow','›',()=>go(at+1));prev.setAttribute('aria-label',L('Prethodne rezervacije','Previous bookings'));next.setAttribute('aria-label',L('Sljedeće rezervacije','Next bookings'));function sync(){prev.disabled=at===0;next.disabled=at===n-1;count.textContent=`${at+1} / ${n}`;}list.addEventListener('scroll',()=>{let best=Infinity;for(let i=0;i<n;i++){const distance=Math.abs(list.scrollLeft-(list.children[i].offsetLeft-list.children[0].offsetLeft));if(distance<best){best=distance;at=i;}}sync();},{passive:true});list.addEventListener('keydown',e=>{if(e.target===list&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();go(at+(e.key==='ArrowRight'?1:-1));}});nav.append(prev,count,next);host.append(nav);sync();}
+    }
+    if(r.failed)host.append(el('p','ov-warning',L('Dio rezervacija nije moguće učitati iz Supabasea.','Some bookings could not be loaded from Supabase.')));
+}
+const requestedCalendar=new URLSearchParams(location.search),requestedDate=requestedCalendar.get('datum');
+let calendarDay=/^\d{4}-\d{2}-\d{2}$/.test(requestedDate||'')&&Number.isFinite(Date.parse(requestedDate+'T12:00Z'))&&new Date(requestedDate+'T12:00Z').toISOString().slice(0,10)===requestedDate?requestedDate:null;
+let calendarFilter=['laundry','dryers','gym'].includes(requestedCalendar.get('aktivnost'))?requestedCalendar.get('aktivnost'):'all',calendarRequest=0;
+async function calendarView(host){
+    const seq=serial,request=++calendarRequest;calendarDay=calendarDay||wall().date;
+    const first=calendarDay.slice(0,7)+'-01',d=new Date(first+'T12:00Z');d.setUTCMonth(d.getUTCMonth()+1);const nextMonth=d.toISOString().slice(0,10),last=add(nextMonth,-1);
+    const p=el('section','ov-calendar-panel'),head=el('div','ov-cal-header'),nav=el('div','ov-month-nav');
+    const shift=n=>{const x=new Date(first+'T12:00Z');x.setUTCMonth(x.getUTCMonth()+n);calendarDay=x.toISOString().slice(0,10);void calendarView(host);};
+    const prev=btn('ov-nav','‹',()=>shift(-1)),next=btn('ov-nav','›',()=>shift(1));prev.setAttribute('aria-label',L('Prethodni mjesec','Previous month'));next.setAttribute('aria-label',L('Sljedeći mjesec','Next month'));
+    nav.append(prev,el('h2','ov-month',dateFmt(first,{month:'long',year:'numeric'})),next);head.append(nav,btn('ov-today',L('Danas','Today'),()=>{calendarDay=wall().date;void calendarView(host);}));
+    const filters=el('div','ov-filters'),grid=el('div','ov-cal-grid'),legend=el('div','ov-legend'),details=el('section','ov-day-panel');
+    p.append(head,filters,grid,legend);host.replaceChildren(p,details);
+    let records=[],failed=false,loading=true;
+    const draw=()=>{
+        filters.replaceChildren();for(const k of ['all','laundry','dryers','gym']){const b=btn('ov-filter',k==='all'?L('Sve','All'):name(k),()=>{calendarFilter=k;draw();});b.setAttribute('aria-pressed',String(calendarFilter===k));if(meta[k])b.style.setProperty('--ov-accent',meta[k][5]);filters.append(b);}
+        grid.replaceChildren();for(let i=0;i<7;i++)grid.append(el('span','ov-weekday',dateFmt(add('2026-01-05',i),{weekday:'short'})));
+        const offset=(new Date(first+'T12:00Z').getUTCDay()+6)%7,days=Number(last.slice(-2)),n=Math.ceil((offset+days)/7)*7;
+        const list=records.filter(b=>calendarFilter==='all'||b.module===calendarFilter);
+        for(let i=0;i<n;i++){
+            if(i<offset||i>=offset+days){grid.append(el('span','ov-day-empty'));continue;}
+            const date=add(first,i-offset),b=btn('ov-day','',()=>{calendarDay=date;draw();grid.querySelector(`[data-date="${date}"]`)?.focus();});b.dataset.date=date;b.setAttribute('aria-pressed',String(date===calendarDay));if(date===wall().date)b.setAttribute('aria-current','date');b.setAttribute('aria-label',dateFmt(date,{dateStyle:'full'}));
+            const dots=el('span','ov-day-dots');for(const k of [...new Set(list.filter(x=>x.date===date).map(x=>x.module))]){const dot=el('span','ov-cal-dot');dot.style.background=meta[k][5];dots.append(dot);}b.append(el('strong','ov-day-num',i-offset+1),dots);grid.append(b);
+        }
+        legend.replaceChildren();for(const k of ['laundry','dryers','gym']){const x=el('span','ov-legend-item'),dot=el('span','ov-cal-dot');dot.style.background=meta[k][5];x.append(dot,el('span','',name(k)));legend.append(x);}
+        details.replaceChildren();const entries=list.filter(b=>b.date===calendarDay),top=el('div','ov-section-head');top.append(el('h2','',dateFmt(calendarDay,{dateStyle:'full'})),el('span','ov-count',loading?'—':String(entries.length)));details.append(top);
+        if(loading)details.append(el('p','ov-empty',L('Učitavanje rezervacija…','Loading bookings…')));else if(entries.length){const rows=el('div','ov-day-list');for(const b of entries)rows.append(reservationCard(b,false));details.append(rows);}else details.append(el('p','ov-empty',failed?L('Podaci nisu dostupni.','Data unavailable.'):L('Nema rezervacija za ovaj dan.','No bookings for this day.')));
+        if(failed)details.append(el('p','ov-warning',L('Dio podataka nije učitan; prikaz možda nije potpun.','Some data could not be loaded; the view may be incomplete.')));
+        details.append(el('p','restored-muted',L('Pregled praonice, sušilica i teretane. Izmjena rezervacija još nije povezana.','Laundry, dryer and gym schedule. Booking changes are not connected yet.')));
+    };
+    draw();const result=await readReservationWindow(first,last);if(seq!==serial||!ready||request!==calendarRequest||!host.contains(p))return;records=result.blocks;failed=result.failed;loading=false;draw();
+}
+let selectedDining=0;
+function diningView(host){
+    const p=panel(host,L('Odaberi menzu','Choose a dining venue'),L('Sedam objekata · prikaz samo za danas.','Seven venues · today only.'));
+    const choices=el('div','dining-options');p.append(choices);
+    const detail=panel(host,'');const title=el('h2'),date=el('p','restored-muted'),note=el('p','da-menu-pending',L('Jelovnik nije dostupan. Povezivanje s portalom SCRI-ja je na čekanju.','Menu unavailable. The SCRI integration is pending.'));detail.append(title,date,note);
+    const names=[['Restoran Index','Rijeka'],['Restoran Kampus','Trsat'],['Restoran Mini','Rijeka'],['Bistro Pravri',L('Pravni fakultet','Faculty of Law')],['Bistro Riteh',L('Tehnički fakultet','Faculty of Engineering')],['Bistro Pomorac',L('Pomorski fakultet','Faculty of Maritime Studies')],['Bistro Mul','Ika']];
+    function select(i){selectedDining=i;title.textContent=names[i][0];date.textContent=L('Današnji jelovnik · ','Today’s menu · ')+dateFmt(wall().date,{dateStyle:'full'});[...choices.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));}
+    for(const [i,[n,loc]] of names.entries()){const b=btn('dining-option','',()=>select(i));const icon=el('span','dining-mini');icon.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v6q0 2 2 2t2-2V3M5 3v18M21 3q-3 3-3 7h3v11"/><circle cx="13" cy="12" r="5"/></svg>';const text=el('span');text.append(el('strong','',n),el('small','',loc));b.append(icon,text);choices.append(b);}
+    for(const [hr,en] of [['Ručak','Lunch'],['Večera','Dinner']]){const meal=el('section','da-menu-meal');meal.append(el('h3','',L(hr,en)));const grid=el('div','da-menu-grid');for(const t of [L('Meni 1','Menu 1'),L('Meni 2','Menu 2'),L('Meni 3','Menu 3'),L('Vege meni','Vegetarian menu'),L('Slobodna prodaja','À la carte')])item(grid,t,L('Nema podataka','No data'));meal.append(grid);detail.append(meal);}
+    detail.append(el('p','restored-muted da-menu-note',L('Izvor: Studentski centar Rijeka. Prikaz stvarnog jelovnika i automatsko osvježavanje još nisu aktivni.','Source: Student Centre Rijeka. Live menus and automatic synchronization are not active yet.')));select(selectedDining);
+}
+async function roomView(host){
+    const seq=serial,safe=()=>seq===serial&&ready&&host.contains(statusPanel);
+    const statusPanel=panel(host,L('Trenutna dostupnost','Current availability'));const status=el('div','v-status'),icon=art('playstation','v-status-art'),heading=el('h2','',L('Učitavanje…','Loading…')),state=el('span','da-room-state',L('Provjera statusa','Checking status'));status.append(icon,heading,state);statusPanel.append(status);
+    const info=panel(host,site==='trsat'?L('O PlayStation sobi','About the PlayStation room'):L('O Veselici','About Veselica'),L('Prostor za druženje i PlayStation. Podaci o dostupnosti dolaze iz Supabasea.','Social and PlayStation room. Availability is read from Supabase.'));info.append(el('p','restored-muted',L('Ulazak, izlazak i zahtjevi za obavijest još nisu omogućeni u ovoj verziji.','Check-in, check-out and watch requests are not enabled in this version.')));
+    const catalog=panel(host,L('Dostupne igre','Game catalogue')),grid=el('div','v-game-grid');catalog.append(grid);
+    const history=role==='student'?panel(host,L('Moji posjeti','My visits')):null;
+    const pStatus=rpc('room_availability').then(r=>{if(!safe())return;const x=r.data?.[0],s=r.error?errState(r.error):!x||x.status==='disabled'?pending():x.status==='closed'?closed():{text:x.available?L('Slobodno','Available'):L('Zauzeto','Occupied'),state:x.available?'free':'busy'};heading.textContent=s.text;state.dataset.state=s.state;state.textContent=x?.own_visit_active?L('Tvoj posjet je aktivan','Your visit is active'):x?.watching?L('Zahtjev za obavijest evidentiran','Availability watch recorded'):L('Stanje iz baze','Database status');});
+    const pCat=query('room_game_catalog','title,genre_hr,genre_en,sort_order',q=>q.eq('activity_code','playstation').order('sort_order').limit(100)).then(r=>{if(!safe())return;if(textResult(grid,r,L('Nema dostupnog kataloga.','No catalogue available.')))for(const x of r.data){const a=el('article','restored-item');a.append(el('strong','',x.title),el('small','',lang()==='en'?x.genre_en:x.genre_hr));grid.append(a);}});
+    const pHist=history?query('room_visits','started_at,ended_at',q=>q.eq('student_id',account.id).eq('activity_code','playstation').order('started_at',{ascending:false}).limit(30)).then(r=>{if(!safe())return;if(textResult(history,r,L('Nema evidentiranih posjeta.','No visits recorded.')))for(const x of r.data)item(history,stamp(x.started_at),x.ended_at?L('Završeno · ','Ended · ')+stamp(x.ended_at):L('U tijeku','In progress'));}):Promise.resolve();
+    await Promise.all([pStatus,pCat,pHist]);
+}
+
 async function modulePage(){const host=$('restored-module');if(!host)return;host.replaceChildren();const seq=serial;const safe=()=>seq===serial&&ready;
 if(view.startsWith('staff-'))return staffMachine(host);
 if(view==='profile'){const p=panel(host,L('Moj račun','My account'));const dl=el('dl','restored-profile');for(const [t,v] of [[L('Ime i prezime','Name'),account.firstName+' '+account.lastName],['E-mail',user.email],[L('Studentski dom','Residence'),site==='igk'?'IGK':'Trsat'],[L('Uloga','Role'),L('Student','Student')]])dl.append(el('dt','',t),el('dd','',v||'—'));p.append(dl);return;}
-if(view==='menza'){const p=panel(host,L('Današnji jelovnik','Today’s menu'),L('Menza je na čekanju dok SCRI portal ponovno ne bude dostupan.','Dining is pending until the SCRI portal is available again.'));const g=el('div','restored-grid');p.append(g);const names=['Restoran Index','Restoran Kampus','Restoran Mini','Bistro Mul','Bistro Pravri','Bistro Riteh','Bistro Pomorac'],detail=panel(host,names[0],L('Jelovnik nije dostupan.','Menu unavailable.'));for(const n of names){const b=btn('restored-item restored-menuca',n,()=>{detail.querySelector('h2').textContent=n;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));});b.setAttribute('aria-pressed',String(n===names[0]));g.append(b);}for(const [hr,en] of [['Ručak','Lunch'],['Večera','Dinner']]){const d=panel(detail,L(hr,en)),grid=el('div','restored-grid');for(const t of [L('Meni 1','Menu 1'),L('Meni 2','Menu 2'),L('Meni 3','Menu 3'),L('Vege meni','Vegetarian menu'),L('Slobodna prodaja','À la carte')])item(grid,t,L('Nema podataka','No data'));d.append(grid);}return;}
+if(view==='menza'){return diningView(host);}
 if(view==='board'){const p=panel(host,L('Oglasna ploča','Noticeboard')),r=await boardQuery();if(safe()){const g=el('div','restored-list');p.append(g);boardRows(g,r);}return;}
-if(view==='bookings'){const p=panel(host,L('Moje rezervacije','My bookings'),L('Prikaz rezervacija praonice i sušilica; ostali moduli slijede.','Laundry and dryer bookings; other modules pending.')),r=await bookingsQuery();if(safe()){const g=el('div','restored-grid');p.append(g);drawBookings(g,r);}return;}
-if(view==='gym'||view==='playstation'){const p=panel(host,name(view),L('Trenutna dostupnost prema evidenciji Supabasea.','Current availability from Supabase records.')),s=await availability(view);if(safe())item(p,s.text,L('Operativne radnje još nisu omogućene.','Operational actions are not enabled yet.'));if(view==='gym'&&safe()){const q=await rpc('gym_availability',{p_date:wall().date});if(!safe())return;const g=el('div','restored-grid');p.append(g);if(textResult(g,q,L('Nema rasporeda.','No schedule.')))for(const x of q.data)item(g,clock(x.slot_minute??0),`${x.free_count??x.free??x.available??'—'} ${L('slobodno','free')}`);}return;}
+if(view==='bookings'){return calendarView(host);}
+if(view==='playstation'){return roomView(host);}
+if(view==='gym'){const p=panel(host,name(view),L('Trenutna dostupnost prema evidenciji Supabasea.','Current availability from Supabase records.')),s=await availability(view);if(safe())item(p,s.text,L('Operativne radnje još nisu omogućene.','Operational actions are not enabled yet.'));if(view==='gym'&&safe()){const q=await rpc('gym_availability',{p_date:wall().date});if(!safe())return;const g=el('div','restored-grid');p.append(g);if(textResult(g,q,L('Nema rasporeda.','No schedule.')))for(const x of q.data)item(g,clock(x.slot_minute??0),`${x.free_count??x.free??x.available??'—'} ${L('slobodno','free')}`);}return;}
 if(view==='sports'||view==='games'){const p=panel(host,name(view),L('Inventar iz Supabasea · samo pregled.','Supabase inventory · view only.')),r=await rpc('loan_availability',{p_activity:view});if(!safe())return;const g=el('div','restored-grid');p.append(g);if(textResult(g,r,L('Nema dostupnog inventara.','No inventory available.')))for(const x of r.data)item(g,lang()==='en'?(x.name_en||x.name_hr):x.name_hr,x.stock_confirmed&&x.available!=null?L(`${x.available} od ${x.total} dostupno`,`${x.available} of ${x.total} available`):pending().text);return;}
 if(view==='issues'){const p=panel(host,L('Prijave problema','Issue reports'),L('Prikaz postojećih prijava; nove prijave i promjene statusa još nisu povezane.','Existing reports; creation and status changes pending.')),r=await query('issue_reports','title,status,created_at',q=>q.order('created_at',{ascending:false}).limit(100));if(safe()&&textResult(p,r,L('Nema prijava.','No reports.')))for(const x of r.data)item(p,x.title,`${x.status} · ${stamp(x.created_at)}`);return;}
 if(view==='closures'){const p=panel(host,L('Čišćenje i zatvaranja','Cleaning and closures')),r=await rpc('activity_closure_schedule',{p_from:wall().date,p_through:add(wall().date,7)});if(safe()&&textResult(p,r,L('Nema zakazanih zatvaranja.','No scheduled closures.')))for(const x of r.data)item(p,name(x.activity_code||'—'),`${x.reason||x.reason_hr||''} · ${stamp(x.occurrence_start||x.starts_at)}`);return;}
@@ -211,5 +333,5 @@ if(view==='custody'){const p=panel(host,L('Domske iskaznice i razduživanje','Re
 if(view==='students'){const p=panel(host,L('Studenti','Students')),r=await query('profiles','first_name,last_name,role,active',q=>q.eq('role','student').order('last_name').limit(100));if(safe()&&textResult(p,r,L('Nema dostupnih studentskih profila.','No student profiles available.')))for(const x of r.data)item(p,x.first_name+' '+x.last_name,x.active?L('Aktivan','Active'):L('Neaktivan','Inactive'));return;}
 panel(host,L('U povezivanju','Pending'),L('Izvorni izgled stranice je sačuvan. Poslovni dio još nije povezan sa Supabaseom.','Original page layout is preserved. The business module is not connected yet.'));}
 async function render(force=false){if(!ready||(refreshing&&!force))return;const rid=++renderId;refreshing=true;try{if(view==='home')await home();else if(view==='reception')await reception();else if(view==='admin')await admin();else if(view==='laundry'||view==='dryers')await machinePage();else await modulePage();}catch{const h=$('restored-module')||$('rx-error')||$('status');if(h){h.hidden=false;h.append(el('p','restored-muted',L('Dio podataka nije dostupan.','Some data is unavailable.')));}}finally{if(rid===renderId)refreshing=false;}}
-$('restored-retry').onclick=()=>{if(client||init())verify();};window.addEventListener('dorm-language-change',()=>{setTheme();if(ready)render();});window.addEventListener('hashchange',()=>{if(ready&&view==='admin')render();});window.addEventListener('pagehide',()=>{serial++;hide();});window.addEventListener('pageshow',e=>{if(e.persisted&&client)verify();});document.addEventListener('visibilitychange',()=>{if(document.hidden){serial++;hide();}else if(client)verify();});setInterval(()=>{if(ready&&!document.hidden&&['home','reception'].includes(view))render();},60000);if(init())verify();
+$('restored-retry').onclick=()=>{if(client||init())verify();};window.addEventListener('dorm-language-change',()=>{setTheme();if(ready)render();});window.addEventListener('hashchange',()=>{if(ready&&view==='admin')render();});window.addEventListener('pagehide',()=>{serial++;hide();});window.addEventListener('pageshow',e=>{if(e.persisted&&client)verify();});document.addEventListener('visibilitychange',()=>{if(document.hidden){serial++;hide();}else if(client)verify();});setInterval(()=>{if(ready&&!document.hidden&&['home','reception'].includes(view)){render();void refreshUnread();}},60000);if(init())verify();
 })();
