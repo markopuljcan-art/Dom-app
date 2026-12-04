@@ -187,7 +187,7 @@ function boardRows(host,r,limit=20){host.replaceChildren();if(!textResult(host,r
 const boardQuery=()=>query('residence_announcements','title_hr,title_en,body_hr,body_en,important,published_at',q=>q.is('withdrawn_at',null).order('published_at',{ascending:false}).limit(20));
 const bookingsQuery=()=>query('machine_reservations','id,activity_code,machine_number,booking_date,slot_minute,starts_at,cancelled_at',q=>q.eq('student_id',account.id).is('cancelled_at',null).gte('booking_date',wall().date).order('starts_at').limit(200));
 function drawBookings(host,r,kind){host.replaceChildren();if(r.error){host.append(el('p','restored-muted',unknown().text));return;}const a=(r.data||[]).filter(x=>(!kind||x.activity_code===kind)&&new Date(x.starts_at).getTime()+1800000>Date.now());if(!a.length){host.append(el('p','restored-muted',L('Nema nadolazećih rezervacija.','No upcoming bookings.')));return;}for(const x of a)item(host,`${name(x.activity_code)} · ${x.machine_number}`,`${dateFmt(x.booking_date)} · ${clock(x.slot_minute)}–${clock(x.slot_minute+30)}`);}
-async function home(){put('restored-greeting',L(`Bok, ${account.firstName}!`,`Hi, ${account.firstName}!`));for(const b of document.querySelectorAll('[data-target]'))b.onclick=()=>location.href=b.dataset.target;const seq=serial;for(const k of modules)statusNode(document.querySelector(`[data-activity="${k}"] .ov-availability`),{text:L('Učitavanje…','Loading…'),state:'unknown'});const board=$('db-board-entries');if(board)board.replaceChildren(el('p','db-empty',L('Učitavanje objava…','Loading announcements…')));const upcoming=$('dorm-upcoming');if(upcoming){upcoming.hidden=true;upcoming.replaceChildren();}const all=modules.map(async k=>{const s=await availability(k);if(seq===serial&&ready)statusNode(document.querySelector(`[data-activity="${k}"] .ov-availability`),s);});const b=boardQuery().then(r=>{if(seq===serial&&ready)boardRows($('db-board-entries'),r,3);});const up=upcomingView(seq);put('ov-availability-note',L('Dostupnost prema testnoj bazi Supabase, ne fizičkom stanju uređaja.','Availability from the Supabase test database, not the physical device status.'));await Promise.all([...all,b,up]);}
+async function home(){const diningLabel=document.querySelector('.menza-home-copy small');if(diningLabel)diningLabel.textContent=L('Današnji jelovnici','Today’s menus');put('restored-greeting',L(`Bok, ${account.firstName}!`,`Hi, ${account.firstName}!`));for(const b of document.querySelectorAll('[data-target]'))b.onclick=()=>location.href=b.dataset.target;const seq=serial;for(const k of modules)statusNode(document.querySelector(`[data-activity="${k}"] .ov-availability`),{text:L('Učitavanje…','Loading…'),state:'unknown'});const board=$('db-board-entries');if(board)board.replaceChildren(el('p','db-empty',L('Učitavanje objava…','Loading announcements…')));const upcoming=$('dorm-upcoming');if(upcoming){upcoming.hidden=true;upcoming.replaceChildren();}const all=modules.map(async k=>{const s=await availability(k);if(seq===serial&&ready)statusNode(document.querySelector(`[data-activity="${k}"] .ov-availability`),s);});const b=boardQuery().then(r=>{if(seq===serial&&ready)boardRows($('db-board-entries'),r,3);});const up=upcomingView(seq);put('ov-availability-note',L('Dostupnost prema testnoj bazi Supabase, ne fizičkom stanju uređaja.','Availability from the Supabase test database, not the physical device status.'));await Promise.all([...all,b,up]);}
 function rxTile(k,s){const m=meta[k],a=link('rx-tile','',m[3]);a.dataset.module=k;a.style.setProperty('--rx-color',m[5]);a.style.setProperty('--rx-hover',m[6]);const st=el('span','rx-state');statusNode(st,s,true);a.append(art(k),el('strong','',name(k)),st);return a;}
 function rxRow(k,t,sub,h){const a=link('rx-row','',h),c=el('span','rx-row-copy');c.append(el('strong','',t),el('small','',sub));a.append(art(k),c,el('span','dorm-arrow dorm-arrow-right'));return a;}
 function rxKpi(k,t,v,sub,h){const a=link('rx-kpi','',h),top=el('div','rx-kpi-top');top.append(el('span','',t),art(k,'rx-kpi-icon'));a.append(top,el('strong','',v),el('small','',sub));return a;}
@@ -295,16 +295,92 @@ async function calendarView(host){
     };
     draw();const result=await readReservationWindow(first,last);if(seq!==serial||!ready||request!==calendarRequest||!host.contains(p))return;records=result.blocks;failed=result.failed;loading=false;draw();
 }
-let selectedDining=0;
-function diningView(host){
+/* V2.1.5: live read-only dining view. The service credential stays on the server. */
+let selectedDining=null;
+let diningDate=null;
+const diningVenues=[['index','Restoran Index','Rijeka'],['kampus','Restoran Kampus','Trsat'],['mini','Restoran Mini','Rijeka'],['pravri','Bistro Pravri','Pravni fakultet','Faculty of Law'],['riteh','Bistro Riteh','Tehnički fakultet','Faculty of Engineering'],['pomorac','Bistro Pomorac','Pomorski fakultet','Faculty of Maritime Studies'],['mul','Bistro Mul','Ika']];
+function diningCategory(title){
+    const t=title.trim(),u=t.toLocaleUpperCase('hr');
+    const labels={'MENI 1':['Meni 1','Menu 1'],'MENI 2':['Meni 2','Menu 2'],'MENI 3':['Meni 3','Menu 3'],'MENI 3 (VEGE)':['Meni 3 (Vege)','Menu 3 (Vegetarian)'],'VEGE MENI':['Vege meni','Vegetarian menu'],'MENI VEGE':['Vege meni','Vegetarian menu'],'VEGE':['Vege meni','Vegetarian menu'],'PRILOG':['Prilozi','Side dishes'],'PRILOZI':['Prilozi','Side dishes'],'SLOBODNA PRODAJA':['Slobodna prodaja','À la carte']};
+    return labels[u]?L(...labels[u]):t;
+}
+async function diningView(host){
+    const seq=serial;
     const p=panel(host,L('Odaberi menzu','Choose a dining venue'),L('Sedam objekata · prikaz samo za danas.','Seven venues · today only.'));
     const choices=el('div','dining-options');p.append(choices);
-    const detail=panel(host,'');const title=el('h2'),date=el('p','restored-muted'),note=el('p','da-menu-pending',L('Jelovnik nije dostupan. Povezivanje s portalom SCRI-ja je na čekanju.','Menu unavailable. The SCRI integration is pending.'));detail.append(title,date,note);
-    const names=[['Restoran Index','Rijeka'],['Restoran Kampus','Trsat'],['Restoran Mini','Rijeka'],['Bistro Pravri',L('Pravni fakultet','Faculty of Law')],['Bistro Riteh',L('Tehnički fakultet','Faculty of Engineering')],['Bistro Pomorac',L('Pomorski fakultet','Faculty of Maritime Studies')],['Bistro Mul','Ika']];
-    function select(i){selectedDining=i;title.textContent=names[i][0];date.textContent=L('Današnji jelovnik · ','Today’s menu · ')+dateFmt(wall().date,{dateStyle:'full'});[...choices.children].forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));}
-    for(const [i,[n,loc]] of names.entries()){const b=btn('dining-option','',()=>select(i));const icon=el('span','dining-mini');icon.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v6q0 2 2 2t2-2V3M5 3v18M21 3q-3 3-3 7h3v11"/><circle cx="13" cy="12" r="5"/></svg>';const text=el('span');text.append(el('strong','',n),el('small','',loc));b.append(icon,text);choices.append(b);}
-    for(const [hr,en] of [['Ručak','Lunch'],['Večera','Dinner']]){const meal=el('section','da-menu-meal');meal.append(el('h3','',L(hr,en)));const grid=el('div','da-menu-grid');for(const t of [L('Meni 1','Menu 1'),L('Meni 2','Menu 2'),L('Meni 3','Menu 3'),L('Vege meni','Vegetarian menu'),L('Slobodna prodaja','À la carte')])item(grid,t,L('Nema podataka','No data'));meal.append(grid);detail.append(meal);}
-    detail.append(el('p','restored-muted da-menu-note',L('Izvor: Studentski centar Rijeka. Prikaz stvarnog jelovnika i automatsko osvježavanje još nisu aktivni.','Source: Student Centre Rijeka. Live menus and automatic synchronization are not active yet.')));select(selectedDining);
+    const detail=panel(host,'');
+    const heading=el('div','dining-title'),copy=el('div'),title=el('h2'),date=el('p','restored-muted');
+    const refresh=btn('dc-btn da-dining-refresh',L('Osvježi','Refresh'),()=>{void load();});
+    copy.append(title,date);heading.append(copy,refresh);detail.append(heading);
+    const info=el('div','dining-meta');info.setAttribute('aria-live','polite');
+    const note=el('p','da-menu-pending');note.setAttribute('role','status');
+    const mealsHost=el('div');detail.append(info,note,mealsHost);
+    detail.append(el('p','restored-muted da-menu-note',L('Izvor: Studentski centar Rijeka (SCRI). Nazivi jela prikazani su kako ih je izvor objavio. Jelovnik je informativan i podložan promjenama.','Source: Student Centre Rijeka (SCRI). Dish names are shown as published by the source. Menus are informational and subject to change.')));
+    let rows=[],loading=true,failed=false,request=0;
+    const safe=()=>seq===serial&&ready&&host.contains(detail);
+    const validRow=r=>r&&r.menu_date===wall().date;
+    const select=code=>{selectedDining=code;draw();};
+    const tiles=new Map();
+    for(const [code,n,hr,en] of diningVenues){
+        const b=btn('dining-option','',()=>select(code));
+        const icon=el('span','dining-mini');icon.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v6q0 2 2 2t2-2V3M5 3v18M21 3q-3 3-3 7h3v11"/><circle cx="13" cy="12" r="5"/></svg>';
+        const text=el('span','da-dining-choice-copy'),state=el('small','da-dining-choice-state');text.append(el('strong','',n),el('small','',L(hr,en||hr)),state);b.append(icon,text);choices.append(b);tiles.set(code,{b,state});
+    }
+    function draw(){
+        const today=wall().date;
+        const code=selectedDining||'index';
+        const venue=diningVenues.find(v=>v[0]===code)||diningVenues[0];
+        title.textContent=venue[1];date.textContent=L('Današnji jelovnik · ','Today’s menu · ')+dateFmt(today,{dateStyle:'full'});
+        for(const [key,{b,state}] of tiles){
+            b.setAttribute('aria-pressed',String(key===code));
+            const row=rows.find(r=>r.canteen_code===key&&validRow(r));
+            const has=Array.isArray(row?.sections)&&row.sections.length>0;
+            const stale=!!row?.stale||row?.sync_status==='error'||failed||!!row?.last_success_at&&Date.now()-Date.parse(row.last_success_at)>1200000;
+            state.textContent=loading&&!row?L('Učitavanje…','Loading…'):has?(stale?L('Potrebna provjera','Needs verification'):L('Jelovnik dostupan','Menu available')):row?.sync_status==='not_published'?L('Nije objavljen','Not published'):L('Nema aktualnog jelovnika','No current menu');
+        }
+        const row=rows.find(r=>r.canteen_code===code&&validRow(r));
+        const hasSaved=Array.isArray(row?.sections);
+        const stale=!!row?.stale||row?.sync_status==='error'||failed||!!row?.last_success_at&&Date.now()-Date.parse(row.last_success_at)>1200000;
+        refresh.disabled=loading;
+        refresh.textContent=loading?L('Učitavanje…','Loading…'):L('Osvježi','Refresh');
+        info.replaceChildren();
+        if(row?.last_success_at)info.append(el('span','',L('Zadnje uspješno ažuriranje: ','Last successful update: ')+stamp(row.last_success_at)));
+        if(row?.last_checked_at)info.append(el('span','',L('Zadnja provjera izvora: ','Last source check: ')+stamp(row.last_checked_at)));
+        info.append(el('span','',L('Provjera baze svakih 10 min','Database refresh every 10 min')));
+        let msg='';
+        if(loading&&!hasSaved)msg=L('Dohvaćanje današnjeg jelovnika…','Loading today’s menu…');
+        else if(!hasSaved)msg=failed?L('Nije moguće dohvatiti jelovnik iz baze. Pokušaj ponovno.','Unable to read the menu. Try again.'):L('Današnji jelovnik još nije dostupan. Stari jelovnici se ne prikazuju.','Today’s menu is not available yet. Older menus are not shown.');
+        else if(stale)msg=L('Aktualnost nije potvrđena. Prikazani su posljednji uspješno spremljeni podaci za danas.','Freshness is unconfirmed. Showing the last successfully saved data for today.');
+        else if(!row.sections.length)msg=L('Današnji jelovnik još nije objavljen.','Today’s menu has not been published yet.');
+        note.hidden=!msg;note.textContent=msg;
+        mealsHost.replaceChildren();
+        for(const [meal,hr,en] of [['RUČAK','Ručak','Lunch'],['VEČERA','Večera','Dinner']]){
+            const section=el('section','da-menu-meal');section.append(el('h3','',L(hr,en)));
+            const list=hasSaved?row.sections.filter(s=>typeof s?.title==='string'&&Array.isArray(s.items)&&s.title.split(' · ')[0].trim().toLocaleUpperCase('hr')===meal):[];
+            if(!list.length){section.append(el('p','dining-empty',hasSaved?L('Jelovnik za ovaj obrok nije objavljen u posljednjem uspješnom dohvaćanju.','No menu for this meal in the last successful fetch.'):L('Nema dostupnih podataka.','No available data.')));mealsHost.append(section);continue;}
+            const grid=el('div','dining-menu-grid da-dining-live-grid');
+            for(const s of list){
+                const category=s.title.split(' · ').slice(1).join(' · ').trim();
+                const card=el('article','dining-menu');card.dataset.category=/^(PRILOG|PRILOZI|SLOBODNA PRODAJA)$/iu.test(category)?'extra':'menu';
+                card.append(el('h4','',diningCategory(category)));
+                const ul=el('ul');for(const dish of s.items){if(typeof dish==='string')ul.append(el('li','',dish));}card.append(ul);grid.append(card);
+            }
+            section.append(grid);mealsHost.append(section);
+        }
+    }
+    async function load(){
+        const id=++request;
+        const day=wall().date;diningDate=day;rows=rows.filter(validRow);loading=true;failed=false;draw();
+        const r=await rpc('get_canteen_menus');
+        if(!safe()||id!==request)return;
+        if(day!==wall().date){rows=[];return load();}
+        loading=false;
+        failed=!!r.error||!Array.isArray(r.data);
+        if(!failed)rows=r.data.filter(validRow);
+        if(selectedDining===null&&!failed){const first=rows.find(x=>Array.isArray(x.sections)&&x.sections.length&&!x.stale&&x.sync_status==='ok');selectedDining=first?.canteen_code||'index';}
+        draw();
+    }
+    await load();
 }
 async function roomView(host){
     const seq=serial,safe=()=>seq===serial&&ready&&host.contains(statusPanel);
@@ -333,5 +409,5 @@ if(view==='custody'){const p=panel(host,L('Domske iskaznice i razduživanje','Re
 if(view==='students'){const p=panel(host,L('Studenti','Students')),r=await query('profiles','first_name,last_name,role,active',q=>q.eq('role','student').order('last_name').limit(100));if(safe()&&textResult(p,r,L('Nema dostupnih studentskih profila.','No student profiles available.')))for(const x of r.data)item(p,x.first_name+' '+x.last_name,x.active?L('Aktivan','Active'):L('Neaktivan','Inactive'));return;}
 panel(host,L('U povezivanju','Pending'),L('Izvorni izgled stranice je sačuvan. Poslovni dio još nije povezan sa Supabaseom.','Original page layout is preserved. The business module is not connected yet.'));}
 async function render(force=false){if(!ready||(refreshing&&!force))return;const rid=++renderId;refreshing=true;try{if(view==='home')await home();else if(view==='reception')await reception();else if(view==='admin')await admin();else if(view==='laundry'||view==='dryers')await machinePage();else await modulePage();}catch{const h=$('restored-module')||$('rx-error')||$('status');if(h){h.hidden=false;h.append(el('p','restored-muted',L('Dio podataka nije dostupan.','Some data is unavailable.')));}}finally{if(rid===renderId)refreshing=false;}}
-$('restored-retry').onclick=()=>{if(client||init())verify();};window.addEventListener('dorm-language-change',()=>{setTheme();if(ready)render();});window.addEventListener('hashchange',()=>{if(ready&&view==='admin')render();});window.addEventListener('pagehide',()=>{serial++;hide();});window.addEventListener('pageshow',e=>{if(e.persisted&&client)verify();});document.addEventListener('visibilitychange',()=>{if(document.hidden){serial++;hide();}else if(client)verify();});setInterval(()=>{if(ready&&!document.hidden&&['home','reception'].includes(view)){render();void refreshUnread();}},60000);if(init())verify();
+$('restored-retry').onclick=()=>{if(client||init())verify();};window.addEventListener('dorm-language-change',()=>{setTheme();if(ready)render(view==='menza');});window.addEventListener('hashchange',()=>{if(ready&&view==='admin')render();});window.addEventListener('pagehide',()=>{serial++;hide();});window.addEventListener('pageshow',e=>{if(e.persisted&&client)verify();});document.addEventListener('visibilitychange',()=>{if(document.hidden){serial++;hide();}else if(client)verify();});setInterval(()=>{if(ready&&!document.hidden&&['home','reception'].includes(view)){render();void refreshUnread();}},60000);if(view==='menza'){setInterval(()=>{if(ready&&!document.hidden)render();},600000);setInterval(()=>{if(ready&&!document.hidden&&diningDate!==wall().date)render(true);},15000);}if(init())verify();
 })();

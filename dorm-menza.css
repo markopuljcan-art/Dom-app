@@ -31,3 +31,19 @@ html[data-theme=dark] body.dining-page .dining-icon,html[data-theme=dark] body.d
 html[data-theme=dark] body.dining-page .dining-option[aria-pressed=true]{background:#35543b;border-color:#8abb8a;color:#ecf8e8}
 html[data-theme=dark] body.dining-page .dorm-language{background:#253c2b;border-color:var(--community-line)}
 html[data-theme=dark] body.dining-page .dorm-language button[aria-pressed=true]{background:#467d49;color:white}
+
+/* V2.1.5: live menu cards, source status and green refresh control. */
+html body.dining-page .da-dining-refresh{min-height:40px;cursor:pointer;white-space:nowrap;color:var(--da-accent);background:var(--da-panel);border:1px solid var(--da-line);border-radius:11px;padding:8px 14px;}
+html body.dining-page .da-dining-refresh:disabled{opacity:.65;cursor:default;}
+.da-dining-choice-copy{min-width:0;flex:1}.da-dining-choice-state{font-size:11px!important;color:var(--da-muted)!important;}
+.da-dining-live-grid{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;}
+.da-dining-live-grid .dining-menu{background:var(--da-panel);border-color:var(--da-line);color:var(--da-ink);padding:0;overflow:hidden;}
+.da-dining-live-grid .dining-menu h4{background:var(--da-soft);color:var(--da-ink);margin:0;padding:10px 12px;}
+.da-dining-live-grid .dining-menu ul{padding:3px 12px 8px;}
+.da-dining-live-grid .dining-menu li:first-child{border-top:0;}
+.da-dining-live-grid .dining-menu[data-category=extra]{grid-column:auto;}
+.dining-page .da-menu-pending[hidden]{display:none!important;}
+.dining-page .da-menu-pending{color:var(--da-ink);background:var(--da-soft);}
+.dining-page .dining-empty{margin:0;color:var(--da-muted);border-color:var(--da-line);}
+@media(max-width:850px){.da-dining-live-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:540px){.da-dining-live-grid{grid-template-columns:1fr;}.dining-page .dining-title{align-items:center;}}
