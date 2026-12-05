@@ -211,10 +211,12 @@ async function staffMachine(host){const p=panel(host,L('Dostupnost uređaja','Ma
    No demo storage or new database writes. All data is read through the authenticated client. */
 async function readReservationWindow(first,last){
     // Query only the authenticated user's own rows; RLS also enforces residence.
+    const owner=account.id,session=serial;
     const fetchAll=async (table,cols,configure)=>{
         const rows=[];const pageSize=250;
         for(let i=0;i<8;i++){
-            const r=await query(table,cols,q=>configure(q.eq('student_id',account.id).gte('booking_date',first).lte('booking_date',last)).order('starts_at').order('id').range(i*pageSize,(i+1)*pageSize-1));
+            if(!ready||serial!==session||account?.id!==owner)return {data:[],error:new Error('SESSION_CHANGED')};
+            const r=await query(table,cols,q=>configure(q.eq('student_id',owner).gte('booking_date',first).lte('booking_date',last)).order('starts_at').order('id').range(i*pageSize,(i+1)*pageSize-1));
             if(r.error)return {data:rows,error:r.error};
             if(!Array.isArray(r.data))return {data:rows,error:new Error('INVALID_ROWS')};
             rows.push(...r.data);if(r.data.length<pageSize)return {data:rows};
@@ -234,20 +236,26 @@ async function readReservationWindow(first,last){
     for(const rows of groups.values()){
         rows.sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));let prev;
         for(const x of rows){const start=Date.parse(x.starts_at),end=start+1800000;
-            if(prev&&prev.endAt===start){prev.endAt=end;prev.end=x.slot_minute+30;}
-            else {prev={module:x.activity_code,machine:x.machine_number,date:x.booking_date,start:x.slot_minute,end:x.slot_minute+30,startAt:start,endAt:end};grouped.push(prev);}
+            if(prev&&prev.endAt===start){prev.endAt=end;prev.end=x.slot_minute+30;prev.slots.push(x);}
+            else {prev={module:x.activity_code,machine:x.machine_number,date:x.booking_date,start:x.slot_minute,end:x.slot_minute+30,startAt:start,endAt:end,slots:[x]};grouped.push(prev);}
         }
     }
     for(const x of gym.data){const start=Date.parse(x.starts_at),end=Date.parse(x.ends_at);if(Number.isFinite(start)&&Number.isFinite(end)&&end>start)grouped.push({module:'gym',date:x.booking_date,start:x.slot_minute,end:x.slot_minute+x.duration_minutes,startAt:start,endAt:end,status:x.status});}
-    return {blocks:grouped.sort((a,b)=>a.startAt-b.startAt),failed:!!(machine.error||gym.error)};
+    return {blocks:grouped.sort((a,b)=>a.startAt-b.startAt),failed:!!(machine.error||gym.error),machineFailed:!!machine.error};
 }
-function reservationCard(b,compact){
+function reservationCard(b,compact,canExport=false){
     const m=meta[b.module],row=compact?link('ov-booking','',`moje-rezervacije.html?datum=${encodeURIComponent(b.date)}&aktivnost=${encodeURIComponent(b.module)}`):el('article','ov-booking');
     row.style.setProperty('--ov-accent',m[5]);
     const ico=art(b.module,'ov-art');ico.style.background=m[4];
     const info=el('div','ov-booking-info');info.append(el('strong','',b.module==='gym'?name(b.module):`${name(b.module)} · ${b.machine}`),el('span','ov-time',`${compact?dateFmt(b.date)+' · ':''}${clock(b.start)}–${clock(b.end)}`));row.append(ico,info);
     if(compact){row.append(el('span','ov-chevron dorm-arrow dorm-arrow-right'));}
-    else{const now=Date.now(),finished=b.status==='done'||(!b.status&&b.endAt<=now),active=b.status==='active'||(!b.status&&b.startAt<=now&&!finished),expired=b.status==='booked'&&b.endAt<=now,state=el('span','ov-state',finished?L('Završeno','Completed'):active?L('U tijeku','In progress'):expired?L('Termin istekao','Slot ended'):L('Potvrđeno','Confirmed'));state.dataset.state=finished||expired?'past':active?'active':'future';info.append(state);const actions=el('div','ov-booking-actions');actions.append(link('ov-small',L('Otvori aktivnost','Open activity'),m[2]));row.append(actions);}
+    else{const now=Date.now(),finished=b.status==='done'||(!b.status&&b.endAt<=now),active=b.status==='active'||(!b.status&&b.startAt<=now&&!finished),expired=b.status==='booked'&&b.endAt<=now,state=el('span','ov-state',finished?L('Završeno','Completed'):active?L('U tijeku','In progress'):expired?L('Termin istekao','Slot ended'):L('Potvrđeno','Confirmed'));state.dataset.state=finished||expired?'past':active?'active':'future';info.append(state);const actions=el('div','ov-booking-actions');const laundry=site==='igk'&&role==='student'&&b.module==='laundry'&&!finished&&window.DomLaundryCalendar;
+        actions.append(link('ov-small',laundry?L('Upravljaj terminima','Manage slots'):L('Otvori aktivnost','Open activity'),laundry?'praonica.html?tab=rezervacije':m[2]));
+        if(laundry&&canExport){const seq=serial,id=account.id,req=calendarRequest,feedback=el('span','da-laundry-calendar-feedback');feedback.setAttribute('role','status');const exportButton=btn('ov-small da-laundry-calendar-export',L('Dodaj u kalendar','Add to calendar'),()=>{
+            if(!ready||seq!==serial||account?.id!==id||req!==calendarRequest||!row.isConnected)return;
+            try{window.DomLaundryCalendar.download(b.slots,lang()==='en');feedback.dataset.kind='info';feedback.textContent=L('Otvori preuzetu .ics datoteku u kalendaru.','Open the downloaded .ics file in your calendar.');}catch{feedback.dataset.kind='error';feedback.textContent=L('Izvoz nije uspio. Osvježi rezervacije i pokušaj ponovno.','Export failed. Refresh bookings and try again.');}
+        });actions.append(exportButton,feedback);}
+        row.append(actions);}
     return row;
 }
 async function upcomingView(seq){
@@ -274,10 +282,10 @@ async function calendarView(host){
     const p=el('section','ov-calendar-panel'),head=el('div','ov-cal-header'),nav=el('div','ov-month-nav');
     const shift=n=>{const x=new Date(first+'T12:00Z');x.setUTCMonth(x.getUTCMonth()+n);calendarDay=x.toISOString().slice(0,10);void calendarView(host);};
     const prev=btn('ov-nav','‹',()=>shift(-1)),next=btn('ov-nav','›',()=>shift(1));prev.setAttribute('aria-label',L('Prethodni mjesec','Previous month'));next.setAttribute('aria-label',L('Sljedeći mjesec','Next month'));
-    nav.append(prev,el('h2','ov-month',dateFmt(first,{month:'long',year:'numeric'})),next);head.append(nav,btn('ov-today',L('Danas','Today'),()=>{calendarDay=wall().date;void calendarView(host);}));
+    nav.append(prev,el('h2','ov-month',dateFmt(first,{month:'long',year:'numeric'})),next);const tools=el('div','ov-cal-tools');tools.append(btn('ov-today',L('Danas','Today'),()=>{calendarDay=wall().date;void calendarView(host);}));if(site==='igk'&&window.DomLaundryCalendar)tools.append(btn('ov-today ov-cal-refresh',L('Osvježi','Refresh'),()=>{void calendarView(host);}));head.append(nav,tools);
     const filters=el('div','ov-filters'),grid=el('div','ov-cal-grid'),legend=el('div','ov-legend'),details=el('section','ov-day-panel');
     p.append(head,filters,grid,legend);host.replaceChildren(p,details);
-    let records=[],failed=false,loading=true;
+    let records=[],failed=false,loading=true,machineFailed=false;
     const draw=()=>{
         filters.replaceChildren();for(const k of ['all','laundry','dryers','gym']){const b=btn('ov-filter',k==='all'?L('Sve','All'):name(k),()=>{calendarFilter=k;draw();});b.setAttribute('aria-pressed',String(calendarFilter===k));if(meta[k])b.style.setProperty('--ov-accent',meta[k][5]);filters.append(b);}
         grid.replaceChildren();for(let i=0;i<7;i++)grid.append(el('span','ov-weekday',dateFmt(add('2026-01-05',i),{weekday:'short'})));
@@ -290,11 +298,11 @@ async function calendarView(host){
         }
         legend.replaceChildren();for(const k of ['laundry','dryers','gym']){const x=el('span','ov-legend-item'),dot=el('span','ov-cal-dot');dot.style.background=meta[k][5];x.append(dot,el('span','',name(k)));legend.append(x);}
         details.replaceChildren();const entries=list.filter(b=>b.date===calendarDay),top=el('div','ov-section-head');top.append(el('h2','',dateFmt(calendarDay,{dateStyle:'full'})),el('span','ov-count',loading?'—':String(entries.length)));details.append(top);
-        if(loading)details.append(el('p','ov-empty',L('Učitavanje rezervacija…','Loading bookings…')));else if(entries.length){const rows=el('div','ov-day-list');for(const b of entries)rows.append(reservationCard(b,false));details.append(rows);}else details.append(el('p','ov-empty',failed?L('Podaci nisu dostupni.','Data unavailable.'):L('Nema rezervacija za ovaj dan.','No bookings for this day.')));
+        if(loading)details.append(el('p','ov-empty',L('Učitavanje rezervacija…','Loading bookings…')));else if(entries.length){const rows=el('div','ov-day-list');for(const b of entries)rows.append(reservationCard(b,false,!machineFailed));details.append(rows);}else details.append(el('p','ov-empty',failed?L('Podaci nisu dostupni.','Data unavailable.'):L('Nema rezervacija za ovaj dan.','No bookings for this day.')));
         if(failed)details.append(el('p','ov-warning',L('Dio podataka nije učitan; prikaz možda nije potpun.','Some data could not be loaded; the view may be incomplete.')));
-        details.append(el('p','restored-muted',L('Pregled praonice, sušilica i teretane. Izmjena rezervacija još nije povezana.','Laundry, dryer and gym schedule. Booking changes are not connected yet.')));
+        if(site==='igk'&&window.DomLaundryCalendar){details.append(el('p','da-laundry-calendar-copy',L('Praonica: odaberi rezervaciju za izvoz u osobni kalendar (.ics) ili otvori praonicu za otkazivanje pojedinačnih termina. Uvezeni događaji ne ažuriraju se automatski nakon izmjene rezervacije.','Laundry: export a booking to your personal calendar (.ics), or open laundry to cancel individual slots. Imported events do not update automatically when bookings change.')));}else details.append(el('p','restored-muted',L('Pregled praonice, sušilica i teretane. Izmjena rezervacija još nije povezana.','Laundry, dryer and gym schedule. Booking changes are not connected yet.')));
     };
-    draw();const result=await readReservationWindow(first,last);if(seq!==serial||!ready||request!==calendarRequest||!host.contains(p))return;records=result.blocks;failed=result.failed;loading=false;draw();
+    draw();const result=await readReservationWindow(first,last);if(seq!==serial||!ready||request!==calendarRequest||!host.contains(p))return;records=result.blocks;failed=result.failed;machineFailed=result.machineFailed;loading=false;draw();
 }
 /* V2.1.6: source-aware live read-only dining view. The service credential stays on the server. */
 let selectedDining=null;

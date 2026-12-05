@@ -1,0 +1,19 @@
+/* V2.2.6 scoped calendar controls; retain existing module colours and header. */
+.da-laundry-calendar-link{display:inline-flex;align-items:center;margin:0 0 14px;text-decoration:none}
+.da-laundry-calendar-run{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:8px;padding:8px 0 3px;border-top:1px solid var(--border,#d6e5ed)}
+.da-laundry-calendar-run strong{font-size:13px;font-weight:700}
+.da-laundry-calendar-export{white-space:normal;text-align:center;max-width:100%;font-size:12px!important}
+.da-laundry-calendar-copy{font-size:12px;line-height:1.55;margin:9px 0 0;color:#4f6c82}
+.da-laundry-calendar-feedback{font-size:12px;line-height:1.5;margin:6px 0 0;color:#a0402a}
+.da-laundry-calendar-feedback:empty{display:none}
+.ov-cal-refresh{margin-left:auto}
+.ov-cal-tools{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+html[data-theme="dark"] .da-laundry-calendar-run{border-color:#3a5368}
+html[data-theme="dark"] .da-laundry-calendar-copy{color:#c0d0dc}
+html[data-theme="dark"] .da-laundry-calendar-feedback{color:#ffb6a1}
+@media(max-width:600px){.da-laundry-calendar-run{gap:6px}.da-laundry-calendar-export{min-height:36px}.ov-cal-tools{gap:5px}.ov-cal-tools button{font-size:12px}}
+
+.da-laundry-calendar-feedback[data-kind="info"]{color:#4f6c82}
+html[data-theme="dark"] .da-laundry-calendar-feedback[data-kind="info"]{color:#c0d0dc}
+.ov-booking-actions .da-laundry-calendar-feedback{flex:1 0 100%;text-align:right}
+@media(max-width:600px){.ov-booking-actions .da-laundry-calendar-feedback{text-align:left}}
