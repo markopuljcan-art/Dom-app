@@ -1,0 +1,26 @@
+/* V2.3.6 scoped calendar controls; retain existing module colours and header. */
+.da-dryer-calendar-link{display:inline-flex;align-items:center;margin:0 0 14px;text-decoration:none}
+.da-dryer-calendar-run{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:8px;padding:8px 0 3px;border-top:1px solid var(--border,#bce3d6)}
+.da-dryer-calendar-run strong{font-size:13px;font-weight:700}
+.da-dryer-calendar-export{white-space:normal;text-align:center;max-width:100%;font-size:12px!important}
+.da-dryer-calendar-copy{font-size:12px;line-height:1.55;margin:9px 0 0;color:#32665a}
+.da-dryer-calendar-feedback{font-size:12px;line-height:1.5;margin:6px 0 0;color:#a0402a}
+.da-dryer-calendar-feedback:empty{display:none}
+html[data-theme="dark"] .da-dryer-calendar-run{border-color:#2b5950}
+html[data-theme="dark"] .da-dryer-calendar-copy{color:#b5e0d1}
+html[data-theme="dark"] .da-dryer-calendar-feedback{color:#ffb6a1}
+@media(max-width:600px){.da-dryer-calendar-run{gap:6px}.da-dryer-calendar-export{min-height:36px}}
+
+.da-dryer-calendar-feedback[data-kind="info"]{color:#32665a}
+html[data-theme="dark"] .da-dryer-calendar-feedback[data-kind="info"]{color:#b5e0d1}
+.ov-booking-actions .da-dryer-calendar-feedback{flex:1 0 100%;text-align:right}
+@media(max-width:600px){.ov-booking-actions .da-dryer-calendar-feedback{text-align:left}}
+
+.da-dryer-calendar-export{color:#087a5c!important;border-color:#a6dac9!important;background:#f0fbf7!important}
+.da-dryer-calendar-export:hover{background:#d7f4e9!important}
+html[data-theme="dark"] .da-dryer-calendar-export{color:#b4f5dd!important;background:#153e34!important;border-color:#356a5c!important}
+html[data-theme="dark"] .da-dryer-calendar-export:hover{background:#205548!important}
+#dryer-list-refresh{min-height:44px}
+
+.da-dryer-calendar-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.da-dryer-calendar-tools .dryer-calendar-link,.da-dryer-calendar-tools #dryer-list-refresh{margin:0;width:auto;max-width:100%}
