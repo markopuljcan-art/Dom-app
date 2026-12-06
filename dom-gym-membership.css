@@ -1,0 +1,23 @@
+/* V2.4.2: preserve neutral gym palette, existing membership artwork, shared header. */
+.da-gym-live .gym-panel{min-width:0;box-sizing:border-box}
+.da-gym-live .gym-membership-art{box-sizing:border-box;margin:4px auto 16px;max-width:100%}
+.da-gym-live .gym-membership-details{padding-top:10px;gap:10px}
+.da-gym-live .gym-membership-state{max-width:100%;text-align:right}
+.da-gym-live .gym-membership-state[data-state=active]{color:#166747;background:#e3f2ea}
+html[data-theme=dark] .da-gym-live .gym-membership-state[data-state=active]{color:#bce9d0;background:#234738}
+.da-gym-live .gym-membership-state[data-state=unknown]{color:#914b18;background:#fcebd7}
+html[data-theme=dark] .da-gym-live .gym-membership-state[data-state=unknown]{color:#ffd9ac;background:#59412a}
+.da-gym-live .da-gym-single,.da-gym-live .da-gym-prices{border-top:1px solid var(--da-line,#d9dfe4);padding-top:14px;margin-top:16px;display:grid;gap:8px}
+.da-gym-live .da-gym-occ{min-height:110px}
+.da-gym-live .gym-capacity{gap:7px}
+.da-gym-live .gym-capacity span{background:var(--da-soft,#e4e8ec)}
+.da-gym-live .gym-capacity span[data-used=true]{background:var(--da-accent,#53616e)}
+.da-gym-live .da-gym-schedule{display:grid;grid-template-columns:repeat(auto-fill,minmax(102px,1fr));gap:8px;margin:12px 0}
+.da-gym-live .da-gym-slot{padding:10px 6px;border:1px solid var(--da-line,#d9dfe4);background:var(--da-panel,#fff);color:var(--da-ink,#263340);border-radius:11px;text-align:center;min-width:0;display:grid;gap:4px}
+.da-gym-live .da-gym-slot strong{font-variant-numeric:tabular-nums;font-size:14px}
+.da-gym-live .da-gym-slot small{font-size:11px;color:var(--da-muted,#57636e)}
+.da-gym-live .da-gym-slot[data-state=past],.da-gym-live .da-gym-slot[data-state=closed],.da-gym-live .da-gym-slot[data-state=full]{background:var(--da-soft,#e4e8ec);color:var(--da-muted,#57636e)}
+.da-gym-live .da-gym-refresh{margin-top:14px;justify-content:space-between}
+.da-gym-live .da-gym-refresh .dc-btn{min-height:42px}
+.da-gym-live .da-gym-refresh span{overflow-wrap:anywhere;max-width:100%}
+@media(max-width:680px){.da-gym-live .da-gym-schedule{grid-template-columns:repeat(3,minmax(0,1fr))}.da-gym-live .da-gym-refresh{align-items:flex-start}.da-gym-live .da-gym-refresh .dc-btn{flex:none}.da-gym-live .gym-panel{padding:16px}}
