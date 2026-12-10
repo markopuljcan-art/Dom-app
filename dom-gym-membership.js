@@ -1,10 +1,10 @@
-/* V2.4.3: IGK gym membership and live student booking.
- * All writes use the existing server booking RPC; no local demo or payment writes.
+/* V2.4.4: IGK gym membership, booking and cancellation.
+ * All writes use the existing booking/cancellation RPCs; no local demo or payment writes.
  */
 (()=>{'use strict';
-const pending=new Set(),notices=new Map();
+const pending=new Map(),notices=new Map();
 window.renderDomGymMembership=async function(host,api){
- const {L,el,btn,wall,add,dateFmt,clock,stamp,rpc,query,account,serial,ready,write,refreshUnread}=api;
+ const {L,el,btn,wall,add,dateFmt,clock,stamp,rpc,query,account,serial,ready,write,cancelBooking,refreshUnread}=api;
  const owner=account()?.id,session=serial();
  if(!owner)return;
  const root=el('div','gym-layout da-gym-live');
@@ -37,19 +37,33 @@ window.renderDomGymMembership=async function(host,api){
  const tools=el('div','gym-actions da-gym-refresh');const updated=el('span','gym-muted');updated.id='gym-last-refresh';updated.setAttribute('role','status');
  const refresh=btn('dc-btn',L('Osvježi podatke','Refresh data'),()=>{void load();});refresh.id='gym-refresh';tools.append(refresh,updated);schedule.append(tools);
  const ownPanel=panel(L('Moji treninzi','My workouts'),true);const ownList=el('div','da-gym-own-list');ownList.id='gym-own-bookings';ownPanel.append(ownList);
+ const ownNotice=el('p','gym-status da-gym-notice');ownNotice.id='gym-cancel-status';ownNotice.setAttribute('role','status');ownPanel.append(ownNotice);
  const calendar=el('a','dc-link',L('Sve rezervacije i kalendar','All bookings and calendar'));calendar.href='moje-rezervacije.html?aktivnost=gym';ownPanel.append(calendar);
  const dialog=el('dialog','da-gym-confirm');dialog.id='gym-confirm';dialog.setAttribute('aria-labelledby','gym-confirm-title');
  const dialogTitle=el('h2','',L('Potvrdi trening','Confirm workout'));dialogTitle.id='gym-confirm-title';
  const dialogCopy=el('p','');const dialogInfo=el('p','gym-muted',L('Rezervacija zauzima jedno mjesto tijekom cijelog treninga. Za ulazak je potrebna domska iskaznica.','The booking reserves one place for the whole workout. Your residence card is required at check-in.'));
  const dialogActions=el('div','gym-actions');const back=btn('dc-btn',L('Odustani','Cancel'),()=>dialog.close());const confirm=btn('dc-btn primary',L('Rezerviraj','Book'),submit);confirm.id='gym-confirm-submit';dialogActions.append(back,confirm);dialog.append(dialogTitle,dialogCopy,dialogInfo,dialogActions);root.append(dialog);
+ const cancelDialog=el('dialog','da-gym-confirm da-gym-cancel-confirm');cancelDialog.id='gym-cancel-confirm';cancelDialog.setAttribute('aria-labelledby','gym-cancel-title');
+ const cancelTitle=el('h2','',L('Otkaži trening?','Cancel workout?'));cancelTitle.id='gym-cancel-title';
+ const cancelCopy=el('p','');const cancelInfo=el('p','gym-muted');
+ const cancelActions=el('div','gym-actions');const keep=btn('dc-btn',L('Zadrži rezervaciju','Keep booking'),()=>cancelDialog.close());keep.autofocus=true;
+ const cancelSubmit=btn('dc-btn da-gym-cancel-button',L('Potvrdi otkazivanje','Confirm cancellation'),submitCancellation);cancelSubmit.id='gym-cancel-submit';
+ cancelActions.append(keep,cancelSubmit);cancelDialog.append(cancelTitle,cancelCopy,cancelInfo,cancelActions);root.append(cancelDialog);
+ cancelDialog.addEventListener('close',()=>{if(!cancelDialog.open)cancelTarget=null;});
  const rules=panel(L('Pravila korištenja','Gym rules'),true);
  rules.append(el('p','gym-muted',L('06:00 – 24:00 · najviše 6 osoba · trening 60 ili 90 min (najviše 90 min dnevno) · rezervacije do 2 dana unaprijed. Jednokratni trening traje 120 min. Čišćenje utorkom 07:00 – 08:00. Za ulazak je potrebna domska iskaznica.','06:00 – 24:00 · up to 6 people · 60 or 90 min workouts (max 90 min daily) · book up to 2 days ahead. A single visit lasts 120 min. Cleaning Tuesday 07:00 – 08:00. Residence card required at check-in.')));
  host.append(root);
- let loading=false,queued=false,day=wall().date,duration=90,picked=null,confirmation=null,loadedToday=null,payments=null,bookings=null;
+ let loading=false,queued=false,day=wall().date,duration=90,picked=null,confirmation=null,cancelTarget=null,loadedToday=null,payments=null,bookings=null;
  const schedules=new Map();
  const blocked=()=>loading||pending.has(owner)||!alive();
  const kind=()=>duration===120?'single':'month';
- const showNotice=()=>{const n=notices.get(owner);status.textContent=pending.has(owner)?L('Potvrđivanje rezervacije…','Confirming booking…'):n?L(...n.text):'';status.dataset.state=pending.has(owner)?'pending':n?.state||'';};
+ const showNotice=()=>{const n=notices.get(owner),op=pending.get(owner);
+  for(const [node,scope] of [[status,'book'],[ownNotice,'cancel']]){
+   const waiting=op===scope,visible=!op&&n&&(n.scope||'book')===scope;
+   node.textContent=waiting?(scope==='cancel'?L('Otkazivanje treninga…','Cancelling workout…'):L('Potvrđivanje rezervacije…','Confirming booking…')):visible?L(...n.text):'';
+   node.dataset.state=waiting?'pending':visible?n.state:'';node.hidden=!node.textContent;
+  }
+ };
  const message=(hr,en,state='info')=>{notices.set(owner,{text:[hr,en],state});showNotice();};
  const loadingText=()=>L('Učitavanje podataka…','Loading data…');
  const unavailable=()=>L('Podaci trenutno nisu dostupni. Pokušaj osvježiti.','Data is temporarily unavailable. Try refreshing.');
@@ -142,7 +156,7 @@ window.renderDomGymMembership=async function(host,api){
   selection.replaceChildren();const info=el('div','da-gym-selected-copy');
   if(picked!==null&&freeRun(day,picked)){info.append(el('small','gym-muted',L('Odabrani trening','Selected workout')),el('strong','',`${dateFmt(day)} · ${clock(picked)} – ${clock(picked+duration)}`),el('small','gym-muted',`${duration} min · ${kind()==='month'?L('Članarina','Membership'):L('Jednokratna uplata','Single visit')}`));}
   else info.append(el('strong','',L('Odaberi početak treninga','Choose a workout start')),el('small','gym-muted',L('Rezervirat ćeš jedno mjesto za cijeli trening.','You will reserve one place for the entire workout.')));
-  reserve.disabled=blocked()||picked===null||!freeRun(day,picked);selection.append(info,reserve);refresh.disabled=blocked();showNotice();
+  reserve.disabled=blocked()||picked===null||!freeRun(day,picked);selection.append(info,reserve);refresh.disabled=blocked();syncCancelButtons();showNotice();
  }
  function findFirst(){
   if(blocked()||!payments||!bookings)return;
@@ -150,18 +164,56 @@ window.renderDomGymMembership=async function(host,api){
   for(let i=0;i<3;i++){const d=add(today,i);if(!allowed(d).ok)continue;const rows=schedules.get(d);if(!rows||loadedToday!==today){message('Nije moguće potvrditi najraniji termin. Osvježi podatke.','Cannot confirm the earliest slot. Refresh data.','warning');return;}const x=rows.find(r=>freeRun(d,r.slot_minute));if(x){day=d;picked=x.slot_minute;message('Pronađen je prvi slobodan termin. Potvrdi ako ti odgovara.','First available slot found. Confirm if it suits you.');drawControls();return;}}
   message('Nema dostupnog termina za odabrano trajanje i pravo korištenja.','No slot fits the selected duration and payment entitlement.','warning');
  }
+ // The database remains authoritative: a booking can change or start after preview.
+ function canCancel(b){return !!b&&b.status==='booked'&&Date.parse(b.starts_at)>Date.now();}
+ function syncCancelButtons(){for(const b of ownList.querySelectorAll('button[data-cancel-id]'))b.disabled=blocked()||!canCancel(bookings?.find(x=>x.id===b.dataset.cancelId));}
  function drawOwn(){
   ownList.replaceChildren();if(!bookings){ownList.append(el('p','gym-muted',unavailable()));return;}
   const rows=bookings.filter(b=>b.status==='active'||b.status==='booked').sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
   if(!rows.length){ownList.append(el('p','gym-muted',L('Nema rezerviranih treninga.','No booked workouts.')));return;}
-  for(const b of rows){const row=el('div','gym-row da-gym-own-row'),copy=el('div','');copy.append(el('strong','',`${dateFmt(b.booking_date)} · ${clock(b.slot_minute)} – ${clock(b.slot_minute+b.duration_minutes)}`),el('small','gym-muted',`${b.duration_minutes} min · ${b.kind==='single'?L('Jednokratno','Single visit'):L('Članarina','Membership')}`));row.append(copy,el('span','gym-membership-state',b.status==='active'?L('U tijeku','In progress'):Date.parse(b.ends_at)<=Date.now()?L('Čeka evidenciju recepcije','Awaiting reception record'):L('Rezervirano','Booked')));ownList.append(row);}
+  for(const b of rows){
+   const row=el('div','gym-row da-gym-own-row'),copy=el('div','da-gym-own-copy');
+   const label=`${dateFmt(b.booking_date)} · ${clock(b.slot_minute)} – ${clock(b.slot_minute+b.duration_minutes)}`;
+   copy.append(el('strong','',label),el('small','gym-muted',`${b.duration_minutes} min · ${b.kind==='single'?L('Jednokratno','Single visit'):L('Članarina','Membership')}`));
+   const actions=el('div','da-gym-own-actions');actions.append(el('span','gym-membership-state',b.status==='active'?L('U tijeku','In progress'):Date.parse(b.ends_at)<=Date.now()?L('Čeka evidenciju recepcije','Awaiting reception record'):L('Rezervirano','Booked')));
+   if(canCancel(b)){
+    const cancel=btn('dc-btn da-gym-cancel-button',L('Otkaži','Cancel'),()=>openCancellation(b.id));cancel.dataset.cancelId=b.id;
+    cancel.setAttribute('aria-label',`${L('Otkaži trening','Cancel workout')} ${label}`);cancel.disabled=blocked();actions.append(cancel);
+   }
+   row.append(copy,actions);ownList.append(row);
+  }
  }
- function openConfirm(){if(blocked()||picked===null||!freeRun(day,picked))return;confirmation={date:day,minute:picked,duration,kind:kind()};dialogCopy.textContent=`${dateFmt(day,{dateStyle:'full'})} · ${clock(picked)} – ${clock(picked+duration)} (${duration} min) · ${duration===120?L('Jednokratna uplata','Single visit'):L('Članarina','Membership')}`;dialog.showModal();}
+ function cancelMessage(hr,en,state='info'){notices.set(owner,{scope:'cancel',state,text:[hr,en]});showNotice();}
+ function openCancellation(id){
+  if(blocked()||dialog.open||cancelDialog.open)return;
+  const b=bookings?.find(x=>x.id===id);
+  if(!canCancel(b)){cancelMessage('Termin više nije moguće otkazati. Osvježi podatke.','This workout can no longer be cancelled. Refresh data.','warning');void load();return;}
+  cancelTarget=b.id;
+  cancelCopy.textContent=`${dateFmt(b.booking_date,{dateStyle:'full'})} · ${clock(b.slot_minute)} – ${clock(b.slot_minute+b.duration_minutes)} (${b.duration_minutes} min)`;
+  cancelInfo.textContent=b.kind==='single'?L('Oslobodit ćeš mjesto za cijeli trening. Jednokratna uplata od 5,00 € ponovno će biti dostupna za rezerviranje.','The place will be released for the entire workout. The €5 single-visit payment will become available for another booking.'):L('Oslobodit ćeš mjesto za cijeli trening i vratiti dnevnu kvotu za taj datum.','The place will be released for the entire workout and your daily allowance for that date will be restored.');
+  cancelDialog.showModal();keep.focus();
+ }
+ async function submitCancellation(){
+  const id=cancelTarget;cancelTarget=null;cancelDialog.close();
+  if(!id||blocked())return;
+  const b=bookings?.find(x=>x.id===id);
+  if(!canCancel(b)){cancelMessage('Termin je započeo ili više nije dostupan za otkazivanje.','This workout has started or can no longer be cancelled.','warning');await load();return;}
+  if(typeof cancelBooking!=='function'){cancelMessage('Otkazivanje nije dostupno. Osvježi stranicu.','Cancellation unavailable. Refresh the page.','warning');return;}
+  pending.set(owner,'cancel');notices.delete(owner);drawControls();let r;
+  try{r=await cancelBooking({p_id:b.id});}catch(error){r={error};}
+  const ok=!r?.error&&r?.data===true;
+  const errors={BOOKING_NOT_AVAILABLE:['Termin više nije dostupan za otkazivanje. Možda je već otkazan ili započeo.','This workout can no longer be cancelled. It may have been cancelled or already started.'],ACCESS_DENIED:['Račun nema pravo otkazivanja.','This account cannot cancel the workout.'],GYM_NOT_AVAILABLE:['Otkazivanje treninga nije dostupno.','Workout cancellation is unavailable.']};
+  const err=errors[String(r?.error?.message||'')];
+  notices.set(owner,ok?{scope:'cancel',state:'success',text:[`Trening otkazan: ${dateFmt(b.booking_date)} · ${clock(b.slot_minute)} – ${clock(b.slot_minute+b.duration_minutes)}.`,`Workout cancelled: ${dateFmt(b.booking_date)} · ${clock(b.slot_minute)} – ${clock(b.slot_minute+b.duration_minutes)}.`]}:err?{scope:'cancel',state:'error',text:err}:{scope:'cancel',state:'warning',text:['Potvrda otkazivanja nije primljena. Provjeri Moje treninge prije novog pokušaja.','Cancellation confirmation was not received. Check My workouts before trying again.']});
+  pending.delete(owner);
+  if(alive()){await load();if(ok&&alive()&&refreshUnread)void refreshUnread();}else if(account()?.id===owner){void window.refreshDomGymMembership?.();if(ok&&refreshUnread&&ready())void refreshUnread();}
+ }
+ function openConfirm(){if(blocked()||dialog.open||cancelDialog.open||picked===null||!freeRun(day,picked))return;confirmation={date:day,minute:picked,duration,kind:kind()};dialogCopy.textContent=`${dateFmt(day,{dateStyle:'full'})} · ${clock(picked)} – ${clock(picked+duration)} (${duration} min) · ${duration===120?L('Jednokratna uplata','Single visit'):L('Članarina','Membership')}`;dialog.showModal();}
  async function submit(){
   const c=confirmation;dialog.close();confirmation=null;
   if(!c||blocked()||c.date!==day||c.minute!==picked||c.duration!==duration||!freeRun(c.date,c.minute))return;
   if(typeof write!=='function'){message('Rezerviranje nije dostupno. Osvježi stranicu.','Booking unavailable. Refresh the page.','warning');return;}
-  pending.add(owner);notices.delete(owner);drawControls();let r;
+  pending.set(owner,'book');notices.delete(owner);drawControls();let r;
   try{r=await write({p_date:c.date,p_minute:c.minute,p_duration:c.duration,p_kind:c.kind});}catch(error){r={error};}
   const ok=!r?.error&&typeof r?.data==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(r.data);
   const errors={PAYMENT_REQUIRED:['Potrebna je važeća uplata za taj trening.','A valid payment is required for this workout.'],DAILY_LIMIT_REACHED:['Dosegnut je dnevni limit treninga.','Daily workout limit reached.'],OVERLAPPING_BOOKING:['Već imaš trening u tom terminu.','You already have an overlapping workout.'],GYM_CAPACITY_REACHED:['Termin se u međuvremenu popunio.','The slot has filled in the meantime.'],GYM_CLOSED:['Teretana je zatvorena u tom terminu.','The gym is closed during that workout.'],ACTIVITY_CLOSED:['Teretana je zatvorena u tom terminu.','The gym is closed during that workout.'],SLOT_IN_PAST:['Termin je već počeo.','The slot has already started.'],DATE_OUT_OF_RANGE:['Datum više nije u dopuštenom rasponu.','Date is outside the booking window.'],ACCESS_DENIED:['Račun nema pravo rezerviranja.','This account cannot make bookings.'],GYM_NOT_AVAILABLE:['Rezervacije teretane nisu dostupne.','Gym bookings are unavailable.'],GYM_RULES_NOT_CONFIGURED:['Pravila teretane nisu dostupna.','Gym rules are not configured.'],INVALID_SLOT:['Odabir termina nije valjan.','Invalid slot selection.']};
@@ -171,7 +223,7 @@ window.renderDomGymMembership=async function(host,api){
   if(alive()){await load();if(ok&&alive()&&refreshUnread)void refreshUnread();}else if(account()?.id===owner){void window.refreshDomGymMembership?.();if(ok&&refreshUnread&&ready())void refreshUnread();}
  }
  async function load(){
-  if(!alive()||dialog.open)return;
+  if(!alive()||dialog.open||cancelDialog.open)return;
   if(loading){queued=true;return;}
   loading=true;const today=wall().date;const ds=[today,add(today,1),add(today,2)];
   payments=null;bookings=null;schedules.clear();
