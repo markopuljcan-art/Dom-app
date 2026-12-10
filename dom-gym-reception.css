@@ -3,3 +3,7 @@
 @media(max-width:680px){.gs-root .gs-summary,.gs-root .gs-form{grid-template-columns:1fr}.gs-root .gs-booking{grid-template-columns:1fr}.gs-status{justify-self:start}.gs-root .gs-row-actions{grid-column:1}.gs-dialog{padding:16px}.gs-dialog .dc-actions>*{flex:1}.gs-root .dc-btn{white-space:normal}}
 
 html[data-theme] body[data-accent="gym"] .gs-root .dc-panel p.gs-error{color:#a93240!important}html[data-theme] body[data-accent="gym"] .gs-root .dc-panel p.gs-success{color:#176447!important}html[data-theme="dark"] body[data-accent="gym"] .gs-root .dc-panel p.gs-error{color:#ffadb5!important}html[data-theme="dark"] body[data-accent="gym"] .gs-root .dc-panel p.gs-success{color:#a7e4c4!important}
+
+/* V2.4.6.1 - student lookup and clear identity before payment. */
+.gs-root .gs-search{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);margin-bottom:10px}.gs-root .dc-field{min-width:0}.gs-root .dc-field select,.gs-root .dc-field input{width:100%;min-width:0;box-sizing:border-box}.gs-root .gs-search-result{margin:8px 0 0;font-size:13px}.gs-student-identity{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 12px;border:1px solid var(--da-line);border-radius:12px;padding:12px 14px;background:var(--da-shell);overflow-wrap:anywhere;font-size:13px}.gs-student-identity strong{grid-column:1/-1;font-size:16px}.gs-student-identity span{color:var(--da-ink)}
+@media(max-width:680px){.gs-root .gs-search,.gs-student-identity{grid-template-columns:1fr}}
