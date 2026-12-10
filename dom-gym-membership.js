@@ -1,4 +1,4 @@
-/* V2.4.4: IGK gym membership, booking and cancellation.
+/* V2.4.5: IGK gym membership, booking, cancellation and server-state workout timer.
  * All writes use the existing booking/cancellation RPCs; no local demo or payment writes.
  */
 (()=>{'use strict';
@@ -10,6 +10,27 @@ window.renderDomGymMembership=async function(host,api){
  const root=el('div','gym-layout da-gym-live');
  const alive=()=>ready()&&session===serial()&&account()?.id===owner&&host.contains(root);
  const panel=(title,wide=false,cls='')=>{const p=el('section','dc-panel gym-panel '+cls+(wide?' gym-wide':''));p.append(el('h2','',title));root.append(p);return p;};
+ const timerPanel=panel(L('Moj trening','My workout'),true,'da-gym-timer-panel');
+ timerPanel.id='gym-workout-timer';timerPanel.hidden=true;
+ const timerTop=el('div','da-gym-timer-top');
+ const timerDate=el('strong','da-gym-timer-date');
+ const timerState=el('span','gym-membership-state');timerState.id='gym-timer-state';timerState.setAttribute('role','status');
+ timerTop.append(timerDate,timerState);
+ const timerBody=el('div','da-gym-timer-body');
+ const dial=el('div','da-gym-timer-dial');dial.setAttribute('aria-hidden','true');
+ const dialNS='http://www.w3.org/2000/svg',svg=document.createElementNS(dialNS,'svg');svg.setAttribute('viewBox','0 0 220 220');
+ const ring=(cls)=>{const x=document.createElementNS(dialNS,'circle');x.setAttribute('cx','110');x.setAttribute('cy','110');x.setAttribute('r','96');x.setAttribute('fill','none');x.setAttribute('stroke-width','10');x.setAttribute('class',cls);return x;};
+ const track=ring('da-gym-timer-track'),arc=ring('da-gym-timer-arc');arc.setAttribute('transform','rotate(-90 110 110)');arc.setAttribute('stroke-linecap','round');arc.setAttribute('pathLength','100');arc.setAttribute('stroke-dasharray','100');arc.setAttribute('stroke-dashoffset','100');svg.append(track,arc);
+ const dialText=el('div','da-gym-timer-center');const timerCount=el('strong','da-gym-timer-count','—');timerCount.id='gym-timer-count';const timerLabel=el('span','da-gym-timer-label');dialText.append(timerCount,timerLabel);dial.append(svg,dialText);
+ // The timer is not an aria-live clock: announce state changes only, not each second.
+ dial.removeAttribute('aria-hidden');svg.setAttribute('aria-hidden','true');dialText.setAttribute('role','timer');
+ const timerDetails=el('div','da-gym-timer-details');
+ const timerMetric=(label)=>{const row=el('div','gym-membership-line'),val=el('strong','','—');row.append(el('span','',label),val);timerDetails.append(row);return val;};
+ const timerStart=timerMetric(L('Rezervirani početak','Booked start')),timerArrival=timerMetric(L('Evidentirani dolazak','Recorded arrival')),timerEnd=timerMetric(L('Završetak termina','Booked end')),timerOccupancy=timerMetric(L('Trenutna popunjenost','Current occupancy'));
+ const timerHint=el('p','da-gym-timer-hint');timerHint.id='gym-timer-hint';
+ const timerFresh=el('p','gym-muted da-gym-timer-fresh');timerFresh.id='gym-timer-fresh';
+ timerDetails.append(timerHint,timerFresh);timerBody.append(dial,timerDetails);timerPanel.append(timerTop,timerBody);
+ const timerError=el('p','gym-muted',L('Status treninga nije dostupan. Osvježi podatke.','Workout status unavailable. Refresh data.'));timerError.hidden=true;timerPanel.append(timerError);
  const membership=panel(L('Moja članarina','My membership'),false,'gym-membership-panel');
  const art=el('div','gym-membership-art');art.setAttribute('aria-hidden','true');
  const ico=document.querySelector('.gym-brand .dc-icon svg');if(ico)art.append(ico.cloneNode(true));
@@ -55,6 +76,50 @@ window.renderDomGymMembership=async function(host,api){
  host.append(root);
  let loading=false,queued=false,day=wall().date,duration=90,picked=null,confirmation=null,cancelTarget=null,loadedToday=null,payments=null,bookings=null;
  const schedules=new Map();
+ // Read-only, session-bound snapshot. Never infer actual attendance from a scheduled start.
+ let timerRows=null,timerOcc=null,timerReadAt=0,timerFailed=false,timerInterval=null;
+ const setText=(node,value)=>{const text=String(value);if(node.textContent!==text)node.textContent=text;};
+ const hms=(ms)=>{const sec=Math.max(0,Math.ceil(ms/1000));return [Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(n=>String(n).padStart(2,'0')).join(':');};
+ const localTime=t=>Number.isFinite(Date.parse(t))?new Intl.DateTimeFormat('hr-HR',{timeZone:'Europe/Zagreb',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(t)):'—';
+ function drawTimer(){
+  if(!alive()){if(timerInterval!==null){clearInterval(timerInterval);timerInterval=null;}timerPanel.hidden=true;return;}
+  if(timerFailed){timerPanel.hidden=false;timerTop.hidden=true;timerBody.hidden=true;timerError.hidden=false;timerPanel.dataset.state='unknown';return;}
+  if(!timerRows){timerPanel.hidden=true;return;}
+  const now=Date.now(),sorted=timerRows.filter(b=>b.status==='active'||b.status==='booked').slice().sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at));
+  // Active attendance takes priority even when overdue; past unconfirmed reservations never become active locally.
+  const active=sorted.find(b=>b.status==='active');
+  const current=sorted.find(b=>b.status==='booked'&&Date.parse(b.starts_at)<=now&&now<Date.parse(b.ends_at));
+  const future=sorted.find(b=>b.status==='booked'&&Date.parse(b.starts_at)>now);
+  const missed=sorted.filter(b=>b.status==='booked'&&b.booking_date===wall().date&&Date.parse(b.ends_at)<=now).at(-1);
+  const b=active||current||future||missed;
+  if(!b){timerPanel.hidden=true;return;}
+  timerPanel.hidden=false;timerTop.hidden=false;timerBody.hidden=false;timerError.hidden=true;
+  const start=Date.parse(b.starts_at),end=Date.parse(b.ends_at),arrival=Date.parse(b.started_at);
+  const mode=b.status==='active'?(now>=end?'overdue':'active'):now<start?'upcoming':now<end?'waiting':'unconfirmed';
+  const fresh=now-timerReadAt<=120000&&now>=timerReadAt-5000;
+  const stateText={upcoming:L('Rezervirano','Booked'),waiting:L('Čeka dolazak','Awaiting check-in'),active:L('U tijeku','In progress'),overdue:L('Vrijeme je isteklo','Time expired'),unconfirmed:L('Dolazak nije evidentiran','Check-in not recorded')}[mode];
+  timerPanel.dataset.state=mode;timerState.dataset.state=mode==='active'?'active':mode==='overdue'||mode==='unconfirmed'?'unknown':'reserved';
+  setText(timerDate,`${dateFmt(b.booking_date)} · ${clock(b.slot_minute)} – ${clock(b.slot_minute+b.duration_minutes)}`);
+  setText(timerState,fresh?stateText:L('Zadnje potvrđeno: ','Last confirmed: ')+stateText);
+  setText(timerStart,clock(b.slot_minute));setText(timerEnd,clock(b.slot_minute+b.duration_minutes));setText(timerArrival,b.status==='active'?localTime(b.started_at):'—');
+  setText(timerOccupancy,fresh&&timerOcc?`${timerOcc.active_count} / ${timerOcc.capacity}`:'—');
+  const remaining=mode==='upcoming'?start-now:mode==='active'||mode==='waiting'?end-now:0;
+  const percent=mode==='upcoming'?100:mode==='active'||mode==='waiting'?100*Math.max(0,Math.min(1,(end-now)/(end-start))):0;
+  // Use absolute server-provided timestamps, not decrementing local counters.
+  arc.setAttribute('stroke-dashoffset',String(100-percent));setText(timerCount,hms(remaining));
+  setText(timerLabel,mode==='upcoming'?L('Do početka termina','Until booked start'):mode==='waiting'?L('Do kraja termina','Until booked end'):L('Preostalo vrijeme','Time remaining'));
+  const hint={upcoming:L('Za početak treninga javi se na recepciju s domskom iskaznicom.','Check in at reception with your residence card.'),waiting:L('Termin je počeo, ali recepcija još nije evidentirala tvoj ulazak.','Your booked time has begun, but reception has not recorded your check-in.'),active:L('Nakon treninga javi se na recepciju radi evidentiranja izlaska.','After training, return to reception to check out.'),overdue:L('Termin je završio. Javi se na recepciju radi izlaska. Još si evidentiran kao prisutan.','Your booked time has ended. Return to reception to check out. You are still recorded as present.'),unconfirmed:L('Termin je prošao bez evidentiranog ulaska. Ako je potrebno, javi se na recepciju.','The booked time passed without a recorded check-in. Contact reception if needed.')}[mode];
+  setText(timerHint,hint);
+  setText(timerFresh,(fresh?L('Stanje potvrđeno: ','Status confirmed: '):L('Podaci možda nisu aktualni. Osvježi podatke. Zadnja provjera: ','Data may be out of date. Refresh data. Last check: '))+stamp(new Date(timerReadAt).toISOString()));
+  timerFresh.dataset.stale=String(!fresh);
+ }
+ function timerSnapshot(rows,occResult){
+  timerRows=rows?rows.slice():null;timerFailed=!rows;timerReadAt=Date.now();
+  const x=occResult?.status==='fulfilled'&&!occResult.value.error&&Array.isArray(occResult.value.data)&&occResult.value.data.length===1?occResult.value.data[0]:null;
+  timerOcc=x&&Number.isInteger(x.capacity)&&x.capacity>0&&x.capacity<=100&&Number.isInteger(x.active_count)&&x.active_count>=0?x:null;
+  drawTimer();
+ }
+ timerInterval=setInterval(drawTimer,1000);
  const blocked=()=>loading||pending.has(owner)||!alive();
  const kind=()=>duration===120?'single':'month';
  const showNotice=()=>{const n=notices.get(owner),op=pending.get(owner);
@@ -118,7 +183,7 @@ window.renderDomGymMembership=async function(host,api){
   if(!Array.isArray(rows)||rows.length!==36||new Set(rows.map(x=>x.slot_minute)).size!==36||rows.some(x=>!Number.isInteger(x.slot_minute)||x.slot_minute<360||x.slot_minute>1410||x.slot_minute%30||!['closed','past','full','free'].includes(x.status)||!Number.isInteger(x.available)||!Number.isInteger(x.capacity)||!Number.isInteger(x.reserved)||x.reserved<0||x.available<0||x.available>x.capacity||x.capacity<1||x.capacity>100||(x.status==='free'&&(x.available<=0||x.available!==x.capacity-x.reserved))))return null;
   return rows.slice().sort((a,b)=>a.slot_minute-b.slot_minute);
  }
- function validBooking(b){return b.payment_id&&validDate(b.booking_date)&&['month','single'].includes(b.kind)&&['booked','active','done'].includes(b.status)&&Number.isInteger(b.slot_minute)&&b.slot_minute>=360&&b.slot_minute%30===0&&[60,90,120].includes(b.duration_minutes)&&b.slot_minute+b.duration_minutes<=1440&&(b.kind==='single'?b.duration_minutes===120:b.duration_minutes!==120)&&Number.isFinite(Date.parse(b.starts_at))&&Number.isFinite(Date.parse(b.ends_at))&&(b.status!=='done'||(Number.isFinite(Date.parse(b.started_at))&&Number.isFinite(Date.parse(b.ended_at))&&Date.parse(b.ended_at)>=Date.parse(b.started_at)));}
+ function validBooking(b){return b.payment_id&&validDate(b.booking_date)&&['month','single'].includes(b.kind)&&['booked','active','done'].includes(b.status)&&Number.isInteger(b.slot_minute)&&b.slot_minute>=360&&b.slot_minute%30===0&&[60,90,120].includes(b.duration_minutes)&&b.slot_minute+b.duration_minutes<=1440&&(b.kind==='single'?b.duration_minutes===120:b.duration_minutes!==120)&&Number.isFinite(Date.parse(b.starts_at))&&Number.isFinite(Date.parse(b.ends_at))&&Date.parse(b.ends_at)-Date.parse(b.starts_at)===b.duration_minutes*60000&&(b.status!=='active'||(Number.isFinite(Date.parse(b.started_at))&&Date.parse(b.started_at)>=Date.parse(b.starts_at)&&Date.parse(b.started_at)<Date.parse(b.ends_at)))&&(b.status!=='done'||(Number.isFinite(Date.parse(b.started_at))&&Number.isFinite(Date.parse(b.ended_at))&&Date.parse(b.ended_at)>=Date.parse(b.started_at)));}
  function allowed(d){
   if(!payments||!bookings)return {ok:false,text:unavailable()};
   if(d<wall().date||d>add(wall().date,2))return {ok:false,text:L('Datum je izvan raspona rezerviranja.','Date is outside the booking window.')};
@@ -175,7 +240,7 @@ window.renderDomGymMembership=async function(host,api){
    const row=el('div','gym-row da-gym-own-row'),copy=el('div','da-gym-own-copy');
    const label=`${dateFmt(b.booking_date)} · ${clock(b.slot_minute)} – ${clock(b.slot_minute+b.duration_minutes)}`;
    copy.append(el('strong','',label),el('small','gym-muted',`${b.duration_minutes} min · ${b.kind==='single'?L('Jednokratno','Single visit'):L('Članarina','Membership')}`));
-   const actions=el('div','da-gym-own-actions');actions.append(el('span','gym-membership-state',b.status==='active'?L('U tijeku','In progress'):Date.parse(b.ends_at)<=Date.now()?L('Čeka evidenciju recepcije','Awaiting reception record'):L('Rezervirano','Booked')));
+   const actions=el('div','da-gym-own-actions');actions.append(el('span','gym-membership-state',b.status==='active'?(Date.parse(b.ends_at)<=Date.now()?L('Isteklo · čeka izlazak','Expired · awaiting check-out'):L('U tijeku','In progress')):Date.parse(b.ends_at)<=Date.now()?L('Čeka evidenciju recepcije','Awaiting reception record'):L('Rezervirano','Booked')));
    if(canCancel(b)){
     const cancel=btn('dc-btn da-gym-cancel-button',L('Otkaži','Cancel'),()=>openCancellation(b.id));cancel.dataset.cancelId=b.id;
     cancel.setAttribute('aria-label',`${L('Otkaži trening','Cancel workout')} ${label}`);cancel.disabled=blocked();actions.append(cancel);
@@ -238,9 +303,9 @@ window.renderDomGymMembership=async function(host,api){
    if(today!==wall().date){picked=null;queued=true;return;}
    if(results[0].status==='fulfilled'&&results[0].value.every(p=>['month','single'].includes(p.kind)&&validDate(p.valid_from)&&(p.kind==='single'?p.valid_until===null:validDate(p.valid_until)&&p.valid_until>p.valid_from)))payments=results[0].value;
    if(results[1].status==='fulfilled'&&results[1].value.every(validBooking))bookings=results[1].value;
-   const m=drawMembership(payments?results[0]:{status:'rejected'},bookings?results[1]:{status:'rejected'}),o=drawOcc(results[2]);ds.forEach((d,i)=>schedules.set(d,readSchedule(results[i+3])));loadedToday=today;drawOwn();
+   const m=drawMembership(payments?results[0]:{status:'rejected'},bookings?results[1]:{status:'rejected'}),o=drawOcc(results[2]);ds.forEach((d,i)=>schedules.set(d,readSchedule(results[i+3])));loadedToday=today;drawOwn();timerSnapshot(bookings,results[2]);
    updated.textContent=m&&o&&ds.every(d=>schedules.get(d))?L('Osvježeno: ','Updated: ')+stamp(new Date().toISOString()):L('Dio podataka nije dostupan.','Some data is unavailable.');
-  }catch{if(alive()){payments=null;bookings=null;schedules.clear();for(const node of [details,single,occ,ownList])node.replaceChildren(el('p','gym-muted',unavailable()));updated.textContent=unavailable();}}
+  }catch{if(alive()){payments=null;bookings=null;timerSnapshot(null,null);schedules.clear();for(const node of [details,single,occ,ownList])node.replaceChildren(el('p','gym-muted',unavailable()));updated.textContent=unavailable();}}
   finally{if(alive()){loading=false;drawControls();if(queued){queued=false;queueMicrotask(()=>{if(alive())void load();});}}}
  }
  window.refreshDomGymMembership=()=>{if(alive()&&!pending.has(owner))return load();};

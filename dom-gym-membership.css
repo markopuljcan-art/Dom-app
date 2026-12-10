@@ -71,3 +71,26 @@ html[data-theme] body[data-accent=gym] .da-gym-live :is(#gym-cancel-status,#gym-
 html[data-theme=dark] body[data-accent=gym] .da-gym-live :is(#gym-cancel-status,#gym-booking-status)[data-state=success]{color:#a7e4c4!important}
 html[data-theme] body[data-accent=gym] .da-gym-live :is(#gym-cancel-status,#gym-booking-status):is([data-state=error],[data-state=warning]){color:#a93240!important}
 html[data-theme=dark] body[data-accent=gym] .da-gym-live :is(#gym-cancel-status,#gym-booking-status):is([data-state=error],[data-state=warning]){color:#ffb7bf!important}
+
+/* V2.4.5 - read-only workout timer; separate booked and recorded attendance. */
+.da-gym-live .da-gym-timer-panel[hidden],.da-gym-live .da-gym-timer-panel [hidden]{display:none!important}
+.da-gym-live .da-gym-timer-panel{--timer-arc:#53616e;--timer-warn:#984c17;min-width:0}
+.da-gym-live .da-gym-timer-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+.da-gym-live .da-gym-timer-date{font-size:.92rem;line-height:1.4}
+.da-gym-live .da-gym-timer-body{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);align-items:center;gap:24px}
+.da-gym-live .da-gym-timer-dial{position:relative;width:min(220px,100%);aspect-ratio:1;margin:0 auto}
+.da-gym-live .da-gym-timer-dial svg{display:block;width:100%;height:100%}
+.da-gym-live .da-gym-timer-track{stroke:var(--da-soft,#e4e8ec)}
+.da-gym-live .da-gym-timer-arc{stroke:var(--timer-arc);transition:stroke-dashoffset .4s linear}
+.da-gym-live .da-gym-timer-center{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;text-align:center;padding:22px}
+.da-gym-live .da-gym-timer-count{font-size:clamp(24px,4vw,36px);line-height:1.1;letter-spacing:-.8px;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--da-ink,#263340)}
+.da-gym-live .da-gym-timer-label{font-size:.78rem;color:var(--da-muted,#57636e);line-height:1.3}
+.da-gym-live .da-gym-timer-details{display:grid;gap:11px;min-width:0}
+.da-gym-live .da-gym-timer-details .gym-membership-line{gap:10px}
+.da-gym-live .da-gym-timer-hint{margin:4px 0 0;padding:12px 14px;border:1px solid var(--da-line,#d9dfe4);background:var(--da-soft,#e4e8ec);border-radius:11px;line-height:1.5;font-size:.86rem}
+.da-gym-live .da-gym-timer-fresh{margin:0;font-size:.74rem;overflow-wrap:anywhere}
+.da-gym-live .da-gym-timer-panel:is([data-state=overdue],[data-state=unconfirmed]) :is(.da-gym-timer-count,.da-gym-timer-hint),.da-gym-live .da-gym-timer-fresh[data-stale=true]{color:var(--timer-warn)!important}
+.da-gym-live .da-gym-timer-panel:is([data-state=overdue],[data-state=unconfirmed]){--timer-arc:var(--timer-warn)}
+html[data-theme=dark] .da-gym-live .da-gym-timer-panel{--timer-arc:#aab8c5;--timer-warn:#ffc998}
+@media(max-width:680px){.da-gym-live .da-gym-timer-body{grid-template-columns:minmax(0,1fr);gap:16px}.da-gym-live .da-gym-timer-dial{width:min(200px,100%)}.da-gym-live .da-gym-timer-count{font-size:32px}.da-gym-live .da-gym-timer-top .gym-membership-state{max-width:100%;white-space:normal}.da-gym-live .da-gym-timer-details .gym-membership-line{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.da-gym-live .da-gym-timer-arc{transition:none}}
