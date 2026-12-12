@@ -1,8 +1,10 @@
-/* V2.4.8.8 - quick arrivals with existing bookings or atomic walk-in. */
+/* V2.4.8.9 - automatic due arrivals, one-click physical ID receipt. */
 (()=>{'use strict';
 window.createDomGymReception=function(api){
  const {L,el,btn,panel,wall,add,dateFmt,stamp,clock,query,rpc,write}=api;
  let gen=0,busy=false,dialog=null,latest=null,selected='',day='',notice=null,search='',searchMode='all',uncertain=false;
+ let queueTimer=null;
+ function stopQueue(){if(queueTimer!==null){clearInterval(queueTimer);queueTimer=null;}}
  let deskActor=null,folds=Object.create(null),arrivalState={mode:'all',text:'',id:''},bookingState={mode:'all',text:'',id:'',date:'',kind:'month',duration:60};
  function resetDesk(){folds=Object.create(null);arrivalState={mode:'all',text:'',id:''};bookingState={mode:'all',text:'',id:'',date:'',kind:'month',duration:60};selected='';search='';searchMode='all';day='';notice=null;uncertain=false;}
  function fold(host,id,title,subtitle,initial=false,nested=false){const root=el('details',nested?'gs-subfold':'dc-panel gs-fold');root.id=id;root.open=Object.hasOwn(folds,id)?folds[id]:initial;const sum=el('summary','gs-fold-head'),text=el('div','gs-fold-label'),meta=el('span','gs-fold-meta',subtitle),chev=el('span','gs-fold-chevron');chev.setAttribute('aria-hidden','true');text.append(el('strong','',title),meta);sum.append(text,chev);const body=el('div','gs-fold-body');root.append(sum,body);root.addEventListener('toggle',()=>{if(root.isConnected)folds[id]=root.open;});host.append(root);return{root,body,meta};}
@@ -24,8 +26,12 @@ window.createDomGymReception=function(api){
  const errors={MEMBERSHIP_ALREADY_PAID:['Članarina još vrijedi.','Membership is still valid.'],SINGLE_ALREADY_PAID:['Postoji neiskorištena jednokratna uplata.','An unused single payment already exists.'],ACCESS_DENIED:['Nemaš ovlasti.','Access denied.'],GYM_NOT_AVAILABLE:['Teretana nije dostupna.','Gym unavailable.'],GYM_RULES_NOT_CONFIGURED:['Pravila nisu potvrđena.','Rules not configured.'],STUDENT_NOT_AVAILABLE:['Student nije aktivan ili nije iz ovog doma.','Student is inactive or outside this residence.'],BOOKING_NOT_AVAILABLE:['Rezervacija više nije dostupna.','Booking is no longer available.'],ARRIVAL_OUTSIDE_SLOT:['Dolazak je izvan rezerviranog termina ili je teretana zatvorena.','Arrival outside the booked slot or gym closed.'],GYM_CAPACITY_REACHED:['Kapacitet je popunjen.','Capacity reached.'],PAYMENT_REQUIRED:['Nema valjane uplate.','Valid payment required.'],RESIDENCE_CARD_REQUIRED:['Potvrdi preuzimanje domske iskaznice.','Confirm residence card custody.'],ACCESS_CARD_CONFIRMATION_REQUIRED:['Potvrdi izdavanje kartice teretane.','Confirm gym access card issue.'],ACCESS_CARD_NOT_RETURNED:['Kartica teretane nije vraćena.','Gym access card not returned.'],ACCESS_CARD_STATE_INVALID:['Stanje kartice nije valjano.','Invalid access card state.'],OTHER_STUDENTS_STILL_INSIDE:['Drugi studenti su još unutra.','Other students are still inside.'],ACCESS_CARD_ALREADY_RETURNED:['Kartica je već vraćena.','Card already returned.'],ACTIVITY_CLOSED:['Teretana je zatvorena.','Gym is closed.'],OUTSTANDING_ACTIVITIES:['Student još ima aktivna zaduženja. Iskaznica se ne smije vratiti.','The student still has outstanding activities. Do not return the residence ID.'],PHYSICAL_CONFIRMATION_REQUIRED:['Potrebna je potvrda fizičkog povrata iskaznice.','Physical confirmation of the residence ID return is required.'],CUSTODY_NOT_OPEN:['Iskaznica više nije u otvorenoj evidenciji. Provjeri stanje.','This custody record is no longer open. Check the current records.']};
  Object.assign(errors,{STUDENT_ALREADY_INSIDE:['Student je već evidentiran u teretani.','Student is already checked in.'],USE_EXISTING_BOOKING:['Student ima aktualnu rezervaciju. Potvrdi dolazak za nju.','Student has a current booking. Check in using that booking.'],DATE_OUT_OF_RANGE:['Rezervacija je moguća samo danas i dva dana unaprijed.','Bookings are available today and two days ahead.'],INVALID_SLOT:['Neispravan termin ili trajanje.','Invalid time or duration.'],GYM_CLOSED:['Teretana je zatvorena u tom terminu.','Gym is closed during that slot.'],SLOT_IN_PAST:['Termin je već počeo. Odaberi sljedeći slobodan termin.','Slot has already started. Select the next available slot.'],DAILY_LIMIT_REACHED:['Dosegnuto je dnevno ograničenje treninga.','Daily workout limit reached.'],OVERLAPPING_BOOKING:['Student već ima rezervaciju u tom terminu.','Student already has an overlapping booking.'],
  GYM_CARD_STATE_CHANGED:['Stanje kartice se promijenilo. Provjeri osvježene podatke.','Card state changed. Check refreshed data.'],GYM_CARD_NOT_IN_USE:['Kartica trenutačno nije u uporabi.','Card is not currently in use.'],STUDENT_NOT_INSIDE:['Student više nije evidentiran u teretani.','Student is no longer recorded as present.'],CONFIRMATION_REQUIRED:['Potrebna je potvrda lokacije.','Location confirmation required.'],INVALID_CARD_LOCATION:['Neispravna lokacija kartice.','Invalid card location.'],NOTE_REQUIRED:['Potrebna je napomena.','A note is required.'],INVALID_GYM_OPERATION:['Neispravan događaj ili opis.','Invalid event or description.'],OVERLAPPING_CLOSURE:['Zatvaranje se preklapa s postojećim.','Closure overlaps an existing closure.'],INVALID_CLOSURE:['Neispravan interval zatvaranja.','Invalid closure interval.'],INVALID_RECURRENCE:['Neispravno ponavljanje.','Invalid recurrence.'],CLOSURE_NOT_ALLOWED:['Zatvaranje nije dopušteno.','Closure not allowed.'],CLOSURE_ALREADY_ENDED:['Zatvaranje je već završilo.','Closure already ended.'],CLOSURE_NOT_FOUND_OR_STALE:['Pravilo više nije dostupno.','Closure rule no longer available.'],INVALID_OCCURRENCE:['Termin više nije valjan.','Occurrence no longer valid.']});
+ function verifyCustody(custody,openCustody){
+ const units=x=>(typeof x==='number'||typeof x==='string'&&/^\d+$/.test(x))&&Number.isSafeInteger(Number(x))&&Number(x)>=0;
+ return ok(custody)&&ok(openCustody)&&custody.data.length===openCustody.data.length&&new Set(custody.data.map(x=>x.custody_id)).size===custody.data.length&&new Set(custody.data.map(x=>x.student_id)).size===custody.data.length&&custody.data.every(x=>uid(x.custody_id)&&uid(x.student_id)&&openCustody.data.some(y=>y.id===x.custody_id&&y.student_id===x.student_id&&y.returned_at===null)&&units(x.outstanding_units)&&typeof x.needs_verification==='boolean'&&Array.isArray(x.obligations)&&x.obligations.every(z=>typeof z.activity_code==='string'&&units(z.remaining)&&Number(z.remaining)>0)&&x.obligations.reduce((a,z)=>a+Number(z.remaining),0)===Number(x.outstanding_units)&&x.status===(Number(x.outstanding_units)===0?'ready':'held'));
+ }
  function close(){if(dialog){const d=dialog;dialog=null;if(d.open)d.close();d.remove();}}
- function hide(){++gen;close();latest=null;deskActor=null;resetDesk();}
+ function hide(){++gen;stopQueue();close();latest=null;deskActor=null;resetDesk();}
  // Stable pagination, with a hard cap that fails closed instead of silently omitting rows.
  async function all(table,cols,filter){let data=[];for(let i=0;i<50;i++){const r=await query(table,cols,q=>filter(q).order('id').range(i*200,i*200+199));if(!ok(r)||r.data.length>200)return {error:true};data.push(...r.data);if(r.data.length<200)return new Set(data.map(x=>x.id)).size===data.length?{data}:{error:true};}return{error:true};}
  // The linked custody episode records an actual return, not just absence of an open record.
@@ -43,7 +49,7 @@ window.createDomGymReception=function(api){
  function select(options,value){const s=el('select');for(const [v,t] of options){const o=el('option','',t);o.value=v;s.append(o);}s.value=value;return s;}
  const warning=(host,hr,en)=>{const p=el('p','gs-error',L(hr,en));p.setAttribute('role','alert');host.append(p);};
  function action(host,n,s,title,body,checks,go){if(!valid(n,s,host)||busy||uncertain)return;close();const d=dialog=el('dialog','gs-dialog');d.id='gym-staff-confirm';d.setAttribute('aria-labelledby','gym-staff-confirm-title');const h=el('h2','',title);h.id='gym-staff-confirm-title';d.append(h,el('p','',body));const fields=[];for(const txt of checks){const cb=el('input');cb.type='checkbox';const l=el('label','gs-check');l.append(cb,el('span','',txt));fields.push(cb);d.append(l);}const bar=el('div','dc-actions'),cancel=btn('dc-btn',L('Odustani','Cancel'),close),confirm=btn('dc-btn primary gs-primary',L('Potvrdi','Confirm'),()=>{if(!valid(n,s,host)||busy||uncertain||fields.some(c=>!c.checked))return;close();void go();});confirm.disabled=fields.length>0;fields.forEach(c=>c.onchange=()=>confirm.disabled=fields.some(f=>!f.checked));bar.append(cancel,confirm);d.append(bar);d.addEventListener('close',()=>{if(dialog===d){dialog=null;d.remove();}});document.body.append(d);d.showModal();cancel.focus();}
- async function mutate(host,n,s,name,args,message,check){if(!valid(n,s,host)||busy||uncertain)return;const actor=api.account().id;busy=true;notice=null;await render(host,false);if(!live()||api.serial()!==s||api.account().id!==actor){busy=false;if(latest&&live())void render(latest);return;}let r;try{r=await write(name,args);}catch(e){r={error:e};}busy=false;if(r?.error){const code=String(r.error.message||''),known=errors[code]||(code.startsWith('CLOSURE_CONFLICTS')?['Postoje rezervirani ili aktivni treninzi. Zatvaranje nije spremljeno.','Booked or active workouts conflict. Closure not saved.']:null);if(known)notice=['error',known];else{uncertain=true;notice=['error',['Ishod zahtjeva nije potvrđen. Provjeri stanje u bazi prije ponavljanja.','Request outcome not confirmed. Verify database records before repeating.']];}}else if(check(r?.data)){notice=['success',message];if(['gym_check_in','gym_walk_in'].includes(name)){arrivalState.text='';arrivalState.id='';folds['gym-schedule']=true;}}else{uncertain=true;notice=['error',['Odgovor servera nije potvrđen. Provjeri evidenciju.','Server response unconfirmed. Verify records.']];}if(latest&&live()&&api.account().id===actor){await render(latest);if(notice?.[0]==='success'&&['gym_check_in','gym_walk_in'].includes(name))latest.querySelector('#gym-schedule input[type=search]')?.focus({preventScroll:true});}else if(latest&&live()){notice=null;uncertain=false;await render(latest);}}
+ async function mutate(host,n,s,name,args,message,check){if(!valid(n,s,host)||busy||uncertain)return;const actor=api.account().id;busy=true;notice=null;await render(host,false);if(!live()||api.serial()!==s||api.account().id!==actor){busy=false;if(latest&&live())void render(latest);return;}let r;try{r=await write(name,args);}catch(e){r={error:e};}busy=false;if(r?.error){const code=String(r.error.message||''),known=errors[code]||(code.startsWith('CLOSURE_CONFLICTS')?['Postoje rezervirani ili aktivni treninzi. Zatvaranje nije spremljeno.','Booked or active workouts conflict. Closure not saved.']:null);if(known)notice=['error',known];else{uncertain=true;notice=['error',['Ishod zahtjeva nije potvrđen. Provjeri stanje u bazi prije ponavljanja.','Request outcome not confirmed. Verify database records before repeating.']];}}else if(check(r?.data)){notice=['success',message];if(['gym_check_in','gym_walk_in'].includes(name)){arrivalState.text='';arrivalState.id='';folds['gym-schedule']=true;}}else{uncertain=true;notice=['error',['Odgovor servera nije potvrđen. Provjeri evidenciju.','Server response unconfirmed. Verify records.']];}if(latest&&live()&&api.account().id===actor){await render(latest);if(notice?.[0]==='success'&&name==='gym_walk_in')latest.querySelector('#gym-schedule input[type=search]')?.focus({preventScroll:true});}else if(latest&&live()){notice=null;uncertain=false;await render(latest);}}
  // V2.4.8.1: reception-only operational recording; current state is still server-owned.
  const tsOK=x=>typeof x==='string'&&Number.isFinite(Date.parse(x));
  const eventId=x=>Number.isSafeInteger(Number(x))&&Number(x)>0&&x!==null&&x!=='';
@@ -121,18 +127,18 @@ window.createDomGymReception=function(api){
  })();}
  lookup(lookupBody,st,roster.filter(x=>x.active),norm,matches,person,renderForm);
  }
- async function render(host,fetch=true){if(!live()||!host.isConnected)return;latest=host;close();for(const f of host.querySelectorAll('details.gs-fold,details.gs-subfold'))folds[f.id]=f.open;if(deskActor!==api.account().id){resetDesk();deskActor=api.account().id;}const n=++gen,s=api.serial(),safe=()=>valid(n,s,host);host.replaceChildren();host.classList.add('gs-root');const today=wall().date;day=today;
+ async function render(host,fetch=true){if(!live()||!host.isConnected)return;stopQueue();latest=host;close();for(const f of host.querySelectorAll('details.gs-fold,details.gs-subfold'))folds[f.id]=f.open;if(deskActor!==api.account().id){resetDesk();deskActor=api.account().id;}const n=++gen,s=api.serial(),safe=()=>valid(n,s,host);host.replaceChildren();host.classList.add('gs-root');const today=wall().date;day=today;
  const heading=document.querySelector('.gym-title'),sub=document.querySelector('.gym-subtitle');if(heading)heading.textContent=L('Teretana','Gym');if(sub)sub.textContent=L('IGK · Recepcija','IGK · Reception');
  const tools=el('div','gs-desk-toolbar'),deskLabel=el('div','gs-desk-label');deskLabel.append(el('strong','',L('Teretana – recepcija','Gym – reception')),el('small','restored-muted',L('IGK · testno okruženje','IGK · test environment')));const refresh=btn('dc-btn',L('Osvježi podatke','Refresh records'),()=>{if(!busy){notice=null;uncertain=false;void render(host);}});refresh.disabled=busy;tools.append(deskLabel,refresh);host.append(tools);
  if(notice){const msg=el('p',notice[0]==='success'?'gs-success gs-notice':'gs-error gs-notice',Array.isArray(notice[1])?L(...notice[1]):notice[1]);msg.setAttribute('role','status');host.append(msg);}if(busy||!fetch){host.append(el('p','gs-notice',L('Spremanje…','Saving…')));return;}
  const topFold=fixedPanel(host,'gym-overview',L('Popunjenost i kartica teretane','Occupancy and gym card'),L('Trenutno stanje','Current status')),top=topFold.body,summary=el('div','gs-summary');top.append(summary);
  const locBody=el('div','gs-card-control');locBody.id='gym-key-location';top.append(locBody);
  const custodyFold=fold(host,'gym-ids',L('Domske iskaznice studenata','Student residence IDs'),L('Gdje se nalaze i kome ih vratiti','Custody and physical returns'),false),custodyBody=custodyFold.body;
- const arrivalFold=fold(host,'gym-schedule',L('Evidentiraj dolazak i odlazak','Record arrival and departure'),L('Pronađi studenta i evidentiraj trening','Find a student and record the visit'),false),arrivalBody=arrivalFold.body;
+ const arrivalFold=fold(host,'gym-schedule',L('Evidentiraj dolazak i odlazak','Record arrival and departure'),L('Očekivani dolasci i trenutačni treninzi','Expected arrivals and current visits'),true),arrivalBody=arrivalFold.body;
  const payFold=fold(host,'gym-payments',L('Evidentiraj uplatu','Record payment'),L('Članarina ili jednokratni trening · gotovina / kartica','Membership or single workout · cash / card')),payBody=payFold.body;
  const bookingFold=fold(host,'gym-new-booking',L('Rezerviraj termin za studenta','Book a session for a student'),L('Rezervacija preko recepcije','Booking through reception')),bookingBody=bookingFold.body;
- const arrivalSearch=el('div','gs-quick-search'),quickBody=el('div','gs-quick-selection'),scheduleBody=el('div','gs-arrival-list');arrivalBody.append(arrivalSearch,quickBody,scheduleBody);
- for(const a of [summary,payBody,scheduleBody,custodyBody,locBody,bookingBody])a.append(el('p','restored-muted',L('Učitavanje…','Loading…')));
+ const dueBody=el('section','gs-due-list'),arrivalSearch=el('div','gs-quick-search'),quickBody=el('div','gs-quick-selection'),scheduleBody=el('div','gs-arrival-list');dueBody.id='gym-due-arrivals';dueBody.setAttribute('aria-label',L('Očekivani dolasci','Expected arrivals'));arrivalBody.append(dueBody,el('h3','gs-list-title gs-walk-in-title',L('Dolazak bez rezervacije','Walk-in without booking')),arrivalSearch,quickBody,scheduleBody);
+ for(const a of [summary,payBody,scheduleBody,custodyBody,locBody,bookingBody,dueBody])a.append(el('p','restored-muted',L('Učitavanje…','Loading…')));
  const currentDay=day;
  const [people,config,occ,card,bookings,active,custody,openCustody,location,todaysVisits]=await Promise.all([
  all('profiles','id,first_name,last_name,card_number,pavilion,room_number,active',q=>q.eq('role','student')),
@@ -146,7 +152,7 @@ window.createDomGymReception=function(api){
  const visitRecords=[...(ok(active)?active.data:[]),...(ok(bookings)?bookings.data:[]),...(ok(todays)?todays.data:[])];
  const returnedEpisodes=await linkedCustody(visitRecords);
  if(!safe())return;
- if(!safe())return;for(const a of [summary,payBody,scheduleBody,custodyBody,locBody,bookingBody])a.replaceChildren();
+ if(!safe())return;for(const a of [summary,payBody,scheduleBody,custodyBody,locBody,bookingBody,dueBody])a.replaceChildren();
  const peopleOK=ok(people)&&people.data.every(p=>uid(p.id)&&typeof p.active==='boolean'), roster=peopleOK?people.data.sort((a,b)=>(a.last_name+' '+a.first_name).localeCompare(b.last_name+' '+b.first_name,'hr')):[];
  const clean=v=>String(v??'').trim();
  const norm=v=>clean(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('hr').replace(/đ/g,'d').replace(/\s+/g,' ');
@@ -167,8 +173,7 @@ window.createDomGymReception=function(api){
 
  drawCardLocation({host,n,s,locBody,location,active,activeOK,coherent,c,person,shortPerson,peopleOK,keyValue,keyHint,topMeta:topFold.meta,o});
  // Verify the overview is complete against the paginated, RLS-scoped open records.
- const units=x=>(typeof x==='number'||typeof x==='string'&&/^\d+$/.test(x))&&Number.isSafeInteger(Number(x))&&Number(x)>=0;
- const custodyOK=ok(custody)&&ok(openCustody)&&custody.data.length===openCustody.data.length&&new Set(custody.data.map(x=>x.custody_id)).size===custody.data.length&&new Set(custody.data.map(x=>x.student_id)).size===custody.data.length&&custody.data.every(x=>uid(x.custody_id)&&uid(x.student_id)&&openCustody.data.some(y=>y.id===x.custody_id&&y.student_id===x.student_id&&y.returned_at===null)&&units(x.outstanding_units)&&typeof x.needs_verification==='boolean'&&Array.isArray(x.obligations)&&x.obligations.every(z=>typeof z.activity_code==='string'&&units(z.remaining)&&Number(z.remaining)>0)&&x.obligations.reduce((a,z)=>a+Number(z.remaining),0)===Number(x.outstanding_units)&&x.status===(Number(x.outstanding_units)===0?'ready':'held'));
+ const custodyOK=verifyCustody(custody,openCustody);
  const open=custodyOK?custody.data:[];
  const openByStudent=new Map(open.map(x=>[x.student_id,x]));
  const activeByStudent=new Map((activeOK?active.data:[]).map(b=>[b.student_id,b]));
@@ -231,7 +236,7 @@ window.createDomGymReception=function(api){
  const history=el('details');history.append(el('summary','',L('Povijest uplata','Payment history')));for(const x of p.data.sort((a,b)=>Date.parse(b.paid_at)-Date.parse(a.paid_at)).slice(0,30)){history.append(el('p','',`${stamp(x.paid_at)} · ${kind(x.kind)} · ${cash(x.amount_cents)} · ${method(x.method)}`));}if(!p.data.length)history.append(el('p','',L('Nema uplata.','No payments.')));if(p.data.length>30)history.append(el('p','',L('Prikaz posljednjih 30 uplata.','Latest 30 payments shown.')));details.append(history);}
  field.oninput=()=>list(true);filter.onchange=()=>list(true);chooser.onchange=()=>{selected=chooser.value;result.textContent=selected?L('Student je odabran.','Student selected.'):L('Odaberi studenta s popisa.','Choose a student from the list.');void student();};list();const searchRow=el('div','gs-form gs-search');searchRow.append(label(L('Filtriraj prema','Filter by'),filter),label(L('Pronađi studenta','Find student'),field));payBody.append(searchRow,label(L('Student','Student'),chooser),result,details);void student();}
  drawReceptionBooking({host,n,s,safe,body:bookingBody,peopleOK,roster,rules,pricesOK,today,norm,matches,person});
- if(!ok(bookings)||!activeOK||!peopleOK){warning(scheduleBody,'Raspored nije dostupan. Radnje su onemogućene.','Schedule unavailable. Actions disabled.');return;}
+ if(!ok(bookings)||!activeOK||!peopleOK){warning(scheduleBody,'Raspored nije dostupan. Radnje su onemogućene.','Schedule unavailable. Actions disabled.');warning(dueBody,'Očekivani dolasci nisu dostupni. Osvježi podatke.','Expected arrivals unavailable. Refresh records.');return;}
  const rows=[...active.data,...bookings.data.filter(b=>!active.data.some(a=>a.id===b.id))].sort((a,b)=>(a.status==='active'?0:1)-(b.status==='active'?0:1)||Date.parse(a.starts_at)-Date.parse(b.starts_at));
  function bookingRow(b,target){const a=el('article','gs-booking'),info=el('div'),stateEl=el('span','gs-status',state(b.status));stateEl.dataset.state=b.status;const identityRow=el('div','gs-id-person-head'),who=el('div','gs-id-person-name'),idState=residenceState(b.student_id,b);who.append(el('strong','',shortPerson(b.student_id)),el('small','',person(b.student_id).split(' · ').slice(1).join(' · ')));identityRow.append(who,residenceBadge(idState));info.append(identityRow,el('p','restored-muted',`${dateFmt(b.booking_date)} · ${kind(b.kind)}`));const times=el('div','gs-visit-times');const timeItems=b.status==='active'?[[L('Dolazak','Arrival'),b.started_at?stamp(b.started_at):'—'],[L('Izlazak do','Leave by'),clock(b.slot_minute+b.duration_minutes)]]:b.status==='done'?[[L('Dolazak','Arrival'),b.started_at?stamp(b.started_at):'—'],[L('Izlazak','Departure'),b.ended_at?stamp(b.ended_at):'—']]:[[L('Termin','Slot'),clock(b.slot_minute)+'–'+clock(b.slot_minute+b.duration_minutes)]];times.dataset.columns=String(timeItems.length);for(const [t,value] of timeItems){const k=el('div');k.append(el('small','',t),el('b','',value));times.append(k);}info.append(times);if(attended(b))info.append(el('p','gs-id-detail',L('Domska iskaznica: ','Residence ID: ')+idState.detail));a.append(info,stateEl);const bar=el('div','dc-actions gs-row-actions');const now=Date.now();const body=`${person(b.student_id)} · ${dateFmt(b.booking_date)} · ${clock(b.slot_minute)}–${clock(b.slot_minute+b.duration_minutes)}`;
  if(!uncertain&&uid(b.id)&&b.status==='booked'){
@@ -242,7 +247,7 @@ window.createDomGymReception=function(api){
  if(b.status==='done'&&canReturn(idState.held))bar.append(returnIdButton(idState.held));if(bar.childElementCount)a.append(bar);target.append(a);}
 
  arrivalFold.meta.textContent=L(`${active.data.length} trenutačno u teretani`,`${active.data.length} currently in gym`);
- // The quick panel is the only arrival entry point. The server decides the final time and capacity.
+ // Search remains a secondary arrival path for walk-ins. Server decides time and capacity.
  let arrivalTicket=0;
  function drawArrivals(){
   const ticket=++arrivalTicket,id=arrivalState.id;quickBody.replaceChildren();if(!safe()||!id)return;
@@ -280,9 +285,72 @@ window.createDomGymReception=function(api){
   })().catch(()=>{if(stillSelected()){fields.replaceChildren();warning(fields,'Podaci nisu dostupni.','Records unavailable.');}});
  }
  lookup(arrivalSearch,arrivalState,roster.filter(p=>p.active),norm,matches,person,drawArrivals,{compact:true});
- const activeRows=rows.filter(b=>b.status==='active'),bookedRows=rows.filter(b=>b.status==='booked'),historyRows=rows.filter(b=>!['booked','active'].includes(b.status));
+ const activeRows=rows.filter(b=>b.status==='active'),historyRows=rows.filter(b=>!['booked','active'].includes(b.status));
  scheduleBody.append(el('h3','gs-list-title',L(`Trenutačno u teretani (${activeRows.length})`,`Currently in gym (${activeRows.length})`)));if(activeRows.length)activeRows.forEach(b=>bookingRow(b,scheduleBody));else scheduleBody.append(el('p','gs-empty',L('Trenutačno nema studenata u teretani.','No students currently in the gym.')));
- if(bookedRows.length){const h=fold(scheduleBody,'gym-booked-today',L('Današnje rezervacije','Today’s bookings'),L(`${bookedRows.length} termina`,`${bookedRows.length} slots`),false,true);bookedRows.forEach(b=>bookingRow(b,h.body));}
+ const otherBookings=el('div','gs-other-bookings');scheduleBody.append(otherBookings);
+ const queueCols='id,student_id,payment_id,kind,booking_date,slot_minute,duration_minutes,starts_at,ends_at,status,started_at,ended_at';
+ let queueState=null,queueSignature='',otherSignature='',queuePending=false,lastQueueRead=0;
+ function queueSnapshot(list,act,occupancy,key,holds,openRows,configOK,peopleList){
+  const validRow=b=>uid(b.id)&&uid(b.student_id)&&dayOK(b.booking_date)&&Number.isInteger(b.slot_minute)&&Number.isInteger(b.duration_minutes)&&tsOK(b.starts_at)&&tsOK(b.ends_at)&&Date.parse(b.starts_at)<Date.parse(b.ends_at);
+  if(!ok(list)||!ok(act)||!list.data.every(validRow)||!act.data.every(b=>validRow(b)&&b.status==='active')||!ok(occupancy)||occupancy.data.length!==1||!ok(key)||key.data.length!==1||!verifyCustody(holds,openRows)||!configOK||!peopleList||!peopleList.every(p=>uid(p.id)&&typeof p.active==='boolean'))return null;
+  const occupancyRow=occupancy.data[0],keyRow=key.data[0];
+  if(!Number.isInteger(occupancyRow.active_count)||occupancyRow.active_count!==act.data.length||occupancyRow.capacity!==6||typeof occupancyRow.is_open!=='boolean'||typeof keyRow.card_held!=='boolean'||(occupancyRow.active_count>0&&!keyRow.card_held))return null;
+  return {booked:list.data.filter(b=>b.status==='booked').sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)),active:act.data,occupancy:occupancyRow,key:keyRow,holds:holds.data,people:peopleList};
+ }
+ function updateQueue(force=false){
+  if(!safe()||!dueBody.isConnected)return;
+  const now=Date.now(),fresh=queueState&&now-lastQueueRead<=25000&&wall().date===today;
+  if(!fresh){if(queueSignature!=='unavailable'||force){queueSignature='unavailable';dueBody.replaceChildren(el('h3','gs-due-title',L('Očekivani dolasci','Expected arrivals')));warning(dueBody,'Aktualni dolasci nisu potvrđeni. Podaci se ponovno učitavaju.','Current arrivals unconfirmed. Retrying records.');otherBookings.replaceChildren();otherSignature='';}arrivalFold.meta.textContent=L('Provjera aktualnih dolazaka…','Checking current arrivals…');return;}
+  const v=queueState,waiting=v.booked.filter(b=>Date.parse(b.starts_at)<=now&&now<Date.parse(b.ends_at)),others=v.booked.filter(b=>!waiting.includes(b));
+  const first=v.occupancy.active_count===0,entry=v.occupancy.is_open&&v.occupancy.active_count<v.occupancy.capacity&&!v.key.missing_owner&&(first?!v.key.card_held:v.key.card_held)&&!uncertain&&!busy;
+  const peopleById=new Map(v.people.map(p=>[p.id,p])),holdsById=new Map(v.holds.map(p=>[p.student_id,p]));
+  const signature=JSON.stringify([waiting,v.active.map(b=>b.student_id),entry,first,waiting.map(b=>[peopleById.get(b.student_id),holdsById.get(b.student_id)])]);
+  arrivalFold.meta.textContent=L(`${waiting.length} čeka dolazak · ${v.active.length} u teretani`,`${waiting.length} expected · ${v.active.length} in gym`);
+  if(force||signature!==queueSignature){
+   queueSignature=signature;dueBody.replaceChildren();const head=el('div','gs-due-head');head.append(el('h3','gs-due-title',L(`Očekivani dolasci (${waiting.length})`,`Expected arrivals (${waiting.length})`)),el('small','gs-due-live',L('Automatski · 10 s','Auto · 10 s')));dueBody.append(head);
+   if(!waiting.length)dueBody.append(el('p','gs-empty',L('Trenutačno nema rezerviranih studenata koji čekaju dolazak.','No booked students currently waiting to check in.')));
+   else if(!entry)warning(dueBody,'Ulazak trenutačno nije moguć. Provjeri popunjenost, radno vrijeme i karticu teretane.','Entry currently unavailable. Check occupancy, opening hours and gym card.');
+   for(const b of waiting){
+    const p=peopleById.get(b.student_id),held=holdsById.get(b.student_id),duplicate=v.active.some(a=>a.student_id===b.student_id)||waiting.filter(a=>a.student_id===b.student_id).length!==1;
+    const row=el('article','gs-due-row');row.dataset.bookingId=b.id;
+    const top=el('div','gs-due-person'),who=el('div','gs-id-person-name');who.append(el('strong','',p?name(p):L('Nepoznat student','Unknown student')),el('small','',p?[clean(p.card_number)?L('Iskaznica ','ID ')+clean(p.card_number):null,room(p)?L('Objekt/soba ','Building/room ')+room(p):null].filter(Boolean).join(' · '):''));top.append(who,el('span','gs-due-wait',L('Čeka dolazak','Awaiting arrival')));row.append(top);
+    const time=el('div','gs-due-slot');time.append(el('strong','',`${clock(b.slot_minute)} – ${clock(b.slot_minute+b.duration_minutes)}`),el('span','',L('Rezervirano','Booked')));row.append(time);
+    if(held)row.append(el('p','gs-quick-hint',held.needs_verification?L('Lokaciju domske iskaznice treba provjeriti.','Verify the residence ID location.'):L('Domska iskaznica već je na recepciji.','Residence ID is already at reception.')));
+    if(!p?.active||duplicate||held?.needs_verification)warning(row,'Potrebna je provjera identiteta ili evidencije studenta.','Student identity or records require verification.');
+    const text=first?L('Preuzeta domska + predana kartica teretane','ID received + gym card issued'):L('Preuzeta domska iskaznica','Residence ID received');
+    const submit=btn('dc-btn primary gs-primary gs-due-submit',text,()=>{
+     if(!safe()||busy||uncertain||queueState!==v||Date.now()-lastQueueRead>25000||wall().date!==today||Date.now()<Date.parse(b.starts_at)||Date.now()>=Date.parse(b.ends_at)||!entry||!p?.active||duplicate||held?.needs_verification){void refreshQueue();return;}
+     void mutate(host,n,s,'gym_check_in',{p_id:b.id,p_card_confirmed:true,p_key_confirmed:first},L('Dolazak evidentiran.','Arrival recorded.'),x=>x===true);
+    });submit.disabled=!entry||!p?.active||duplicate||!!held?.needs_verification;row.append(submit);dueBody.append(row);
+   }
+   if(waiting.length&&entry)dueBody.append(el('p','gs-quick-hint gs-due-hint',first?L('Klikni nakon fizičkog preuzimanja domske iskaznice i predaje kartice teretane prvom studentu.','Click after receiving the ID and issuing the gym card to the first student.'):L('Klikni tek kada je domska iskaznica fizički na recepciji.','Click only when the residence ID is physically at reception.')));
+  }
+  const otherKey=JSON.stringify(others.map(b=>[b,now>=Date.parse(b.ends_at)]));
+  if(force||otherKey!==otherSignature){otherSignature=otherKey;const previous=otherBookings.querySelector('details');if(previous)folds[previous.id]=previous.open;otherBookings.replaceChildren();if(others.length){const h=fold(otherBookings,'gym-booked-today',L('Ostale današnje rezervacije','Other bookings today'),L(`${others.length} termina`,`${others.length} slots`),false,true);others.forEach(b=>bookingRow(b,h.body));}}
+ }
+ async function refreshQueue(){
+  if(!safe()||busy||dialog||document.hidden||queuePending)return;
+  if(wall().date!==today){if(!host.querySelector(':focus')&&!dialog){void render(host);return;}queueState=null;updateQueue();return;}
+  queuePending=true;
+  try{
+   const [list,act,occupancy,key,holds,openRows,configuration]=await Promise.all([
+    all('gym_bookings',queueCols,q=>q.eq('booking_date',today)),all('gym_bookings',queueCols,q=>q.eq('status','active')),rpc('gym_occupancy'),query('gym_access_card','card_held,missing_owner,issued_to,issued_at',q=>q.limit(2)),rpc('card_custody_overview'),all('card_custody','id,student_id,returned_at',q=>q.is('returned_at',null)),query('residence_activities','mode,rules',q=>q.eq('activity_code','gym').limit(2))]);
+   if(!safe())return;
+   const cfg=ok(configuration)&&configuration.data.length===1&&configuration.data[0].mode==='demo'?configuration.data[0].rules:null;
+   let peopleList=roster;
+   if(ok(list)&&list.data.some(b=>b.status==='booked'&&!roster.some(p=>p.id===b.student_id))){const fetched=await all('profiles','id,first_name,last_name,card_number,pavilion,room_number,active',q=>q.eq('role','student'));peopleList=ok(fetched)?fetched.data:null;}
+   if(!safe())return;
+   const freshState=queueSnapshot(list,act,occupancy,key,holds,openRows,cfg&&cfg.membershipCents===2000&&cfg.singleCents===500&&cfg.capacity===6,peopleList);
+   // Keep the exact snapshot object for an unchanged queue, so existing buttons remain valid.
+   if(JSON.stringify(freshState)!==JSON.stringify(queueState)){queueState=freshState;queueSignature='';}
+   lastQueueRead=Date.now();updateQueue();
+  }catch(e){if(safe()){queueState=null;updateQueue();}}
+  finally{queuePending=false;}
+ }
+ queueState=queueSnapshot(bookings,active,occ,card,custody,openCustody,pricesOK,roster);lastQueueRead=Date.now();updateQueue(true);
+ // Reclassify the already loaded slots every second; fetch changes every ten seconds.
+ // No full-page repaint or loss of the payment/search form on routine refresh.
+ let lastPoll=Date.now();queueTimer=setInterval(()=>{if(!safe()){stopQueue();return;}if(document.hidden||busy||dialog)return;updateQueue();if(Date.now()-lastPoll>=10000){lastPoll=Date.now();void refreshQueue();}},1000);
  if(historyRows.length){const h=fold(scheduleBody,'gym-visit-history',L('Današnja povijest','Today’s history'),L(`${historyRows.length} zapisa`,`${historyRows.length} records`),false,true);historyRows.forEach(b=>bookingRow(b,h.body));}
 
 

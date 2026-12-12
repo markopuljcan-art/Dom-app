@@ -86,3 +86,18 @@ html[data-theme=dark] .gs-root .gs-quick-good{color:#bce9d0!important}
 .gs-root .gs-visit-times[data-columns="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
 .gs-root .gs-visit-times[data-columns="1"]{grid-template-columns:1fr}
 @media(max-width:680px){.gs-root .gs-quick-search .gs-form{grid-template-columns:1fr;gap:8px}.gs-root .gs-quick-card{padding:11px;gap:10px}.gs-root .gs-quick-times strong{font-size:19px}}
+
+/* V2.4.8.9: live reservation check-in queue. */
+.gs-root .gs-due-list{display:grid;gap:10px;padding-bottom:15px;border-bottom:1px solid var(--da-line);min-width:0}
+.gs-root .gs-due-head,.gs-root .gs-due-person,.gs-root .gs-due-slot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-width:0}
+.gs-root .gs-due-title{font-size:15px;font-weight:700;line-height:1.35;margin:0;color:var(--da-ink)}
+.gs-root .gs-due-live{font-size:11px;color:var(--da-muted);white-space:nowrap}
+.gs-root .gs-due-row{display:grid;gap:10px;min-width:0;border:1px solid var(--da-line);background:var(--da-shell);border-radius:13px;padding:12px;overflow-wrap:anywhere}
+.gs-root .gs-due-wait{border:1px solid var(--da-line);color:var(--da-ink);border-radius:8px;font-size:11px;padding:5px 8px;line-height:1.3}
+.gs-root .gs-due-slot{justify-content:flex-start;gap:9px;color:var(--da-muted);font-size:12px}
+.gs-root .gs-due-slot strong{font-size:18px;font-variant-numeric:tabular-nums;color:var(--da-ink)}
+.gs-root .gs-due-submit{width:100%;margin:0!important;min-height:44px;text-align:center;white-space:normal!important}
+.gs-root .gs-due-hint{margin-top:0!important}
+.gs-root .gs-walk-in-title{font-size:14px;margin-top:16px}
+.gs-root .gs-other-bookings:empty{display:none}
+@media(max-width:680px){.gs-root .gs-due-row{padding:10px}.gs-root .gs-due-title{font-size:14px}.gs-root .gs-due-slot strong{font-size:17px}}
