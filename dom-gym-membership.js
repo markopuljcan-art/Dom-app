@@ -183,7 +183,7 @@ window.renderDomGymMembership=async function(host,api){
   if(!Array.isArray(rows)||rows.length!==36||new Set(rows.map(x=>x.slot_minute)).size!==36||rows.some(x=>!Number.isInteger(x.slot_minute)||x.slot_minute<360||x.slot_minute>1410||x.slot_minute%30||!['closed','past','full','free'].includes(x.status)||!Number.isInteger(x.available)||!Number.isInteger(x.capacity)||!Number.isInteger(x.reserved)||x.reserved<0||x.available<0||x.available>x.capacity||x.capacity<1||x.capacity>100||(x.status==='free'&&(x.available<=0||x.available!==x.capacity-x.reserved))))return null;
   return rows.slice().sort((a,b)=>a.slot_minute-b.slot_minute);
  }
- function validBooking(b){return b.payment_id&&validDate(b.booking_date)&&['month','single'].includes(b.kind)&&['booked','active','done'].includes(b.status)&&Number.isInteger(b.slot_minute)&&b.slot_minute>=360&&b.slot_minute%30===0&&[60,90,120].includes(b.duration_minutes)&&b.slot_minute+b.duration_minutes<=1440&&(b.kind==='single'?b.duration_minutes===120:b.duration_minutes!==120)&&Number.isFinite(Date.parse(b.starts_at))&&Number.isFinite(Date.parse(b.ends_at))&&Date.parse(b.ends_at)-Date.parse(b.starts_at)===b.duration_minutes*60000&&(b.status!=='active'||(Number.isFinite(Date.parse(b.started_at))&&Date.parse(b.started_at)>=Date.parse(b.starts_at)&&Date.parse(b.started_at)<Date.parse(b.ends_at)))&&(b.status!=='done'||(Number.isFinite(Date.parse(b.started_at))&&Number.isFinite(Date.parse(b.ended_at))&&Date.parse(b.ended_at)>=Date.parse(b.started_at)));}
+ function validBooking(b){return b.payment_id&&validDate(b.booking_date)&&['month','single'].includes(b.kind)&&['booked','active','done'].includes(b.status)&&Number.isInteger(b.slot_minute)&&b.slot_minute>=360&&(b.slot_minute%30===0||b.walk_in===true)&&[60,90,120].includes(b.duration_minutes)&&b.slot_minute+b.duration_minutes<=1440&&(b.kind==='single'?b.duration_minutes===120:b.duration_minutes!==120)&&Number.isFinite(Date.parse(b.starts_at))&&Number.isFinite(Date.parse(b.ends_at))&&Date.parse(b.ends_at)-Date.parse(b.starts_at)===b.duration_minutes*60000&&(b.status!=='active'||(Number.isFinite(Date.parse(b.started_at))&&Date.parse(b.started_at)>=Date.parse(b.starts_at)&&Date.parse(b.started_at)<Date.parse(b.ends_at)))&&(b.status!=='done'||(Number.isFinite(Date.parse(b.started_at))&&Number.isFinite(Date.parse(b.ended_at))&&Date.parse(b.ended_at)>=Date.parse(b.started_at)));}
  function allowed(d){
   if(!payments||!bookings)return {ok:false,text:unavailable()};
   if(d<wall().date||d>add(wall().date,2))return {ok:false,text:L('Datum je izvan raspona rezerviranja.','Date is outside the booking window.')};
@@ -296,7 +296,7 @@ window.renderDomGymMembership=async function(host,api){
   try{
    const results=await Promise.allSettled([
     all('gym_payments','id,residence_id,student_id,kind,amount_cents,paid_at,valid_from,valid_until',q=>q),
-    all('gym_bookings','id,residence_id,student_id,payment_id,kind,booking_date,slot_minute,duration_minutes,starts_at,ends_at,started_at,ended_at,status',q=>q.in('status',['booked','active','done'])),
+    all('gym_bookings','id,residence_id,student_id,payment_id,kind,booking_date,slot_minute,duration_minutes,starts_at,ends_at,started_at,ended_at,status,walk_in',q=>q.in('status',['booked','active','done'])),
     rpc('gym_occupancy'),...ds.map(d=>rpc('gym_availability',{p_date:d}))
    ]);
    if(!alive())return;

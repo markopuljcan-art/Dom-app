@@ -65,3 +65,24 @@ html[data-theme=dark] .gs-root .gs-id-badge[data-location=desk]{background:#2347
 html[data-theme=dark] .gs-root .gs-id-badge[data-location=student]{background:#263b57;color:#c0d7fa}
 html[data-theme=dark] .gs-root .gs-id-badge[data-location=unknown]{background:#514124;color:#f5d6a0}
 @media(max-width:680px){.gs-root .gs-id-person-head{gap:7px}.gs-root .gs-id-badge{padding:5px 8px;font-size:11.5px}.gs-root .gs-id-person-name{min-width:110px}.gs-root .gs-id-person{padding:12px 0}}
+
+/* V2.4.8.8 - one search, one arrival action, compact active roster. */
+.gs-root .gs-quick-search .gs-form{margin:0 0 8px;grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+.gs-root .gs-quick-search [hidden],.gs-root .gs-quick-search .dc-field[hidden]{display:none!important}
+.gs-root .gs-quick-selection:empty{display:none}
+.gs-root .gs-quick-card{display:grid;gap:12px;border:1px solid var(--da-line);border-radius:14px;padding:14px;background:var(--da-shell);margin-top:12px;min-width:0}
+.gs-root .gs-quick-fields{display:grid;gap:10px;min-width:0}
+.gs-root .gs-quick-good{font-size:13px!important;font-weight:650;color:#176447!important;margin:0!important}
+html[data-theme=dark] .gs-root .gs-quick-good{color:#bce9d0!important}
+.gs-root .gs-quick-hint{font-size:12px!important;color:var(--da-muted)!important;line-height:1.45;margin:0!important}
+.gs-root .gs-quick-times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.gs-root .gs-quick-times>div{display:grid;gap:5px;border:1px solid var(--da-line);background:var(--da-panel);padding:11px;border-radius:10px;min-width:0}
+.gs-root .gs-quick-times small{font-size:12px;color:var(--da-muted)}
+.gs-root .gs-quick-times strong{font-size:21px;color:var(--da-ink);font-variant-numeric:tabular-nums}
+.gs-root .gs-quick-durations{display:flex;flex-wrap:wrap;gap:7px}
+.gs-root .gs-quick-durations>.gs-card-choice{flex:1 1 90px;width:auto}
+.gs-root .gs-quick-durations>.gs-card-choice[data-current=true]{background:var(--da-ink);color:var(--da-panel)!important;border-color:var(--da-ink)}
+.gs-root .gs-quick-submit{width:100%;white-space:normal!important;text-align:center;min-height:44px;margin:0!important}
+.gs-root .gs-visit-times[data-columns="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gs-root .gs-visit-times[data-columns="1"]{grid-template-columns:1fr}
+@media(max-width:680px){.gs-root .gs-quick-search .gs-form{grid-template-columns:1fr;gap:8px}.gs-root .gs-quick-card{padding:11px;gap:10px}.gs-root .gs-quick-times strong{font-size:19px}}
