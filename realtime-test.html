@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Dom App | Realtime test</title>
+<style>
+:root {color-scheme:light dark; font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:#f7f8fa;color:#192838;}
+*{box-sizing:border-box}body{margin:0;padding:24px 16px}main{max-width:680px;margin:6vh auto 0}header{margin-bottom:20px}h1{font-size:clamp(25px,5vw,36px);letter-spacing:-.04em;margin:8px 0}p{line-height:1.55}.eyebrow{font-size:12px;letter-spacing:.11em;text-transform:uppercase;font-weight:650;color:#637487}.card{background:white;border:1px solid #dfe4ea;border-radius:20px;padding:22px;box-shadow:0 6px 26px #16283a09;margin-bottom:16px}.row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 0;border-bottom:1px solid #e6eaef}.row:last-child{border-bottom:0}.row:first-child{padding-top:0}.value{text-align:right;font-size:14px;font-weight:650;overflow-wrap:anywhere;max-width:65%}.ok{color:#14764c}.bad{color:#b43e33}.wait{color:#8e611b}.sub{color:#607080;font-size:14px}.topic{font-size:13px;font-family:ui-monospace,SFMono-Regular,monospace;overflow-wrap:anywhere;background:#eef2f6;border-radius:9px;padding:11px 12px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}button,a{font:inherit;min-height:44px;padding:11px 16px;border:1px solid #cad4de;border-radius:12px;text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center}button{background:#50687d;color:white;border:0;cursor:pointer}button:disabled{opacity:.55;cursor:default}#message{font-size:14px;min-height:1.5em;margin:0}#last{font-variant-numeric:tabular-nums}footer{font-size:12px;color:#637487;margin-top:18px}strong{font-weight:650}@media(prefers-color-scheme:dark){:root{background:#131c25;color:#e3eaf0}.card{background:#202b36;border-color:#374653}.row{border-color:#374653}.sub,.eyebrow,footer{color:#9eafbf}.topic{background:#151e27}.ok{color:#78d5a5}.bad{color:#ffaaa0}.wait{color:#eac082}button{background:#526e86}a{border-color:#52606b}}
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="v21-auth/config.js?v=212"></script>
+</head>
+<body>
+<main>
+<header><div class="eyebrow">Dom App / V2.4.8.10</div><h1>Realtime dijagnostika</h1><p class="sub">Privremeni test privatnog kanala teretane IGK. Koristi postojeću prijavu, ne šalje rezervacije, uplate niti klijentske Broadcast poruke.</p></header>
+<section class="card" aria-label="Stanje testa" aria-live="polite">
+<div class="row"><strong>Prijavljeni račun</strong><span class="value wait" id="account">Provjera...</span></div>
+<div class="row"><strong>Privatni kanal</strong><span class="value wait" id="connection">Čeka provjeru računa</span></div>
+<div class="row"><strong>Testna poruka iz baze</strong><span class="value wait" id="received">Čeka poruku</span></div>
+<div class="row"><strong>Broj primljenih testnih poruka</strong><span class="value" id="count">0</span></div>
+<div class="row"><strong>Zadnji primitak</strong><span class="value" id="last">—</span></div>
+</section>
+<section class="card"><p class="topic">dom:v1:igk:gym:state</p><p id="message" role="status">Provjera postojeće sesije...</p><div class="actions"><button id="retry" type="button" disabled>Ponovno poveži</button><a id="back" href="index.html">Povratak u aplikaciju</a></div></section>
+<footer>Ovo nije test kapaciteta sustava. Za stvarnu dostavu poruke ostavi stranicu otvorenu dok se izvršava SQL 95.1.</footer>
+</main>
+<script>
+'use strict';
+(() => {
+  const $ = id => document.getElementById(id);
+  const topic = 'dom:v1:igk:gym:state';
+  const storageKey = 'dom-app-v21-auth-session';
+  const event = 'dom95_live_probe';
+  let client = null, channel = null, subscription = null;
+  let generation = 0, busy = false, verified = false;
+  const seen = new Set();
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  function display(id, text, state = '') { const el = $(id); el.textContent = text; el.className = 'value' + (state ? ' ' + state : ''); }
+  function message(text) { $('message').textContent = text; }
+  function validKey(k) {
+    if (typeof k !== 'string') return false;
+    if (/^sb_publishable_[A-Za-z0-9_-]+$/.test(k)) return !k.includes('REPLACE_ME');
+    try { const parts = k.split('.'); if (parts.length !== 3) return false; const p = parts[1].replace(/-/g,'+').replace(/_/g,'/'); return JSON.parse(atob(p.padEnd(Math.ceil(p.length/4)*4,'='))).role === 'anon'; } catch { return false; }
+  }
+  function disconnect() {
+    const old = channel;
+    channel = null;
+    if (old && client) { try { return Promise.resolve(client.removeChannel(old)).catch(()=>{}); } catch {} }
+    return Promise.resolve();
+  }
+  function invalidateSession() {
+    generation++; busy = false; verified = false; disconnect();
+    display('account','Sesija nije aktivna','bad'); display('connection','Nije povezano','bad');
+    $('back').href='index.html'; $('retry').disabled=false;
+    message('Prijavi se u Dom App kao korisnik IGK-a i ponovno otvori ovu stranicu u istoj kartici preglednika.');
+  }
+  function setup() {
+    const cfg = window.DOM_AUTH_CONFIG;
+    const url = new URL(cfg?.url);
+    if (url.protocol !== 'https:' || !url.hostname.endsWith('.supabase.co') || url.pathname !== '/' || url.search || url.hash || url.username || url.password || !validKey(cfg.key) || !window.supabase?.createClient) throw new Error('CONFIG');
+    sessionStorage.setItem(storageKey+'-diagnostic-check','1'); sessionStorage.removeItem(storageKey+'-diagnostic-check');
+    client = window.supabase.createClient(url.origin,cfg.key,{auth:{storage:sessionStorage,storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+    subscription = client.auth.onAuthStateChange((e) => { if (e === 'SIGNED_OUT') setTimeout(invalidateSession,0); }).data.subscription;
+  }
+  async function connect() {
+    if (busy) return;
+    const run = ++generation; busy=true; verified=false; $('retry').disabled=true;
+    const removing = disconnect(); seen.clear(); display('count','0'); display('last','—'); display('received','Čeka poruku','wait');
+    display('account','Provjera...','wait'); display('connection','Čeka provjeru računa','wait'); message('Provjera postojeće sesije...');
+    try {
+      await removing; if(run!==generation)return;
+      if (!client) setup();
+      const sessionResult=await client.auth.getSession();
+      if(run!==generation)return;
+      if(sessionResult.error)throw new Error('SESSION');
+      if(!sessionResult.data?.session){invalidateSession();return;}
+      const u=await client.auth.getUser(); if(run!==generation)return;
+      if(u.error||!u.data?.user?.id)throw new Error('ACCOUNT');
+      const a=await client.rpc('get_my_account'); if(run!==generation)return;
+      if(a.error)throw new Error('ACCOUNT');
+      const account=a.data;
+      if(account?.status!=='ok'||account.id!==u.data.user.id||account.residenceId!=='igk'||!['student','reception','admin'].includes(account.role)){
+        display('account','Nema pristupa testu','bad');display('connection','Nije povezano','bad');message('Ovaj test je namijenjen samo aktivnim IGK računima. Vrati se u aplikaciju i koristi testni račun IGK.');return;
+      }
+      verified=true;
+      display('account','IGK · '+({student:'Student',reception:'Recepcija',admin:'Administrator'}[account.role]),'ok');
+      $('back').href=({student:'mainpage.html',reception:'recepcija.html',admin:'admin.html'}[account.role]);
+      display('connection','Spajanje...','wait');message('Uspostavljanje privatne WebSocket veze...');
+      await client.realtime.setAuth(); if(run!==generation)return;
+      const next = client.channel(topic,{config:{private:true}}); channel=next;
+      next.on('broadcast',{event},(packet)=>{
+        if(run!==generation||!verified||channel!==next)return;
+        const p=packet?.payload;
+        if(p?.scope!=='sql95_live_probe'||typeof p.probe_id!=='string'||!uuid.test(p.probe_id)||seen.has(p.probe_id))return;
+        seen.add(p.probe_id);display('received','PASS — poruka primljena','ok');display('count',String(seen.size));display('last',new Intl.DateTimeFormat('hr-HR',{timeZone:'Europe/Zagreb',dateStyle:'short',timeStyle:'medium'}).format(new Date()));
+        message('Testna Broadcast poruka iz baze primljena je bez osvježavanja stranice.');
+      }).subscribe((status)=>{
+        if(run!==generation||!verified||channel!==next)return;
+        if(status==='SUBSCRIBED'){
+          display('connection','SUBSCRIBED — povezano','ok');
+          message(seen.size?'Privatni kanal je povezan; testna poruka je primljena.':'Privatni kanal je povezan. Ostavi ovu stranicu otvorenu i ponovno pokreni SQL 95. Zatim pošalji testnu poruku (SQL 95.1).');
+        }else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){
+          display('connection',status,'bad');message('Privatna veza nije potvrđena. Provjeri Realtime postavke i pokušaj ponovno. Ako se greška ponavlja, pošalji prikazani status.');
+        }else{display('connection','Spajanje...','wait');}
+      });
+    } catch (e) {
+      if(run!==generation)return;
+      verified=false;disconnect();display('connection','Nije povezano','bad');
+      if(e.message==='CONFIG'){display('account','Konfiguracija nedostupna','bad');message('Otvori test iz istog GitHub Pages projekta kao i Dom App. Provjeri jesu li Supabase biblioteka i postojeći v21-auth/config.js dostupni.');}
+      else{display('account','Provjera nije uspjela','bad');message('Nije moguće potvrditi račun ili uspostaviti vezu. Provjeri prijavu i internet.');}
+    } finally {if(run===generation){busy=false;$('retry').disabled=false;}}
+  }
+  $('retry').addEventListener('click',connect);
+  window.addEventListener('pagehide',()=>{generation++;busy=false;verified=false;disconnect();if(subscription){subscription.unsubscribe();subscription=null;}if(client){client.auth.stopAutoRefresh();client=null;}});
+  window.addEventListener('pageshow',e=>{if(e.persisted)connect();});
+  window.addEventListener('DOMContentLoaded',connect,{once:true});
+})();
+</script>
+</body>
+</html>
