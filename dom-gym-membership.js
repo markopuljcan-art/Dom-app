@@ -1,4 +1,4 @@
-/* V2.4.5: IGK gym membership, booking, cancellation and server-state workout timer.
+/* V2.4.8.11: IGK gym membership, booking, cancellation and server-state workout timer.
  * All writes use the existing booking/cancellation RPCs; no local demo or payment writes.
  */
 (()=>{'use strict';
@@ -10,6 +10,7 @@ window.renderDomGymMembership=async function(host,api){
  const root=el('div','gym-layout da-gym-live');
  const alive=()=>ready()&&session===serial()&&account()?.id===owner&&host.contains(root);
  const panel=(title,wide=false,cls='')=>{const p=el('section','dc-panel gym-panel '+cls+(wide?' gym-wide':''));p.append(el('h2','',title));root.append(p);return p;};
+ api.stream?.watchDay(wall().date);
  const timerPanel=panel(L('Moj trening','My workout'),true,'da-gym-timer-panel');
  timerPanel.id='gym-workout-timer';timerPanel.hidden=true;
  const timerTop=el('div','da-gym-timer-top');
@@ -76,6 +77,24 @@ window.renderDomGymMembership=async function(host,api){
  host.append(root);
  let loading=false,queued=false,day=wall().date,duration=90,picked=null,confirmation=null,cancelTarget=null,loadedToday=null,payments=null,bookings=null;
  const schedules=new Map();
+ let revision=0, lastOcc=null, finding=false, periodicOK=true;
+ function chooseDate(d){
+  if(blocked()||d===day)return;
+  revision++;day=d;picked=null;notices.delete(owner);schedules.clear();
+  void readDay(d);
+ }
+ async function readDay(d){
+  const revisionAtStart=revision;
+  loading=true;drawControls();
+  try{
+   await api.stream?.watchDay(d,true);
+   if(!alive()||revisionAtStart!==revision)return;
+   const [r]=await Promise.allSettled([rpc('gym_availability',{p_date:d})]);
+   if(alive()&&revisionAtStart===revision&&d===day)schedules.set(d,readSchedule(r));
+  }finally{
+   if(alive()&&revisionAtStart===revision){loading=false;drawControls();if(queued){queued=false;void load();}}
+  }
+ }
  // Read-only, session-bound snapshot. Never infer actual attendance from a scheduled start.
  let timerRows=null,timerOcc=null,timerReadAt=0,timerFailed=false,timerInterval=null;
  const setText=(node,value)=>{const text=String(value);if(node.textContent!==text)node.textContent=text;};
@@ -120,7 +139,7 @@ window.renderDomGymMembership=async function(host,api){
   drawTimer();
  }
  timerInterval=setInterval(drawTimer,1000);
- const blocked=()=>loading||pending.has(owner)||!alive();
+ const blocked=()=>loading||finding||pending.has(owner)||!alive();
  const kind=()=>duration===120?'single':'month';
  const showNotice=()=>{const n=notices.get(owner),op=pending.get(owner);
   for(const [node,scope] of [[status,'book'],[ownNotice,'cancel']]){
@@ -206,11 +225,11 @@ window.renderDomGymMembership=async function(host,api){
  function drawControls(){
   if(!alive())return;
   const now=wall().date;if(day<now||day>add(now,2)){day=now;picked=null;}
-  dates.replaceChildren();for(let i=0;i<3;i++){const d=add(now,i),b=btn('dc-btn da-gym-date', '',()=>{day=d;picked=null;notices.delete(owner);drawControls();});b.dataset.date=d;b.disabled=blocked();b.setAttribute('aria-pressed',String(day===d));b.append(el('strong','',[L('Danas','Today'),L('Sutra','Tomorrow'),L('Prekosutra','In 2 days')][i]),el('small','',dateFmt(d,{day:'numeric',month:'short'})));dates.append(b);}
+  dates.replaceChildren();for(let i=0;i<3;i++){const d=add(now,i),b=btn('dc-btn da-gym-date', '',()=>chooseDate(d));b.dataset.date=d;b.disabled=blocked();b.setAttribute('aria-pressed',String(day===d));b.append(el('strong','',[L('Danas','Today'),L('Sutra','Tomorrow'),L('Prekosutra','In 2 days')][i]),el('small','',dateFmt(d,{day:'numeric',month:'short'})));dates.append(b);}
   durations.replaceChildren();for(const n of [60,90,120]){const b=btn('dc-btn',`${n} min${n===120?' · '+L('jednokratno','single visit'):''}`,()=>{duration=n;picked=null;notices.delete(owner);drawControls();});b.dataset.duration=String(n);b.disabled=blocked();b.setAttribute('aria-pressed',String(n===duration));durations.append(b);}
   scheduleTitle.textContent=dateFmt(day,{dateStyle:'full'});
   const permission=allowed(day);entitlement.textContent=loading?loadingText():permission.text;entitlement.dataset.allowed=String(permission.ok&&!loading);
-  first.disabled=blocked()||!payments||!bookings||loadedToday!==now||![now,add(now,1),add(now,2)].some(d=>allowed(d).ok&&schedules.get(d));
+  first.disabled=blocked()||!payments||!bookings||loadedToday!==now||![now,add(now,1),add(now,2)].some(d=>allowed(d).ok);
   const rows=schedules.get(day);slots.replaceChildren();
   if(loading)slots.append(el('p','gym-muted',loadingText()));else if(!rows||loadedToday!==now)slots.append(el('p','gym-muted',unavailable()));else for(const x of rows){
    const run=freeRun(day,x.slot_minute);const enabled=!blocked()&&!!run;const b=btn('da-gym-slot','',()=>{if(!blocked()&&freeRun(day,x.slot_minute)){picked=x.slot_minute;notices.delete(owner);drawControls();}});b.dataset.minute=String(x.slot_minute);b.dataset.state=x.status;b.disabled=!enabled;b.setAttribute('aria-pressed',String(picked===x.slot_minute&&enabled));
@@ -223,13 +242,30 @@ window.renderDomGymMembership=async function(host,api){
   else info.append(el('strong','',L('Odaberi početak treninga','Choose a workout start')),el('small','gym-muted',L('Rezervirat ćeš jedno mjesto za cijeli trening.','You will reserve one place for the entire workout.')));
   reserve.disabled=blocked()||picked===null||!freeRun(day,picked);selection.append(info,reserve);refresh.disabled=blocked();syncCancelButtons();showNotice();
  }
- function findFirst(){
+ // Read only the displayed day in the background. Search other days on demand.
+ async function findFirst(){
   if(blocked()||!payments||!bookings)return;
   const today=wall().date;
-  for(let i=0;i<3;i++){const d=add(today,i);if(!allowed(d).ok)continue;const rows=schedules.get(d);if(!rows||loadedToday!==today){message('Nije moguće potvrditi najraniji termin. Osvježi podatke.','Cannot confirm the earliest slot. Refresh data.','warning');return;}const x=rows.find(r=>freeRun(d,r.slot_minute));if(x){day=d;picked=x.slot_minute;message('Pronađen je prvi slobodan termin. Potvrdi ako ti odgovara.','First available slot found. Confirm if it suits you.');drawControls();return;}}
-  message('Nema dostupnog termina za odabrano trajanje i pravo korištenja.','No slot fits the selected duration and payment entitlement.','warning');
+  finding=true;revision++;drawControls();
+  try{
+   for(let i=0;i<3;i++){
+    const d=add(today,i);if(!allowed(d).ok)continue;
+    const [r]=await Promise.allSettled([rpc('gym_availability',{p_date:d})]);
+    if(!alive())return;
+    if(wall().date!==today){queued=true;return;}
+    const rows=readSchedule(r);schedules.set(d,rows);
+    if(!rows){message('Nije moguće potvrditi najraniji termin. Osvježi podatke.','Cannot confirm the earliest slot. Refresh data.','warning');return;}
+    const x=rows.find(row=>freeRun(d,row.slot_minute));
+    if(x){
+     day=d;picked=x.slot_minute;api.stream?.watchDay(d);
+     message('Pronađen je prvi slobodan termin. Potvrdi ako ti odgovara.','First available slot found. Confirm if it suits you.');return;
+    }
+   }
+   message('Nema dostupnog termina za odabrano trajanje i pravo korištenja.','No slot fits the selected duration and payment entitlement.','warning');
+  }finally{
+   finding=false;if(alive()){drawControls();if(queued){queued=false;void load();}}
+  }
  }
- // The database remains authoritative: a booking can change or start after preview.
  function canCancel(b){return !!b&&b.status==='booked'&&Date.parse(b.starts_at)>Date.now();}
  function syncCancelButtons(){for(const b of ownList.querySelectorAll('button[data-cancel-id]'))b.disabled=blocked()||!canCancel(bookings?.find(x=>x.id===b.dataset.cancelId));}
  function drawOwn(){
@@ -287,27 +323,75 @@ window.renderDomGymMembership=async function(host,api){
   pending.delete(owner);picked=null;
   if(alive()){await load();if(ok&&alive()&&refreshUnread)void refreshUnread();}else if(account()?.id===owner){void window.refreshDomGymMembership?.();if(ok&&refreshUnread&&ready())void refreshUnread();}
  }
+ const readPayments=()=>all('gym_payments','id,residence_id,student_id,kind,amount_cents,paid_at,valid_from,valid_until',q=>q);
+ const readBookings=()=>all('gym_bookings','id,residence_id,student_id,payment_id,kind,booking_date,slot_minute,duration_minutes,starts_at,ends_at,started_at,ended_at,status,walk_in',q=>q.in('status',['booked','active','done']));
+ const validPayment=p=>['month','single'].includes(p.kind)&&validDate(p.valid_from)&&(p.kind==='single'?p.valid_until===null:validDate(p.valid_until)&&p.valid_until>p.valid_from);
  async function load(){
   if(!alive()||dialog.open||cancelDialog.open)return;
-  if(loading){queued=true;return;}
-  loading=true;const today=wall().date;const ds=[today,add(today,1),add(today,2)];
+  if(loading||finding){queued=true;return;}
+  loading=true;revision++;const today=wall().date;
+  if(day<today||day>add(today,2)||loadedToday&&today!==loadedToday){day=today;picked=null;}
+  api.stream?.watchDay(day);const ds=[day];
   payments=null;bookings=null;schedules.clear();
   for(const node of [details,single,occ,ownList])node.replaceChildren(el('p','gym-muted',loadingText()));updated.textContent=loadingText();drawControls();
   try{
    const results=await Promise.allSettled([
-    all('gym_payments','id,residence_id,student_id,kind,amount_cents,paid_at,valid_from,valid_until',q=>q),
-    all('gym_bookings','id,residence_id,student_id,payment_id,kind,booking_date,slot_minute,duration_minutes,starts_at,ends_at,started_at,ended_at,status,walk_in',q=>q.in('status',['booked','active','done'])),
+    readPayments(),readBookings(),
     rpc('gym_occupancy'),...ds.map(d=>rpc('gym_availability',{p_date:d}))
    ]);
    if(!alive())return;
    if(today!==wall().date){picked=null;queued=true;return;}
-   if(results[0].status==='fulfilled'&&results[0].value.every(p=>['month','single'].includes(p.kind)&&validDate(p.valid_from)&&(p.kind==='single'?p.valid_until===null:validDate(p.valid_until)&&p.valid_until>p.valid_from)))payments=results[0].value;
+   if(results[0].status==='fulfilled'&&results[0].value.every(validPayment))payments=results[0].value;
    if(results[1].status==='fulfilled'&&results[1].value.every(validBooking))bookings=results[1].value;
-   const m=drawMembership(payments?results[0]:{status:'rejected'},bookings?results[1]:{status:'rejected'}),o=drawOcc(results[2]);ds.forEach((d,i)=>schedules.set(d,readSchedule(results[i+3])));loadedToday=today;drawOwn();timerSnapshot(bookings,results[2]);
-   updated.textContent=m&&o&&ds.every(d=>schedules.get(d))?L('Osvježeno: ','Updated: ')+stamp(new Date().toISOString()):L('Dio podataka nije dostupan.','Some data is unavailable.');
-  }catch{if(alive()){payments=null;bookings=null;timerSnapshot(null,null);schedules.clear();for(const node of [details,single,occ,ownList])node.replaceChildren(el('p','gym-muted',unavailable()));updated.textContent=unavailable();}}
+   lastOcc=results[2];const m=drawMembership(payments?results[0]:{status:'rejected'},bookings?results[1]:{status:'rejected'}),o=drawOcc(results[2]);ds.forEach((d,i)=>schedules.set(d,readSchedule(results[i+3])));loadedToday=today;drawOwn();timerSnapshot(bookings,results[2]);
+   periodicOK=m&&o&&ds.every(d=>schedules.get(d));updated.textContent=periodicOK?L('Osvježeno: ','Updated: ')+stamp(new Date().toISOString()):L('Dio podataka nije dostupan.','Some data is unavailable.');
+  }catch{if(alive()){periodicOK=false;lastOcc=null;payments=null;bookings=null;timerSnapshot(null,null);schedules.clear();for(const node of [details,single,occ,ownList])node.replaceChildren(el('p','gym-muted',unavailable()));updated.textContent=unavailable();}}
   finally{if(alive()){loading=false;drawControls();if(queued){queued=false;queueMicrotask(()=>{if(alive())void load();});}}}
  }
+ // A live read never clears a draft or replaces an open confirmation.
+ window.updateDomGymMembership=async function(changes){
+  if(!alive())return;
+  if(blocked()||dialog.open||cancelDialog.open)return false;
+  const today=wall().date, d=day, ticket=revision;
+  if(loadedToday!==today){await load();return;}
+  const any=(...keys)=>keys.some(k=>changes.has(k));
+  const full=any('sync','check')||!periodicOK;
+  const own=full||any('bookings','payments');
+  const state=full||any('occupancy','clock','rules','closures');
+  const schedule=full||any('availability','clock','rules','closures');
+  if(!own&&!state&&!schedule)return;
+  const [p,b,o,a]=await Promise.allSettled([
+    own?readPayments():null,own?readBookings():null,
+    state?rpc('gym_occupancy'):null,schedule?rpc('gym_availability',{p_date:d}):null
+  ]);
+  if(!alive())return;
+  if(blocked()||dialog.open||cancelDialog.open||ticket!==revision||today!==wall().date||d!==day)return false;
+  let ok=true;
+  if(own){
+   payments=p.status==='fulfilled'&&p.value.every(validPayment)?p.value:null;
+   bookings=b.status==='fulfilled'&&b.value.every(validBooking)?b.value:null;
+   ok=drawMembership(payments?p:{status:'rejected'},bookings?b:{status:'rejected'});
+   drawOwn();
+  }
+  if(state){lastOcc=o;ok=drawOcc(o)&&ok;}
+  if(own||state){
+   const verifiedAt=timerReadAt;
+   timerSnapshot(bookings,lastOcc);
+   if(!own){timerReadAt=verifiedAt;drawTimer();}
+  }
+  if(schedule){schedules.set(d,readSchedule(a));ok=!!schedules.get(d)&&ok;}
+  if(own||schedule){
+   const focus=document.activeElement, key=['minute','date','duration','cancelId'].find(k=>focus?.dataset[k]!==undefined);
+   const restore=key&&root.contains(focus)?focus.dataset[key]:null;
+   const before=picked;
+   drawControls();
+   if(before!==null&&picked===null)message('Odabrani termin više nije dostupan. Odaberi drugi termin.','This slot is no longer available. Choose another slot.','warning');
+   if(restore!==null)Array.from(root.querySelectorAll('button')).find(x=>x.dataset[key]===restore)?.focus({preventScroll:true});
+  }
+  periodicOK=ok;
+  updated.textContent=ok?L('Osvježeno: ','Updated: ')+stamp(new Date().toISOString()):L('Dio podataka nije dostupan.','Some data is unavailable.');
+  if(!ok)throw Error('GYM_READ_INCOMPLETE');
+ };
  window.refreshDomGymMembership=()=>{if(alive()&&!pending.has(owner))return load();};
  await load();
 };

@@ -13,8 +13,248 @@ const AUTH_TIMEOUT=12000, DATA_TIMEOUT=8000;
 function timed(task,ms,onTimeout){let timer;return Promise.race([Promise.resolve().then(task),new Promise((_,reject)=>{timer=setTimeout(()=>{if(onTimeout)onTimeout();reject(Object.assign(new Error('REQUEST_TIMEOUT'),{code:'REQUEST_TIMEOUT'}));},Math.max(1,ms));})]).finally(()=>clearTimeout(timer));}
 function readRequest(makeRequest){const abort=new AbortController();return timed(()=>{const q=makeRequest();return typeof q.abortSignal==='function'?q.abortSignal(abort.signal):q;},DATA_TIMEOUT,()=>abort.abort());}
 
+/* V2.4.8.11 · IGK. Each channel carries only invalidations from SQL 94.
+ * All reads still go through the existing authenticated RPC / RLS client.
+ * This module has no send path. A batch that arrives during a read is drained next. */
+let gymStream=null, gymLeave=Promise.resolve(), gymCalendarUpdate=null;
+const gymViews={
+    student:['gym','home','bookings','closures'],
+    reception:['gym','reception','custody','closures'],
+    admin:['gym','admin','closures']
+};
+function startGymStream(){
+    if(site!=='igk'||!gymViews[role]?.includes(view)||document.hidden)return null;
+    const seq=serial, actor=account.id;
+    const valid=()=>!stopped&&seq===serial&&ready&&actor===account?.id&&
+        account.role===role&&account.residenceId==='igk'&&!document.hidden;
+    const student=role==='student', desk=view==='gym'&&role==='reception';
+    const prefix='dom:v1:igk:gym:', channels=new Map(), dirty=new Set();
+    let stopped=false, started=false, connected=false, inFlight=false, authorized=false;
+    let flushTimer, scanTimer, retryTimer, pollTimer, retry=0, nextRead=0, state='';
+    let lastDay=wall().date, watched=lastDay, lastSlot=Math.floor(wall().minute/30);
+    let resolveInitial,dayJoin=null, failures=0;
+    const initial=new Promise(r=>{resolveInitial=r;});
+    const jitter=(min,range)=>Math.round(min+Math.random()*range);
+    const activeTab=()=>location.hash.slice(1)||'home';
+    function routes(){
+        const plan=new Map();
+        const shared=['occupancy','rules','closures'];
+        if(view==='admin'&&activeTab()!=='audit'&&!['activities','inventory'].includes(activeTab()))return plan;
+        if(!student&&(['gym','custody'].includes(view)||(view==='admin'&&activeTab()==='audit'))){
+            plan.set('staff',['bookings','key','custody','operations','payments','closures','rules']);
+        }else{
+            if(view!=='bookings')plan.set('state',shared);
+            if(student&&view!=='closures'){
+                plan.set('student:'+actor,['payments','bookings','custody','operations']);
+                if(view==='gym')plan.set('day:'+watched,['availability']);
+            }
+        }
+        return plan;
+    }
+    function indicator(next=state){
+        state=next;
+        const node=$('gym-stream');
+        if(!valid()||!node)return;
+        const labels={joining:['Spajanje…','Connecting…'],live:['Uživo','Live'],
+            fallback:['Periodička provjera','Periodic checks'],offline:['Nema veze','Offline']};
+        node.dataset.state=next;node.textContent=L(...labels[next]);
+    }
+    function poll(){
+        clearTimeout(pollTimer);
+        if(!valid()||!routes().size)return;
+        // Front desk checks the physical check-in snapshot even with a healthy socket.
+        const ms=desk?(connected?jitter(14500,3500):jitter(8500,2500)):
+            connected?jitter(78000,24000):jitter(24000,15000);
+        pollTimer=setTimeout(()=>{
+            if(valid()&&navigator.onLine!==false)request('check');
+            poll();
+        },ms);
+    }
+    function request(scope){
+        if(!valid())return;
+        dirty.add(scope);
+        if(!started||inFlight||flushTimer||navigator.onLine===false)return;
+        // A fixed first window prevents starvation if changes keep arriving.
+        const ms=Math.max(nextRead-Date.now(),student?jitter(280,1550):jitter(170,300));
+        flushTimer=setTimeout(drain,ms);
+    }
+    async function drain(){
+        flushTimer=null;
+        if(!valid()||!dirty.size||navigator.onLine===false)return;
+        if(refreshing||document.querySelector('dialog[open]')){
+            flushTimer=setTimeout(drain,450);return;
+        }
+        const changes=new Set(dirty);dirty.clear();inFlight=true;
+        const any=(...keys)=>keys.some(k=>changes.has(k));
+        const full=any('sync','check');
+        nextRead=Date.now()+(student?jitter(1550,950):role==='admin'?2000:850);
+        try{
+            let done=true;
+            if(view==='gym'){
+                const handler=student?window.updateDomGymMembership:
+                    role==='reception'?gymReceptionController?.update:gymAdminController?.update;
+                if(handler)done=await handler(changes);
+                else if(student&&window.refreshDomGymMembership)await window.refreshDomGymMembership();
+            }else if(view==='home'||view==='reception'){
+                const work=[];
+                if(any('sync','occupancy','rules','closures')||(!connected&&full)){
+                    work.push(availability('gym').then(value=>{
+                        if(!valid())return;
+                        const target=document.querySelector(student?'[data-activity="gym"] .ov-availability':'[data-module="gym"] .rx-state');
+                        statusNode(target,value,!student);
+                    }));
+                }
+                if(student&&any('bookings','sync'))work.push(upcomingView(seq));
+                await Promise.all(work);
+            }else if(view==='bookings'&&(full||any('bookings'))){
+                await gymCalendarUpdate?.();
+            }else if((view==='custody'&&(full||any('bookings','key','custody')))||
+                     (view==='closures'&&(full||any('closures','rules')))||
+                     (view==='admin'&&routes().size)){
+                await render();
+            }
+            failures=0;
+            if(done===false)for(const key of changes)dirty.add(key);
+            else if(valid()&&student&&any('payments','bookings','custody'))void refreshUnread();
+        }catch{
+            nextRead=Date.now()+jitter(Math.min(60000,5000*2**Math.min(4,failures++)),5000);dirty.add('sync');
+        }finally{
+            inFlight=false;
+            if(dirty.size)request(dirty.values().next().value);
+        }
+    }
+    function remove(key){
+        const rec=channels.get(key);if(!rec)return;
+        channels.delete(key);
+        const leaving=Promise.resolve().then(()=>client.removeChannel(rec.channel)).catch(()=>{});
+        gymLeave=Promise.allSettled([gymLeave,leaving]).then(()=>{});
+    }
+    function scheduleRetry(){
+        if(!valid()||retryTimer||navigator.onLine===false||!routes().size)return;
+        const ms=Math.min(60000,4500*2**Math.min(retry++,4));
+        retryTimer=setTimeout(()=>{
+            retryTimer=null;
+            if(!valid()||connected)return;
+            for(const [key,rec] of channels)if(!rec.ok)remove(key);
+            void connect();
+        },jitter(ms,ms/2));
+    }
+    function checkStatus(){
+        const plan=routes();
+        const ok=navigator.onLine!==false&&[...plan.keys()].every(k=>channels.get(k)?.ok);
+        if(!ok){
+            if(connected){connected=false;poll();}
+            indicator(navigator.onLine===false?'offline':'fallback');scheduleRetry();return;
+        }
+        clearTimeout(retryTimer);retryTimer=null;retry=0;
+        if(!connected&&started&&plan.size){
+            if(!dayJoin)request('sync');
+            else if(!dayJoin.beforeRead)request('availability');
+        }
+        dayJoin?.resolve();dayJoin=null;
+        connected=true;indicator('live');poll();resolveInitial();
+    }
+    let connectionRun=0;
+    async function connect(){
+        const run=++connectionRun;
+        if(!valid())return;
+        const plan=routes();
+        for(const key of channels.keys())if(!plan.has(key))remove(key);
+        if(!plan.size){checkStatus();return;}
+        if(navigator.onLine===false){checkStatus();resolveInitial();return;}
+        if(!connected)indicator('joining');
+        try{
+            await gymLeave;
+            if(!valid()||run!==connectionRun)return;
+            if(!authorized){
+                await timed(()=>client.realtime.setAuth(),6000);
+                if(!valid()||run!==connectionRun)return;
+                authorized=true;
+            }
+            for(const [key,allowed] of plan){
+                if(channels.has(key))continue;
+                const channel=client.channel(prefix+key,{config:{private:true}});
+                const rec={channel,ok:false};channels.set(key,rec);
+                const current=()=>valid()&&channels.get(key)===rec;
+                channel.on('broadcast',{event:'invalidate'},packet=>{
+                    const scope=packet?.payload?.scope;
+                    if(!current()||!allowed.includes(scope))return;
+                    if(key.startsWith('day:')&&key!=='day:'+watched)return;
+                    request(scope);
+                }).subscribe(status=>{
+                    if(!current())return;
+                    if(status==='SUBSCRIBED'){
+                        rec.ok=true;
+                        if([...routes().keys()].every(k=>channels.get(k)?.ok))checkStatus();
+                    }else if(['TIMED_OUT','CHANNEL_ERROR','CLOSED'].includes(status)){
+                        if(!key.startsWith('day:')){dayJoin?.resolve();dayJoin=null;}
+                        rec.ok=false;checkStatus();
+                    }
+                });
+            }
+            if([...plan.keys()].every(k=>channels.get(k)?.ok))checkStatus();
+            else scheduleRetry();
+        }catch{if(valid()&&run===connectionRun){authorized=false;checkStatus();resolveInitial();}}
+    }
+    async function watchDay(date,beforeRead=false){
+        if(!student||view!=='gym'||!valid()||date===watched)return;
+        const now=wall().date;
+        if(![now,add(now,1),add(now,2)].includes(date))return;
+        dayJoin?.resolve();dayJoin=null;
+        if(connected){
+            let resolve;const promise=new Promise(r=>{resolve=r;});
+            dayJoin={promise,resolve,beforeRead};
+        }
+        const change=dayJoin;
+        watched=date;connected=false;void connect();
+        if(beforeRead&&change){
+            try{await timed(()=>change.promise,950);}
+            catch{change.beforeRead=false;}
+        }
+    }
+    function scan(){
+        if(!valid())return;
+        const now=wall(),slot=Math.floor(now.minute/30);
+        if(now.date!==lastDay){
+            lastDay=now.date;watchDay(lastDay);request('sync');
+        }else if(slot!==lastSlot&&view==='gym')request('clock');
+        lastSlot=slot;
+    }
+    function offline(){
+        if(!valid())return;
+        for(const k of channels.keys())remove(k);
+        dayJoin?.resolve();dayJoin=null;authorized=false;connectionRun++;clearTimeout(retryTimer);retryTimer=null;checkStatus();
+    }
+    function online(){
+        if(valid()){authorized=false;void connect();request('sync');}
+    }
+    function hash(){
+        if(valid()&&view==='admin'){connected=false;void connect();}
+    }
+    function stop(){
+        stopped=true;dayJoin?.resolve();dayJoin=null;resolveInitial();clearTimeout(flushTimer);clearTimeout(pollTimer);
+        clearTimeout(retryTimer);clearInterval(scanTimer);dirty.clear();
+        window.removeEventListener('offline',offline);window.removeEventListener('online',online);
+        window.removeEventListener('hashchange',hash);
+        for(const k of channels.keys())remove(k);
+    }
+    window.addEventListener('offline',offline);window.addEventListener('online',online);
+    window.addEventListener('hashchange',hash);
+    scanTimer=setInterval(scan,2200);
+    void connect();
+    return {stop,watchDay,request,redraw:()=>indicator(),async begin(){
+        // Subscribe first so a commit between the first read and join cannot be lost.
+        // Never block the normal application indefinitely on a failed join.
+        try{await timed(()=>initial,1250);}catch{}
+        if(!valid())return;
+        started=true;
+        if(!connected)checkStatus();
+        poll();if(dirty.size)request(dirty.values().next().value);
+    }};
+}
+
 let laundryController,staffLaundryController,staffDryerController,gymReceptionController,gymAdminController;
-function hide(){ready=false;laundryController?.hide();staffLaundryController?.hide();staffDryerController?.hide();gymReceptionController?.hide();gymAdminController?.hide();const notices=$('da-header-notices');if(notices?.open)notices.close();for(const id of ['gym-confirm','gym-cancel-confirm']){const d=$(id);if(d?.open)d.close();}app.hidden=true;gate.hidden=false;}
+function hide(){ready=false;gymStream?.stop();gymStream=null;gymCalendarUpdate=null;laundryController?.hide();staffLaundryController?.hide();staffDryerController?.hide();gymReceptionController?.hide();gymAdminController?.hide();const notices=$('da-header-notices');if(notices?.open)notices.close();for(const id of ['gym-confirm','gym-cancel-confirm']){const d=$(id);if(d?.open)d.close();}app.hidden=true;gate.hidden=false;}
 function show(){gate.hidden=true;app.hidden=false;ready=true;}
 function gateMsg(hr,en,retry=false){put('restored-gate-msg',L(hr,en));$('restored-retry').hidden=!retry;}
 function login(reason=''){hide();const u=new URL('index.html',root);if(reason)u.searchParams.set('reason',reason);location.replace(u.href);}
@@ -36,7 +276,9 @@ async function verify(){
   if(!a||a.status!=='ok'||a.id!==ud.user.id||!roles.includes(a.role)||!['igk','trsat'].includes(a.residenceId)){await logout();return;}
   if(a.role!==role||a.residenceId!==site){location.replace(dest(a));return;}
   account=a;user=ud.user;ready=true;
-  // Render synchronous placeholders first; never wait for the module requests to finish.
+  gymStream=startGymStream();
+  if(gymStream)await gymStream.begin();
+  if(seq!==serial||!ready)return;
   void render(true);void refreshUnread();
   if(seq===serial&&ready)show();
  }catch(error){if(seq===serial){hide();gateMsg(error?.code==='REQUEST_TIMEOUT'?'Provjera računa traje predugo. Pokušaj ponovno.':'Nije moguće potvrditi račun. Pokušaj ponovno.',error?.code==='REQUEST_TIMEOUT'?'Account verification timed out. Try again.':'Unable to verify your account. Try again.',true);}}
@@ -177,7 +419,10 @@ function art(k,cls='rx-art'){const a=el('span',cls);a.style.setProperty('--rx-ar
 const pending=()=>({text:L('U pripremi','Pending'),state:'unknown'}),unknown=()=>({text:L('Nema podataka','Status unavailable'),state:'unknown'}),closed=()=>({text:L('Zatvoreno','Closed'),state:'closure'});
 function errState(e){return /ACTIVITY_NOT_AVAILABLE|RULES_NOT_CONFIGURED|GYM_DISABLED|GYM_NOT|ROOM_DISABLED|NOT_CONFIGURED|ROOM_NOT_AVAILABLE|GYM_NOT_AVAILABLE|ACTIVITY_DISABLED/i.test(e?.message||'')?pending():unknown();}
 async function rpc(n,args={}){try{const {data,error}=await readRequest(()=>client.rpc(n,args));if(error)return {error};return {data};}catch(error){return {error};}}
-async function query(table,columns,fn=q=>q){try{const {data,error}=await readRequest(()=>fn(client.from(table).select(columns).eq('residence_id',site)));return error?{error}:{data};}catch(error){return {error};}}
+async function query(table,columns,fn=q=>q){try{// Custody links inherit residence from the parent episode.
+ const links=table==='card_custody_items';
+ const fields=links?columns+',card_custody!inner(residence_id)':columns;
+ const {data,error}=await readRequest(()=>fn(client.from(table).select(fields).eq(links?'card_custody.residence_id':'residence_id',site)));return error?{error}:{data};}catch(error){return {error};}}
 async function machineSummary(k){let r=await rpc('machine_availability_now',{p_activity:k});let label=L('slobodno sada','free now');if(r.error&&['PGRST202','42883'].includes(r.error.code)){let {date,minute}=wall();let slot=(Math.floor(minute/30)+1)*30;if(slot===1440){date=add(date,1);slot=0;}r=await rpc('machine_availability',{p_activity:k,p_date:date});if(!r.error){r.data=(r.data||[]).filter(x=>x.slot_minute===slot);label=L(`slobodno u ${clock(slot)}`,`free at ${clock(slot)}`);if(date!==wall().date)label+=L(' sutra',' tomorrow');}}if(r.error)return errState(r.error);const a=r.data;if(!Array.isArray(a)||!a.length)return pending();const count=a.filter(x=>x.status==='free').length;return {text:L(`${count} od ${a.length} ${label}`,`${count} of ${a.length} ${label}`),state:count?'free':a.every(x=>x.status==='blocked')?'closure':'busy'};}
 async function availability(k){if(k==='laundry'||k==='dryers')return machineSummary(k);if(k==='gym'){const r=await rpc('gym_occupancy');if(r.error)return errState(r.error);const x=r.data?.[0];return !x?pending():!x.is_open?closed():{text:L(`${x.free_count} od ${x.capacity} slobodno`,`${x.free_count} of ${x.capacity} free`),state:x.free_count?'free':'busy'};}if(k==='playstation'){const r=await rpc('room_availability');if(r.error)return errState(r.error);const x=r.data?.[0];return !x||x.status==='disabled'?pending():x.status==='closed'?closed():{text:x.available?L('Slobodno','Available'):L('Zauzeto','Occupied'),state:x.available?'free':'busy'};}const r=await rpc('loan_availability',{p_activity:k});if(r.error)return errState(r.error);const a=r.data||[];if(!a.length||a[0].mode!=='demo'||a.some(x=>x.total==null||x.available==null||!x.stock_confirmed))return pending();if(!a[0].is_open)return closed();const n=a.reduce((s,x)=>s+x.available,0),t=a.reduce((s,x)=>s+x.total,0);return {text:L(`${n} od ${t} dostupno`,`${n} of ${t} available`),state:n?'free':'busy'};}
 function statusNode(node,s,rx=false){if(!node)return;node.dataset.state=s.state;if(rx)node.textContent=s.text;else node.replaceChildren(el('span','ov-dot'),el('span','',s.text));}
@@ -258,9 +503,11 @@ function reservationCard(b,compact,canExport=false){
         row.append(actions);}
     return row;
 }
+let upcomingRead=0;
 async function upcomingView(seq){
+    const ticket=++upcomingRead;
     const host=$('dorm-upcoming');if(!host)return;
-    const r=await readReservationWindow(wall().date,add(wall().date,30));if(seq!==serial||!ready)return;
+    const r=await readReservationWindow(wall().date,add(wall().date,30));if(seq!==serial||!ready||ticket!==upcomingRead)return;
     const upcoming=r.blocks.filter(b=>b.status==='active'||(b.endAt>Date.now()&&b.status!=='done'));
     host.replaceChildren();host.hidden=!upcoming.length&&!r.failed;if(host.hidden)return;
     const head=el('div','ov-section-head');head.append(el('h2','',L('Moje aktivnosti','My activities')),link('ov-all',L('Sve rezervacije','All bookings'),'moje-rezervacije.html'));host.append(head);
@@ -302,7 +549,16 @@ async function calendarView(host){
         if(failed)details.append(el('p','ov-warning',L('Dio podataka nije učitan; prikaz možda nije potpun.','Some data could not be loaded; the view may be incomplete.')));
         if(site==='igk'&&window.DomLaundryCalendar){details.append(el('p','da-laundry-calendar-copy',window.DomDryerCalendar?L('Praonica i sušilice: odaberi rezervaciju za izvoz u osobni kalendar (.ics) ili otvori aktivnost za otkazivanje pojedinačnih termina. Uvezeni događaji ne ažuriraju se automatski nakon izmjene rezervacije.','Laundry and dryers: export a booking to your personal calendar (.ics), or open the activity to cancel individual slots. Imported events do not update automatically when bookings change.'):L('Praonica: odaberi rezervaciju za izvoz u osobni kalendar (.ics) ili otvori praonicu za otkazivanje pojedinačnih termina. Uvezeni događaji ne ažuriraju se automatski nakon izmjene rezervacije.','Laundry: export a booking to your personal calendar (.ics), or open laundry to cancel individual slots. Imported events do not update automatically when bookings change.')));}else details.append(el('p','restored-muted',L('Pregled praonice, sušilica i teretane. Izmjena rezervacija još nije povezana.','Laundry, dryer and gym schedule. Booking changes are not connected yet.')));
     };
-    draw();const result=await readReservationWindow(first,last);if(seq!==serial||!ready||request!==calendarRequest||!host.contains(p))return;records=result.blocks;failed=result.failed;machineFailed=result.machineFailed;loading=false;draw();
+    let read=0;
+    async function updateCalendar(){
+        const ticket=++read;
+        const result=await readReservationWindow(first,last);
+        if(seq!==serial||!ready||request!==calendarRequest||!host.contains(p)||ticket!==read)return;
+        const focused=grid.contains(document.activeElement)?document.activeElement.dataset.date:null;
+        records=result.blocks;failed=result.failed;machineFailed=result.machineFailed;loading=false;draw();
+        if(focused)grid.querySelector('[data-date="'+focused+'"]')?.focus({preventScroll:true});
+    }
+    gymCalendarUpdate=updateCalendar;draw();await updateCalendar();
 }
 /* V2.1.6: source-aware live read-only dining view. The service credential stays on the server. */
 let selectedDining=null;
@@ -436,7 +692,7 @@ if(view==='bookings'){return calendarView(host);}
 if(view==='playstation'){return roomView(host);}
 if(view==='gym'&&site==='igk'&&role==='admin'&&typeof window.createDomGymAdmin==='function'){gymAdminController ||= window.createDomGymAdmin({L,el,btn,panel,wall,add,dateFmt,stamp,clock,rpc,query,account:()=>account,serial:()=>serial,ready:()=>ready,write:(name,args)=>timed(()=>client.rpc(name,args),20000)});return gymAdminController.render(host);}
 if(view==='gym'&&site==='igk'&&role==='reception'&&typeof window.createDomGymReception==='function'){gymReceptionController ||= window.createDomGymReception({L,el,btn,panel,wall,add,dateFmt,stamp,clock,rpc,query,account:()=>account,serial:()=>serial,ready:()=>ready,write:(name,args)=>timed(()=>client.rpc(name,args),20000)});return gymReceptionController.render(host);}
-if(view==='gym'&&site==='igk'&&role==='student'&&typeof window.renderDomGymMembership==='function')return window.renderDomGymMembership(host,{L,el,btn,wall,add,dateFmt,clock,stamp,rpc,query,account:()=>account,serial:()=>serial,ready:()=>ready,refreshUnread,write:args=>timed(()=>client.rpc('book_gym_session',args),20000),cancelBooking:args=>timed(()=>client.rpc('cancel_gym_session',args),20000)});
+if(view==='gym'&&site==='igk'&&role==='student'&&typeof window.renderDomGymMembership==='function')return window.renderDomGymMembership(host,{stream:gymStream,L,el,btn,wall,add,dateFmt,clock,stamp,rpc,query,account:()=>account,serial:()=>serial,ready:()=>ready,refreshUnread,write:args=>timed(()=>client.rpc('book_gym_session',args),20000),cancelBooking:args=>timed(()=>client.rpc('cancel_gym_session',args),20000)});
 if(view==='gym'){const p=panel(host,name(view),L('Trenutna dostupnost prema evidenciji Supabasea.','Current availability from Supabase records.')),s=await availability(view);if(safe())item(p,s.text,L('Operativne radnje još nisu omogućene.','Operational actions are not enabled yet.'));if(view==='gym'&&safe()){const q=await rpc('gym_availability',{p_date:wall().date});if(!safe())return;const g=el('div','restored-grid');p.append(g);if(textResult(g,q,L('Nema rasporeda.','No schedule.')))for(const x of q.data)item(g,clock(x.slot_minute??0),`${x.free_count??x.free??x.available??'—'} ${L('slobodno','free')}`);}return;}
 if(view==='sports'||view==='games'){const p=panel(host,name(view),L('Inventar iz Supabasea · samo pregled.','Supabase inventory · view only.')),r=await rpc('loan_availability',{p_activity:view});if(!safe())return;const g=el('div','restored-grid');p.append(g);if(textResult(g,r,L('Nema dostupnog inventara.','No inventory available.')))for(const x of r.data)item(g,lang()==='en'?(x.name_en||x.name_hr):x.name_hr,x.stock_confirmed&&x.available!=null?L(`${x.available} od ${x.total} dostupno`,`${x.available} of ${x.total} available`):pending().text);return;}
 if(view==='issues'){const p=panel(host,L('Prijave problema','Issue reports'),L('Prikaz postojećih prijava; nove prijave i promjene statusa još nisu povezane.','Existing reports; creation and status changes pending.')),r=await query('issue_reports','title,status,created_at',q=>q.order('created_at',{ascending:false}).limit(100));if(safe()&&textResult(p,r,L('Nema prijava.','No reports.')))for(const x of r.data)item(p,x.title,`${x.status} · ${stamp(x.created_at)}`);return;}
@@ -445,5 +701,5 @@ if(view==='custody'){const p=panel(host,L('Domske iskaznice i razduživanje','Re
 if(view==='students'){const p=panel(host,L('Studenti','Students')),r=await query('profiles','first_name,last_name,role,active',q=>q.eq('role','student').order('last_name').limit(100));if(safe()&&textResult(p,r,L('Nema dostupnih studentskih profila.','No student profiles available.')))for(const x of r.data)item(p,x.first_name+' '+x.last_name,x.active?L('Aktivan','Active'):L('Neaktivan','Inactive'));return;}
 panel(host,L('U povezivanju','Pending'),L('Izvorni izgled stranice je sačuvan. Poslovni dio još nije povezan sa Supabaseom.','Original page layout is preserved. The business module is not connected yet.'));}
 async function render(force=false){if(!ready||(refreshing&&!force))return;const rid=++renderId;refreshing=true;try{if(view==='home')await home();else if(view==='reception')await reception();else if(view==='admin')await admin();else if(view==='laundry'||view==='dryers')await machinePage();else await modulePage();}catch{const h=$('restored-module')||$('rx-error')||$('status');if(h){h.hidden=false;h.append(el('p','restored-muted',L('Dio podataka nije dostupan.','Some data is unavailable.')));}}finally{if(rid===renderId)refreshing=false;}}
-$('restored-retry').onclick=()=>{if(client||init())verify();};window.addEventListener('dorm-language-change',()=>{setTheme();if(ready)render(view==='menza'||(view==='gym'&&site==='igk'&&role==='student'));});window.addEventListener('hashchange',()=>{if(ready&&view==='admin')render();});window.addEventListener('pagehide',()=>{serial++;hide();});window.addEventListener('pageshow',e=>{if(e.persisted&&client)verify();});document.addEventListener('visibilitychange',()=>{if(document.hidden){serial++;hide();}else if(client)verify();});setInterval(()=>{if(ready&&!document.hidden&&['home','reception'].includes(view)){render();void refreshUnread();}},60000);if(view==='gym'&&site==='igk'&&role==='student'){setInterval(()=>{if(ready&&!document.hidden){if(typeof window.refreshDomGymMembership==='function')void window.refreshDomGymMembership();else render();}},60000);}if(view==='menza'){setInterval(()=>{if(ready&&!document.hidden)render();},600000);setInterval(()=>{if(ready&&!document.hidden&&diningDate!==wall().date)render(true);},15000);}if(init())verify();
+$('restored-retry').onclick=()=>{if(client||init())verify();};window.addEventListener('dorm-language-change',()=>{setTheme();gymStream?.redraw();if(ready)render(view==='menza'||(view==='gym'&&site==='igk'&&role==='student'));});window.addEventListener('hashchange',()=>{if(ready&&view==='admin')render();});window.addEventListener('pagehide',()=>{serial++;hide();});window.addEventListener('pageshow',e=>{if(e.persisted&&client)verify();});document.addEventListener('visibilitychange',()=>{if(document.hidden){serial++;hide();}else if(client)verify();});setInterval(()=>{if(ready&&!document.hidden&&['home','reception'].includes(view)){render();void refreshUnread();}},site==='igk'?55000+Math.floor(Math.random()*13000):60000);if(view==='gym'&&site==='igk'&&role==='student'&&!$('gym-stream')){setInterval(()=>{if(ready&&!document.hidden){if(typeof window.refreshDomGymMembership==='function')void window.refreshDomGymMembership();else render();}},60000);}if(view==='menza'){setInterval(()=>{if(ready&&!document.hidden)render();},600000);setInterval(()=>{if(ready&&!document.hidden&&diningDate!==wall().date)render(true);},15000);}if(init())verify();
 })();
