@@ -1,9 +1,9 @@
-/* Dormsy V2.4.8.16 · IGK gym reception.
+/* Dormsy V2.4.8.17 · IGK gym reception.
  * dom-restored owns the authenticated client, scoped SELECTs, private
  * subscription, reconnect and fallback. Never subscribe from the planner. */
 (()=>{
 'use strict';
-const svg={"walk": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15 20v-1a6 5 0 0 0-12 0v1M9 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7M19 8v7m-3.5-3.5h7\"/></svg>", "pay": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 10h18M7 15h3\"/></svg>", "calendar": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 10h18M8 3v4m8-4v4m-4 6v5m-2.5-2.5h5\"/></svg>", "clock": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 1 1 0-19M12 6.5V12l3.5 2\"/></svg>", "users": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15 20v-1a6 5 0 0 0-12 0v1M9 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7M15 4a3.5 3.5 0 0 1 0 7M17 14a5 5 0 0 1 4 5v1\"/></svg>", "x": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 6l12 12M6 18 18 6\"/></svg>", "check": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 13l5 5L20 6\"/></svg>", "swap": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 8h16l-4-4M20 16H4l4 4\"/></svg>", "gauge": "<svg viewBox=\"0 0 82 82\" aria-hidden=\"true\"><circle cx=\"41\" cy=\"41\" r=\"36\"/><circle class=\"arc\" id=\"arc\" cx=\"41\" cy=\"41\" r=\"36\" pathLength=\"100\"/></svg>", "gymcard": "<svg class=\"gymcard\" viewBox=\"0 0 68 54\" aria-hidden=\"true\">\n   <g transform=\"rotate(-11 32 28)\"><rect x=\"4\" y=\"6\" width=\"53\" height=\"35\" rx=\"7\" fill=\"#adb9ff\"/><path d=\"M4 13h53v6H4z\" fill=\"#828ef0\"/></g>\n   <rect x=\"9\" y=\"13\" width=\"56\" height=\"37\" rx=\"7\" fill=\"#4956ce\"/>\n   <path d=\"M9 35Q40 52 65 21v22q0 7-7 7H16q-7 0-7-7Z\" fill=\"#393bb3\"/><g stroke=\"#fff\" stroke-width=\"2.6\"><path d=\"M27 32h20m-16-5v10m-4-8v6m16-8v10m4-8v6\"/></g>\n   </svg>"};
+const svg={"walk": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15 20v-1a6 5 0 0 0-12 0v1M9 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7M19 8v7m-3.5-3.5h7\"/></svg>", "pay": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 10h18M7 15h3\"/></svg>", "calendar": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 10h18M8 3v4m8-4v4m-4 6v5m-2.5-2.5h5\"/></svg>", "clock": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 1 1 0-19M12 6.5V12l3.5 2\"/></svg>", "users": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15 20v-1a6 5 0 0 0-12 0v1M9 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7M15 4a3.5 3.5 0 0 1 0 7M17 14a5 5 0 0 1 4 5v1\"/></svg>", "x": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 6l12 12M6 18 18 6\"/></svg>", "check": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 13l5 5L20 6\"/></svg>", "swap": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 8h16l-4-4M20 16H4l4 4\"/></svg>", "gauge": "<svg viewBox=\"0 0 82 82\" aria-hidden=\"true\"><circle cx=\"41\" cy=\"41\" r=\"36\"/><circle class=\"arc\" id=\"arc\" cx=\"41\" cy=\"41\" r=\"36\" pathLength=\"100\"/></svg>", "gymcard": "<svg class=\"gymcard\" viewBox=\"0 0 68 54\" aria-hidden=\"true\">\n   <g transform=\"rotate(-11 32 28)\"><rect x=\"4\" y=\"6\" width=\"53\" height=\"35\" rx=\"7\" fill=\"#adb4bd\"/><path d=\"M4 13h53v6H4z\" fill=\"#747e8a\"/></g>\n   <rect x=\"9\" y=\"13\" width=\"56\" height=\"37\" rx=\"7\" fill=\"#4b5561\"/>\n   <path d=\"M9 35Q40 52 65 21v22q0 7-7 7H16q-7 0-7-7Z\" fill=\"#343c46\"/><g stroke=\"#fff\" stroke-width=\"2.6\"><path d=\"M27 32h20m-16-5v10m-4-8v6m16-8v10m4-8v6\"/></g>\n   </svg>", "help": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.3 9a2.8 2.8 0 1 1 4.5 2.2Q12 12.4 12 14m0 3h.01\"/></svg>", "cash": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2.5\"/><path d=\"M2 9a4 4 0 0 0 4-4M2 15a4 4 0 0 1 4 4M22 9a4 4 0 0 1-4-4m4 10a4 4 0 0 0-4 4\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>"};
 window.createDomGymReception=function(api){
  const {L,el,btn,wall,add,dateFmt,clock,query,rpc,write}=api;
  let gen=0,serial,host,actor,rosterCache,desk,view,timer,toastTimer,modal,reviewActor;
@@ -158,25 +158,44 @@ window.createDomGymReception=function(api){
   if(host){document.getElementById('restored-app').inert=false;host.removeAttribute('aria-busy');host.replaceChildren();}
   host=view=rosterCache=desk=actor=null;reading=busy=uncertain=false;stale=true;lastRead=0;minuteKey='';
  }
+ function guide(){
+  const m=open(L('Upute za recepciju','Reception guide'));
+  const entries=[
+   [L('Popunjenost','Occupancy'),L('Broj pokazuje koliko je studenata već ušlo. Rezervacija se broji tek nakon potvrde dolaska. U teretani istodobno može biti šest osoba.','Only checked-in students count towards the six places. A booking alone does not count.')],
+   [L('Kartica teretane','Gym card'),L('Prvom studentu predaj karticu teretane. Ako izlazi dok su drugi još unutra, odaberi tko je preuzeo karticu. Posljednji je vraća na recepciju.','Give the gym card to the first student. If they leave while others are inside, select the new holder. The last student returns the card to reception.')],
+   [L('Dolasci','Arrivals'),L('Ovdje su studenti čiji termin već traje ili počinje u sljedećih 30 minuta. Kad student dođe, provjeri ime i preuzmi domsku iskaznicu. Na početku termina pojavit će se gumb za potvrdu.','These bookings are in progress or start in the next 30 minutes. Check the name and take the residence ID when the student arrives. The check-in button appears at the start time.')],
+   [L('U teretani','In the gym'),L('Uz ime piše do kada traje trening i gdje je domska. Odaberi Izlazak kad student izađe. Ako još ima zaduženja, zadrži domsku na recepciji.','Each row shows the end time and ID status. Select Check out when the student leaves. Keep the ID at reception if the student still has outstanding items.')],
+   [L('Domske za povrat','Residence IDs at reception'),L('Ovaj se popis pojavljuje kad domska nakon izlaska ostane na recepciji. Odaberi Vrati domsku i potvrdi tek nakon što je predaš studentu.','This list appears when an ID remains at reception after check-out. Select Return ID and confirm only after handing it back.')],
+   [L('Bez rezervacije','Walk-in'),L('Za studenta koji želi odmah trenirati. Pronađi ga, provjeri uplatu i odaberi trajanje. Ako je već rezervirao, dolazak potvrdi u rubrici Dolasci.','For a student who wants to start now. Find the student, verify payment and choose a duration. For existing bookings use Arrivals.')],
+   [L('Uplata','Payment'),L('Odaberi mjesečnu članarinu od 20 € ili jednokratni trening od 120 minuta za 5 €. Za obje opcije odaberi gotovinu ili karticu. Kartično plaćanje prvo provedi na POS uređaju.','Choose a €20 monthly membership or one 120-minute session for €5. Both can be paid in cash or by card. Process card payments on the terminal first.')],
+   [L('Rezervacija','Booking'),L('Rezerviraj termin za danas, sutra ili prekosutra u ime studenta. Ovdje možeš i otkazati budući termin. Dolazak evidentiraš kad student dođe.','Book for today, tomorrow or the day after. You can also cancel an upcoming slot here. Check in the student when they arrive.')]
+  ];
+  m.body.append(node('div','gp-guide',...entries.map(([title,text])=>node('section','',el('h3','',title),el('p','',text)))));
+ }
  function frame(){
   const label=document.getElementById('roleLabel');if(label)label.textContent=L('Recepcija','Reception');
   const time=node('strong','time',icon('clock'),el('span'));
-  const title=node('div','title-line',el('h1','',L('Teretana','Gym')),time);
+  const help=button('gp-help',L('Upute','Guide'),guide,'help');
+  const title=node('div','title-line',el('h1','',L('Teretana','Gym')),time,help);
   const walk=button('',L('Bez rezervacije','Walk-in'),()=>studentForm('walk'),'walk');
   const pay=button('',L('Uplata','Payment'),()=>studentForm('pay'),'pay');
   const book=button('',L('Rezervacija','Booking'),()=>studentForm('book'),'calendar');
   const warning=identify(el('div'),'gp-warning');warning.setAttribute('role','alert');warning.hidden=true;
   const gauge=node('div','gauge',icon('gauge')),fraction=identify(el('strong'),'fraction');gauge.append(fraction);
   const spots=identify(el('span'),'spots'),owner=identify(el('strong'),'owner');
-  const occupancy=node('div','occupancy',gauge,node('div','',el('h2','',L('Popunjenost','Occupancy')),spots));
-  const card=node('div','cardline',icon('gymcard'),node('div','',el('p','',L('Kartica teretane','Gym card')),owner));
+  const note=text=>el('p','gp-note',text);
+  const occupancy=node('div','occupancy',gauge,node('div','',el('h2','',L('Popunjenost','Occupancy')),spots,note(L('Broje se samo potvrđeni ulasci.','Only checked-in students count.'))));
+  const card=node('div','cardline',icon('gymcard'),node('div','',el('p','',L('Kartica teretane','Gym card')),owner,note(L('Prvi student preuzima karticu, posljednji je vraća.','The first student takes the card. The last returns it.'))));
   const overview=identify(node('section','panel',occupancy,card),'overview');
   const range=identify(el('small'),'range'),plan=identify(el('div'),'plan'),inside=identify(el('div'),'inside');
   const returns=identify(el('div','aux'),'returns');returns.hidden=true;
   const head=(k,h,...extra)=>node('div','head',node('div','flex',node('span','chip-icon',icon(k)),h),...extra);
   const heading=node('h2','',L('Dolasci ','Arrivals '),el('span','window','· 30 min'));
-  const board=node('div','board',node('section','panel',head('clock',heading,range),plan),
-    node('section','panel active-list',head('users',el('h2','',L('U teretani','In the gym'))),inside,returns));
+  const intro=(header,text)=>node('div','gp-intro',header,note(text));
+  const board=node('div','board',node('section','panel',intro(head('clock',heading,range),
+    L('Kad student dođe, preuzmi domsku i potvrdi dolazak uz njegovo ime.','Take the residence ID on arrival and check in the student by name.')),plan),
+    node('section','panel active-list',intro(head('users',el('h2','',L('U teretani','In the gym'))),
+     L('Prati kraj treninga. Pri odlasku odaberi „Izlazak” pa potvrdi povrat domske.','Check the end time. On departure, select Check out and confirm the ID return.')),inside,returns));
   const t=identify(el('div'),'toast');t.setAttribute('role','status');
   host.replaceChildren(node('div','title',title,node('div','actions',walk,pay,book)),warning,overview,board,t);
   view={time,walk,pay,book,warning,overview,gauge,fraction,spots,owner,card,range,plan,inside,returns,toast:t};
@@ -444,7 +463,10 @@ window.createDomGymReception=function(api){
   search.oninput=filter;
   function lookup(){
    token++;id='';previous='';slot='';len=0;payType=way='';day=baseDay;first=null;
-   body.replaceChildren(node('label','',L('Pronađi studenta','Find a student'),search),results);
+   const intro=pay?L('Ovdje evidentiraš primljenu uplatu za članarinu ili jedan trening. Dolazak se potvrđuje zasebno.','Record a received membership or single-session payment here. Check in separately.'):
+    book?L('Odaberi studenta i termin za danas ili sljedeća dva dana. Dolazak potvrdi tek kad student dođe.','Book for today or the next two days. Check in only when the student arrives.'):
+    L('Za studenta koji dolazi odmah bez rezervacije. Provjeri uplatu i preuzmi domsku prije potvrde ulaska.','For a walk-in now. Check payment and take the residence ID before confirming entry.');
+   body.replaceChildren(hint(intro),node('label','',L('Pronađi studenta','Find a student'),search),results);
    filter();search.focus();
   }
   function selectStudent(){
@@ -481,23 +503,73 @@ window.createDomGymReception=function(api){
    }
   }
   function payments(data){
-   const types=['month','single'].filter(k=>!data[k]);
-   fields.replaceChildren();
-   if(data.month)fields.append(hint(L('Članarina je aktivna.','Membership is active.')));
-   if(data.single)fields.append(hint(L('Postoji neiskorišten jednokratni trening.','An unused single workout is available.')));
-   if(!types.length)return;
-   const cost=k=>cash(k==='month'?2000:500);
-   if(!types.includes(payType))payType='';
-   const type=pick(L('Vrsta uplate','Payment type'),[['',L('Odaberi vrstu','Choose type')],...types.map(k=>[k,kind(k)+' · '+cost(k)])],payType);
-   const methodField=pick(L('Način plaćanja','Payment method'),[['',L('Odaberi način','Choose method')],...['cash','card'].map(k=>[k,method(k)])],way);
+   const cost=k=>k==='month'?'20 €':'5 €';
+   const plans=['month','single'],methods=['cash','card'];
+   const available=k=>plans.includes(k)&&!data[k];
+   if(!available(payType)){payType='';way='';}
+   const group=(title,style)=>{
+    const g=el('div','gp-choice '+style);
+    const heading=identify(el('h3','gp-choice-label',title),style+'-label');
+    g.setAttribute('role','group');g.setAttribute('aria-labelledby',heading.id);
+    g.append(heading);return g;
+   };
+   const types=group(L('Što student plaća?','What is the student paying for?'),'gp-types');
+   const how=group(L('Način plaćanja','Payment method'),'gp-methods');
+   const options=new Map();
+   function choice(group,key,label,svg,fn){
+    const option=button('gp-option',label,fn,svg);
+    option.dataset.option=key;
+    option.setAttribute('aria-pressed','false');
+    options.set(key,option);group.append(option);
+    return option;
+   }
+   for(const k of plans){
+    const month=k==='month';
+    const title=month?L('Mjesečna članarina','Monthly membership'):L('Jednokratni trening','Single session');
+    const opt=choice(types,k,title,null,()=>{
+     if(!available(k)||payType===k)return;
+     payType=k;way='';received.field.checked=false;sync();
+    });
+    const details=month?L('Mjesec dana od uplate, do 90 min dnevno.','Valid for one month from payment. Up to 90 min a day.'):
+     L('Jedan trening od 120 minuta.','One 120-minute workout.');
+    opt.append(el('strong','gp-price',cost(k)),el('small','',details));
+    if(data[k]){
+     opt.disabled=true;
+     opt.append(el('b','gp-paid',month?L('Članarina je aktivna','Membership active'):L('Već plaćeno · neiskorišteno','Paid · unused')));
+    }
+   }
+   fields.replaceChildren(types);
+   if(!plans.some(available)){
+    fields.append(hint(L('Obje su opcije već plaćene. Možeš prijeći na dolazak ili rezervaciju.','Both options are paid. You can proceed to check-in or booking.')));
+    return;
+   }
+   for(const k of methods)choice(how,k,method(k),k==='cash'?'cash':'pay',()=>{
+    if(!available(payType)||way===k)return;
+    way=k;received.field.checked=false;sync();
+   });
+   const info=el('p','gp-paynote');info.setAttribute('role','status');
    const received=check(L('Potvrđujem da je uplata primljena.','I confirm that payment was received.'));
    const submit=confirmBtn(L('Evidentiraj uplatu','Record payment'),()=>{
-    if(!valid()||!received.field.checked||!types.includes(payType)||!['card','cash'].includes(way))return;
-    commit('record_gym_payment',{p_student:id,p_kind:payType,p_method:way},person(id)+' · '+cost(payType)+' · '+method(way),uid);
+    if(!valid()||!received.field.checked||!available(payType)||!methods.includes(way))return;
+    commit('record_gym_payment',{p_student:id,p_kind:payType,p_method:way},
+     person(id)+' · '+kind(payType)+' · '+cost(payType)+' · '+method(way),uid);
    });
-   function sync(){submit.disabled=!payType||!way||!received.field.checked;}
-   type.field.onchange=methodField.field.onchange=()=>{payType=type.field.value;way=methodField.field.value;received.field.checked=false;sync();};
-   received.field.onchange=sync;sync();fields.append(type.label,methodField.label,received.label,submit);
+   function sync(){
+    for(const [key,a] of options){
+     a.setAttribute('aria-pressed',String(key===payType||key===way));
+     if(methods.includes(key))a.disabled=!available(payType);
+    }
+    const ready=available(payType)&&methods.includes(way);
+    received.field.disabled=!ready;
+    submit.disabled=!ready||!received.field.checked;
+    submit.lastChild.textContent=L('Evidentiraj uplatu','Record payment')+(payType?' · '+cost(payType):'');
+    info.textContent=way==='card'?L('Potvrdi tek kad POS uređaj odobri plaćanje. Dormsy samo bilježi uplatu.','Wait for the terminal to approve payment. Dormsy only records it.'):
+     way==='cash'?L('Preuzmi gotovinu i provjeri iznos prije potvrde.','Collect the cash and verify the amount before confirming.'):
+     payType?L('Odaberi kako je student platio.','Select how the student paid.'):
+      L('Odaberi vrstu uplate pa način plaćanja.','Choose the payment type, then the payment method.');
+   }
+   received.field.onchange=sync;
+   fields.append(how,info,received.label,submit);sync();
   }
   // Keep the existing per-booking staff actions within student lookup.
   // No completed or cancelled visits are rendered in the planner.
