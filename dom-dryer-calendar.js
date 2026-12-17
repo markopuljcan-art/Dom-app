@@ -19,8 +19,8 @@
  function createEvent(rows,english=false,now=Date.now()){
   const group=runs(rows);if(group.length!==1)throw Error('SELECT_ONE_CONTIGUOUS_BOOKING');const r=group[0];if(r.endAt<=now)throw Error('BOOKING_ENDED');
   const title=english?`Dryers - Dryer ${r.machine}`:`Sušilice - Sušilica ${r.machine}`;
-  const text=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Dom App//Dryer bookings//HR','CALSCALE:GREGORIAN','BEGIN:VEVENT',`UID:${r.slots[0].id}@dom-app.local`,`DTSTAMP:${utc(now)}`,`DTSTART:${utc(r.startAt)}`,`DTEND:${utc(r.endAt)}`,`SUMMARY:${title}`,`LOCATION:${english?'IGK student residence':'Studentski dom IGK'}`,'STATUS:CONFIRMED','END:VEVENT','END:VCALENDAR',''].join('\r\n');
-  return {text,filename:`dom-app-susilica-${r.machine}-${r.date}-${utc(r.startAt).slice(9,13)}Z.ics`};
+  const text=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Dormsy//Dryer bookings//HR','CALSCALE:GREGORIAN','BEGIN:VEVENT',`UID:${r.slots[0].id}@dom-app.local`,`DTSTAMP:${utc(now)}`,`DTSTART:${utc(r.startAt)}`,`DTEND:${utc(r.endAt)}`,`SUMMARY:${title}`,`LOCATION:${english?'IGK student residence':'Studentski dom IGK'}`,'STATUS:CONFIRMED','END:VEVENT','END:VCALENDAR',''].join('\r\n');
+  return {text,filename:`Dormsy-susilica-${r.machine}-${r.date}-${utc(r.startAt).slice(9,13)}Z.ics`};
  }
  function download(rows,english=false){
   const event=createEvent(rows,english),url=URL.createObjectURL(new Blob([event.text],{type:'text/calendar;charset=utf-8'})),a=document.createElement('a');

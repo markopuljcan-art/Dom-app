@@ -2,7 +2,7 @@
 'use strict';
 const KEY=window.DORM_SITE.key('dom-app-language');
 let language='hr';try{if(localStorage.getItem(KEY)==='en')language='en';}catch{}
-const exact={"Menza":"Dining","Dom App | Menza":"Dom App | Dining","Aktualni jelovnici SCRI-ja":"Current SCRI menus","Dom App | Društvene igre":"Dom App | Board games","Posudio si igru":"You borrowed a game","Vratio si igru":"You returned a game","Igra je ponovno dostupna":"A game is available again","Dom App | Sportska oprema": "Dom App | Sports equipment", "Pregled dostupnosti i posudbi": "Availability and loans", "Upravljanje posudbama i inventarom": "Manage loans and inventory", "Oprema je ponovno dostupna": "Equipment is available again","Odjava":"Sign out","Odjavi se":"Sign out","Povratak na odabir uloge. Rezervacije i postavke ostaju sačuvane.":"Return to role selection. Your bookings and settings are preserved.","Veselica": "Veselica", "Dom App | Veselica": "Dom App | Veselica", "Upravljanje prostorijom": "Manage the room", "PlayStation 5 i prostor za druženje": "PlayStation 5 and social space", "Započeo si korištenje": "You started your visit", "Završio si korištenje": "You ended your visit", "Veselica se oslobodila": "Veselica is available", "Provjeri dostupnost Veselice.": "Check Veselica availability.",
+const exact={"Menza":"Dining","Dormsy | Menza":"Dormsy | Dining","Aktualni jelovnici SCRI-ja":"Current SCRI menus","Dormsy | Društvene igre":"Dormsy | Board games","Posudio si igru":"You borrowed a game","Vratio si igru":"You returned a game","Igra je ponovno dostupna":"A game is available again","Dormsy | Sportska oprema": "Dormsy | Sports equipment", "Pregled dostupnosti i posudbi": "Availability and loans", "Upravljanje posudbama i inventarom": "Manage loans and inventory", "Oprema je ponovno dostupna": "Equipment is available again","Odjava":"Sign out","Odjavi se":"Sign out","Povratak na odabir uloge. Rezervacije i postavke ostaju sačuvane.":"Return to role selection. Your bookings and settings are preserved.","Veselica": "Veselica", "Dormsy | Veselica": "Dormsy | Veselica", "Upravljanje prostorijom": "Manage the room", "PlayStation 5 i prostor za druženje": "PlayStation 5 and social space", "Započeo si korištenje": "You started your visit", "Završio si korištenje": "You ended your visit", "Veselica se oslobodila": "Veselica is available", "Provjeri dostupnost Veselice.": "Check Veselica availability.",
   "Termin se oslobodio": "A slot became available",
   "Nova obavijest doma": "New residence announcement",
   "Obavijesti doma": "Residence announcements",
@@ -42,8 +42,8 @@ const exact={"Menza":"Dining","Dom App | Menza":"Dom App | Dining","Aktualni jel
   "Obavijesti o sušilicama": "Drying notifications",
   "Uskoro počinje sušenje": "Drying starts soon",
   "Uskoro završava sušenje": "Drying ends soon",
-  "Dom App | Sušilice": "Dom App | Dryers",
-  "Dom App | Upravljanje sušilicama": "Dom App | Drying management",
+  "Dormsy | Sušilice": "Dormsy | Dryers",
+  "Dormsy | Upravljanje sušilicama": "Dormsy | Drying management",
   "Sušenje nakon pranja": "Drying after washing",
   "Pronađi prvi slobodan termin sušenja nakon završetka odabranog pranja.": "Find the first available drying slot after your selected wash ends.",
   "Odaberi rezervaciju pranja": "Choose a laundry booking",
@@ -78,7 +78,7 @@ const exact={"Menza":"Dining","Dom App | Menza":"Dom App | Dining","Aktualni jel
   "Recepcija je otkazala termin": "Reception cancelled a slot",
   "Rezervacije, otkazivanja i podsjetnici.": "Bookings, cancellations and reminders.",
 
-  "Dom App ": " Upravljanje praonicom|Dom App | Laundry management",
+  "Dormsy ": " Upravljanje praonicom|Dormsy | Laundry management",
   "Studentsko naselje IGK": "IGK Student Residence",
   "Dobro došli!": "Welcome!",
   "Studentski život na dlanu.": "Student life at your fingertips.",
@@ -93,7 +93,7 @@ const exact={"Menza":"Dining","Dom App | Menza":"Dom App | Dining","Aktualni jel
   "Pretraži dostupne uređaje i datume.": "Search available machines and dates.",
   "Upravljanje terminima, resursima i studentskim rezervacijama.": "Manage time slots, resources and student bookings.",
   "Demonstracijska verzija. Odabir uloge nije autentifikacija; studentsko sučelje možeš odmah isprobati.": "Demo version. Selecting a role is not authentication; you can try the student interface now.",
-  "Dom App · Studentsko naselje IGK": "Dom App · IGK Student Residence",
+  "Dormsy · Studentsko naselje IGK": "Dormsy · IGK Student Residence",
   "Neovisni demonstracijski projekt": "Independent demo project",
   "Pristup recepcije": "Reception access",
   "Administratorska prijava i sučelje za recepciju predviđeni su za sljedeću verziju. Za sada možeš isprobati studentsku početnu stranicu.": "Administrator sign-in is planned for a later version. You can try the student home page now.",
@@ -285,12 +285,12 @@ const exact={"Menza":"Dining","Dom App | Menza":"Dom App | Dining","Aktualni jel
   "Praonica rublja": "Laundry",
   "Demonstracijska rezervacija. Nije stvarna rezervacija u domu.": "Demo booking. Not an actual residence booking.",
   "Jezik": "Language",
-  "Dom App | Odabir uloge": "Dom App | Choose your role",
-  "Dom App | Početna": "Dom App | Home",
-  "Dom App | Praonica rublja": "Dom App | Laundry",
-  "Dom App | Upravljanje praonicom": "Dom App | Laundry management"
+  "Dormsy | Odabir uloge": "Dormsy | Choose your role",
+  "Dormsy | Početna": "Dormsy | Home",
+  "Dormsy | Praonica rublja": "Dormsy | Laundry",
+  "Dormsy | Upravljanje praonicom": "Dormsy | Laundry management"
 };
-Object.assign(exact, {"Čišćenje i zatvaranja":"Cleaning and closures","Upravljanje zatvaranjima":"Manage closures","Dom App | Čišćenje i zatvaranja":"Dom App | Cleaning and closures","Dom App | Upravljanje zatvaranjima":"Dom App | Manage closures"});
+Object.assign(exact, {"Čišćenje i zatvaranja":"Cleaning and closures","Upravljanje zatvaranjima":"Manage closures","Dormsy | Čišćenje i zatvaranja":"Dormsy | Cleaning and closures","Dormsy | Upravljanje zatvaranjima":"Dormsy | Manage closures"});
 function translate(value){
  if(typeof value!=='string'||language==='hr'||!value.trim())return value;
  const v=value.trim();if(Object.hasOwn(exact,v))return value.replace(v,exact[v]);

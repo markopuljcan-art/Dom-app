@@ -5,17 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<title>Dom App | Realtime test</title>
+<title>Dormsy | Realtime test</title>
 <style>
 :root {color-scheme:light dark; font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; background:#f7f8fa;color:#192838;}
 *{box-sizing:border-box}body{margin:0;padding:24px 16px}main{max-width:680px;margin:6vh auto 0}header{margin-bottom:20px}h1{font-size:clamp(25px,5vw,36px);letter-spacing:-.04em;margin:8px 0}p{line-height:1.55}.eyebrow{font-size:12px;letter-spacing:.11em;text-transform:uppercase;font-weight:650;color:#637487}.card{background:white;border:1px solid #dfe4ea;border-radius:20px;padding:22px;box-shadow:0 6px 26px #16283a09;margin-bottom:16px}.row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 0;border-bottom:1px solid #e6eaef}.row:last-child{border-bottom:0}.row:first-child{padding-top:0}.value{text-align:right;font-size:14px;font-weight:650;overflow-wrap:anywhere;max-width:65%}.ok{color:#14764c}.bad{color:#b43e33}.wait{color:#8e611b}.sub{color:#607080;font-size:14px}.topic{font-size:13px;font-family:ui-monospace,SFMono-Regular,monospace;overflow-wrap:anywhere;background:#eef2f6;border-radius:9px;padding:11px 12px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}button,a{font:inherit;min-height:44px;padding:11px 16px;border:1px solid #cad4de;border-radius:12px;text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center}button{background:#50687d;color:white;border:0;cursor:pointer}button:disabled{opacity:.55;cursor:default}#message{font-size:14px;min-height:1.5em;margin:0}#last{font-variant-numeric:tabular-nums}footer{font-size:12px;color:#637487;margin-top:18px}strong{font-weight:650}@media(prefers-color-scheme:dark){:root{background:#131c25;color:#e3eaf0}.card{background:#202b36;border-color:#374653}.row{border-color:#374653}.sub,.eyebrow,footer{color:#9eafbf}.topic{background:#151e27}.ok{color:#78d5a5}.bad{color:#ffaaa0}.wait{color:#eac082}button{background:#526e86}a{border-color:#52606b}}
 </style>
+<script defer src="dormsy-connection.js?v=24812"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="v21-auth/config.js?v=212"></script>
 </head>
 <body>
 <main>
-<header><div class="eyebrow">Dom App / V2.4.8.10</div><h1>Realtime dijagnostika</h1><p class="sub">Privremeni test privatnog kanala teretane IGK. Koristi postojeću prijavu, ne šalje rezervacije, uplate niti klijentske Broadcast poruke.</p></header>
+<header><div class="eyebrow">Dormsy / V2.4.8.10</div><h1>Realtime dijagnostika</h1><p class="sub">Privremeni test privatnog kanala teretane IGK. Koristi postojeću prijavu, ne šalje rezervacije, uplate niti klijentske Broadcast poruke.</p></header>
 <section class="card" aria-label="Stanje testa" aria-live="polite">
 <div class="row"><strong>Prijavljeni račun</strong><span class="value wait" id="account">Provjera...</span></div>
 <div class="row"><strong>Privatni kanal</strong><span class="value wait" id="connection">Čeka provjeru računa</span></div>
@@ -54,7 +55,7 @@
     generation++; busy = false; verified = false; disconnect();
     display('account','Sesija nije aktivna','bad'); display('connection','Nije povezano','bad');
     $('back').href='index.html'; $('retry').disabled=false;
-    message('Prijavi se u Dom App kao korisnik IGK-a i ponovno otvori ovu stranicu u istoj kartici preglednika.');
+    message('Prijavi se u Dormsy kao korisnik IGK-a i ponovno otvori ovu stranicu u istoj kartici preglednika.');
   }
   function setup() {
     const cfg = window.DOM_AUTH_CONFIG;
@@ -65,7 +66,7 @@
     subscription = client.auth.onAuthStateChange((e) => { if (e === 'SIGNED_OUT') setTimeout(invalidateSession,0); }).data.subscription;
   }
   async function connect() {
-    if (busy) return;
+    if (busy || window.DormsyConnection?.offline) return;
     const run = ++generation; busy=true; verified=false; $('retry').disabled=true;
     const removing = disconnect(); seen.clear(); display('count','0'); display('last','—'); display('received','Čeka poruku','wait');
     display('account','Provjera...','wait'); display('connection','Čeka provjeru računa','wait'); message('Provjera postojeće sesije...');
@@ -108,10 +109,12 @@
     } catch (e) {
       if(run!==generation)return;
       verified=false;disconnect();display('connection','Nije povezano','bad');
-      if(e.message==='CONFIG'){display('account','Konfiguracija nedostupna','bad');message('Otvori test iz istog GitHub Pages projekta kao i Dom App. Provjeri jesu li Supabase biblioteka i postojeći v21-auth/config.js dostupni.');}
+      if(e.message==='CONFIG'){display('account','Konfiguracija nedostupna','bad');message('Otvori test iz istog GitHub Pages projekta kao i Dormsy. Provjeri jesu li Supabase biblioteka i postojeći v21-auth/config.js dostupni.');}
       else{display('account','Provjera nije uspjela','bad');message('Nije moguće potvrditi račun ili uspostaviti vezu. Provjeri prijavu i internet.');}
     } finally {if(run===generation){busy=false;$('retry').disabled=false;}}
   }
+  window.addEventListener('dormsy:offline',()=>{generation++;busy=false;verified=false;disconnect();});
+  window.addEventListener('dormsy:reconnected',connect);
   $('retry').addEventListener('click',connect);
   window.addEventListener('pagehide',()=>{generation++;busy=false;verified=false;disconnect();if(subscription){subscription.unsubscribe();subscription=null;}if(client){client.auth.stopAutoRefresh();client=null;}});
   window.addEventListener('pageshow',e=>{if(e.persisted)connect();});

@@ -265,7 +265,13 @@ async function logout(){signingOut=true;serial++;hide();gateMsg('Odjava…','Sig
 async function verify(){
  const seq=++serial,deadline=Date.now()+AUTH_TIMEOUT;
  const check=task=>timed(task,Math.max(1,deadline-Date.now()));
- hide();gateMsg('Provjera računa…','Checking account…');
+ hide();
+ if(window.DormsyConnection?.offline || navigator.onLine===false){
+  gateMsg('Nema internetske veze. Provjeri Wi-Fi ili mobilne podatke.','No internet connection. Check your Wi-Fi or mobile data.',true);
+  void window.DormsyConnection?.checkFailure();
+  return;
+ }
+ gateMsg('Provjera računa…','Checking account…');
  try{
   const session=await check(()=>client.auth.getSession());
   if(seq!==serial)return;if(session.error)throw session.error;if(!session.data.session)return login('expired');
@@ -281,7 +287,14 @@ async function verify(){
   if(seq!==serial||!ready)return;
   void render(true);void refreshUnread();
   if(seq===serial&&ready)show();
- }catch(error){if(seq===serial){hide();gateMsg(error?.code==='REQUEST_TIMEOUT'?'Provjera računa traje predugo. Pokušaj ponovno.':'Nije moguće potvrditi račun. Pokušaj ponovno.',error?.code==='REQUEST_TIMEOUT'?'Account verification timed out. Try again.':'Unable to verify your account. Try again.',true);}}
+ }catch(error){
+  if(seq!==serial)return;
+  hide();
+  const timeout=error?.code==='REQUEST_TIMEOUT';
+  gateMsg(timeout?'Provjera računa traje predugo. Pokušaj ponovno.':'Provjera računa trenutačno nije dostupna. Pokušaj ponovno.',
+          timeout?'Account verification timed out. Try again.':'Account verification is temporarily unavailable. Try again.',true);
+  if(!error?.status)void window.DormsyConnection?.checkFailure();
+ }
 }
 /* Shared header: the existing module titles, cards and navigation remain unchanged. */
 const isDashboard = (role === 'student' && view === 'home') ||
@@ -701,5 +714,19 @@ if(view==='custody'){const p=panel(host,L('Domske iskaznice i razduživanje','Re
 if(view==='students'){const p=panel(host,L('Studenti','Students')),r=await query('profiles','first_name,last_name,role,active',q=>q.eq('role','student').order('last_name').limit(100));if(safe()&&textResult(p,r,L('Nema dostupnih studentskih profila.','No student profiles available.')))for(const x of r.data)item(p,x.first_name+' '+x.last_name,x.active?L('Aktivan','Active'):L('Neaktivan','Inactive'));return;}
 panel(host,L('U povezivanju','Pending'),L('Izvorni izgled stranice je sačuvan. Poslovni dio još nije povezan sa Supabaseom.','Original page layout is preserved. The business module is not connected yet.'));}
 async function render(force=false){if(!ready||(refreshing&&!force))return;const rid=++renderId;refreshing=true;try{if(view==='home')await home();else if(view==='reception')await reception();else if(view==='admin')await admin();else if(view==='laundry'||view==='dryers')await machinePage();else await modulePage();}catch{const h=$('restored-module')||$('rx-error')||$('status');if(h){h.hidden=false;h.append(el('p','restored-muted',L('Dio podataka nije dostupan.','Some data is unavailable.')));}}finally{if(rid===renderId)refreshing=false;}}
-$('restored-retry').onclick=()=>{if(client||init())verify();};window.addEventListener('dorm-language-change',()=>{setTheme();gymStream?.redraw();if(ready)render(view==='menza'||(view==='gym'&&site==='igk'&&role==='student'));});window.addEventListener('hashchange',()=>{if(ready&&view==='admin')render();});window.addEventListener('pagehide',()=>{serial++;hide();});window.addEventListener('pageshow',e=>{if(e.persisted&&client)verify();});document.addEventListener('visibilitychange',()=>{if(document.hidden){serial++;hide();}else if(client)verify();});setInterval(()=>{if(ready&&!document.hidden&&['home','reception'].includes(view)){render();void refreshUnread();}},site==='igk'?55000+Math.floor(Math.random()*13000):60000);if(view==='gym'&&site==='igk'&&role==='student'&&!$('gym-stream')){setInterval(()=>{if(ready&&!document.hidden){if(typeof window.refreshDomGymMembership==='function')void window.refreshDomGymMembership();else render();}},60000);}if(view==='menza'){setInterval(()=>{if(ready&&!document.hidden)render();},600000);setInterval(()=>{if(ready&&!document.hidden&&diningDate!==wall().date)render(true);},15000);}if(init())verify();
+function retryAccount(){
+ if(!signingOut && !document.hidden && !ready && (client||init()))void verify();
+}
+$('restored-retry').onclick=retryAccount;
+window.addEventListener('dormsy:offline',()=>{
+ // Invalidate a pending check only. Do not tear down the UI, form state or live channel controller.
+ if(!ready && !signingOut){
+  serial++;
+  gateMsg('Nema internetske veze. Provjeri Wi-Fi ili mobilne podatke.','No internet connection. Check your Wi-Fi or mobile data.',true);
+ }
+});
+window.addEventListener('dormsy:reconnected',()=>{
+ if(!ready)retryAccount();
+});
+window.addEventListener('dorm-language-change',()=>{setTheme();gymStream?.redraw();if(ready)render(view==='menza'||(view==='gym'&&site==='igk'&&role==='student'));});window.addEventListener('hashchange',()=>{if(ready&&view==='admin')render();});window.addEventListener('pagehide',()=>{serial++;hide();});window.addEventListener('pageshow',e=>{if(e.persisted&&client)verify();});document.addEventListener('visibilitychange',()=>{if(document.hidden){serial++;hide();}else if(client)verify();});setInterval(()=>{if(ready&&!document.hidden&&['home','reception'].includes(view)){render();void refreshUnread();}},site==='igk'?55000+Math.floor(Math.random()*13000):60000);if(view==='gym'&&site==='igk'&&role==='student'&&!$('gym-stream')){setInterval(()=>{if(ready&&!document.hidden){if(typeof window.refreshDomGymMembership==='function')void window.refreshDomGymMembership();else render();}},60000);}if(view==='menza'){setInterval(()=>{if(ready&&!document.hidden)render();},600000);setInterval(()=>{if(ready&&!document.hidden&&diningDate!==wall().date)render(true);},15000);}if(init())verify();
 })();

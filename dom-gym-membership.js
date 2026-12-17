@@ -35,7 +35,7 @@ window.renderDomGymMembership=async function(host,api){
  const membership=panel(L('Moja članarina','My membership'),false,'gym-membership-panel');
  const art=el('div','gym-membership-art');art.setAttribute('aria-hidden','true');
  const ico=document.querySelector('.gym-brand .dc-icon svg');if(ico)art.append(ico.cloneNode(true));
- const artName=el('div','gym-membership-art-name');artName.append(el('strong','',L('Članstvo u teretani','Gym membership')),el('small','',L('Studentsko naselje IGK','IGK student residence')));art.append(artName,el('span','gym-membership-art-mark','DOM APP'));membership.append(art);
+ const artName=el('div','gym-membership-art-name');artName.append(el('strong','',L('Članstvo u teretani','Gym membership')),el('small','',L('Studentsko naselje IGK','IGK student residence')));art.append(artName,el('span','gym-membership-art-mark','Dormsy'));membership.append(art);
  const details=el('div','gym-membership-details');details.id='gym-membership-details';details.setAttribute('aria-live','polite');membership.append(details);
  const single=el('div','da-gym-single');single.id='gym-single-status';single.setAttribute('aria-live','polite');membership.append(single);
  const occupancy=panel(L('Trenutna popunjenost','Current occupancy'));
