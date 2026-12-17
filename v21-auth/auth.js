@@ -17,7 +17,8 @@
     checking: ['Provjera računa…','Checking account…'],
     signing: ['Prijava u tijeku…','Signing in…'],
     invalid: ['Prijava nije uspjela. Provjeri e-mail i lozinku.','Sign-in failed. Check your email and password.'],
-    network: ['Nije moguće potvrditi račun. Provjeri vezu i pokušaj ponovno.','Unable to verify your account. Check your connection and try again.'],
+    offline: ['Nema internetske veze. Provjeri Wi-Fi ili mobilne podatke.','No internet connection. Check your Wi-Fi or mobile data.'],
+    network: ['Usluga prijave trenutačno nije dostupna. Pokušaj ponovno.','Sign-in is temporarily unavailable. Try again.'],
     denied: ['Račun nema aktivan podržani profil. Obrati se administratoru.','Your account does not have an active supported profile. Contact an administrator.'],
     expired: ['Sesija je istekla. Prijavi se ponovno.','Your session expired. Please sign in again.'],
     logout: ['Odjava u tijeku…','Signing out…'],
@@ -32,7 +33,7 @@
   function render() {
     document.documentElement.lang = lang;
     document.documentElement.dataset.theme = theme;
-    document.title = 'Dom App | ' + (mode==='login' ? tr(['Prijava','Sign in']) : tr(['Moj račun','My account']));
+    document.title = 'Dormsy | ' + (mode==='login' ? tr(['Prijava','Sign in']) : tr(['Moj račun','My account']));
     for(const el of document.querySelectorAll('[data-hr][data-en]')) el.textContent = el.dataset[lang];
     for(const el of document.querySelectorAll('[data-lang]')) el.setAttribute('aria-pressed',String(el.dataset.lang===lang));
     $('theme').innerHTML = theme === 'dark' ? '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>' : '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1a9 9 0 1 0 10.25 10.25Z"/></svg>';
@@ -50,7 +51,16 @@
       $('role').textContent=tr(roleNames[account.role]);
     }
   }
-  function notify(e='',s=''){errorKey=e;statusKey=s;render();}
+  function notify(e='',s=''){
+    errorKey=e;statusKey=s;render();
+    if(e==='network'||e==='sdk')void window.DormsyConnection?.checkFailure();
+  }
+  function offline(){
+    if(!window.DormsyConnection?.offline && navigator.onLine!==false)return false;
+    notify('offline');
+    void window.DormsyConnection?.checkFailure();
+    return true;
+  }
   function setBusy(v){busy=v;if($('submit'))$('submit').disabled=v||!client;if($('logout'))$('logout').disabled=v||!client;}
   function hideAccount(){account=null;user=null;if($('account-content')){$('account-content').hidden=true;for(const id of ['person','account-email','site','role'])$(id).textContent='';for(const node of document.querySelectorAll('[data-person-name]'))node.textContent='';}if($('auth-gate'))$('auth-gate').hidden=false;}
   function destination(a){const page={student:'mainpage.html',reception:'recepcija.html',admin:'admin.html'}[a.role];return new URL((a.residenceId==='trsat'?'trsat/':'')+page,appRoot).href;}
@@ -76,7 +86,9 @@
   async function endSession(){try{const {error}=await client.auth.signOut({scope:'local'});return !error;}catch{return false;}finally{clearLocal();}}
   async function check({login=false}={}) {
     const id=++generation;
-    hideAccount();setBusy(true);notify('','checking');if($('retry'))$('retry').hidden=true;
+    hideAccount();
+    if(offline()){setBusy(false);if($('retry'))$('retry').hidden=false;return;}
+    setBusy(true);notify('','checking');if($('retry'))$('retry').hidden=true;
     try{
       const sessionResult=await client.auth.getSession();
       if(id!==generation)return;
@@ -97,11 +109,19 @@
   for(const el of document.querySelectorAll('[data-lang]'))el.addEventListener('click',()=>{lang=el.dataset.lang;save('dom-app-language',lang);render();});
   $('theme').addEventListener('click',()=>{theme=theme==='dark'?'light':'dark';save('dom-app-login-theme',theme);render();});
   render();if(!setup())return;
+  window.addEventListener('dormsy:offline',()=>{
+    if(protectedPage && !account){generation++;hideAccount();setBusy(false);notify('offline');}
+  });
+  window.addEventListener('dormsy:reconnected',()=>{
+    if(busy || document.hidden)return;
+    if(protectedPage && !account)void check();
+    else if(!protectedPage && ['network','offline'].includes(errorKey))void check({login:true});
+  });
   if(mode==='login'){
     const reason=new URLSearchParams(location.search).get('reason');
     $('show-password').addEventListener('click',()=>{const p=$('password');p.type=p.type==='password'?'text':'password';$('show-password').setAttribute('aria-pressed',String(p.type==='text'));render();});
     $('login-form').addEventListener('submit',async e=>{
-      e.preventDefault();if(busy)return;setBusy(true);notify('','signing');
+      e.preventDefault();if(busy||offline())return;setBusy(true);notify('','signing');
       const password=$('password').value;$('password').value='';$('password').type='password';$('show-password').setAttribute('aria-pressed','false');
       try{const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password});if(error){notify(!error.status||error.status>=500?'network':'invalid');return;}await check({login:true});}
       catch{notify('network');}finally{setBusy(false);}
