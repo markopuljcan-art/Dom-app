@@ -95,10 +95,31 @@ html[data-theme=dark] .da-gym-live .da-gym-timer-panel{--timer-arc:#aab8c5;--tim
 @media(max-width:680px){.da-gym-live .da-gym-timer-body{grid-template-columns:minmax(0,1fr);gap:16px}.da-gym-live .da-gym-timer-dial{width:min(200px,100%)}.da-gym-live .da-gym-timer-count{font-size:32px}.da-gym-live .da-gym-timer-top .gym-membership-state{max-width:100%;white-space:normal}.da-gym-live .da-gym-timer-details .gym-membership-line{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.da-gym-live .da-gym-timer-arc{transition:none}}
 
-.da-gym-live .igk-live-alert{box-sizing:border-box;grid-column:1/-1;background:#fff2dc;color:#814610;padding:17px 20px;line-height:1.45;border-radius:18px;font-size:14px;overflow-wrap:anywhere}
-.da-gym-live .igk-live-alert[hidden]{display:none!important}
-.da-gym-live .igk-live-alert strong{display:block;font-size:16px}
-.da-gym-live .igk-live-alert p{margin:5px 0 0;color:inherit}
-.da-gym-live .igk-live-alert p+strong{margin-top:12px}
-[data-theme=dark] .da-gym-live .igk-live-alert{background:#4b331f;color:#ffd9a2}
-
+/* Student gym. Reserve amber for an interruption and green for an available place. */
+.da-gym-live .igk-live-alert{box-sizing:border-box;grid-column:1/-1;display:grid;grid-template-columns:38px minmax(0,1fr);align-items:center;gap:14px;padding:16px 20px;line-height:1.45;border:1px solid #d5dee6;border-radius:18px;background:#f1f5f8;color:#354b5c;font-size:14px;overflow-wrap:anywhere}
+.da-gym-live .igk-live-alert[hidden],.da-gym-live #gym-own-bookings button[hidden]{display:none!important}
+.da-gym-live .igk-live-alert strong{display:block;font-size:16px;line-height:1.35;color:inherit}
+.da-gym-live .igk-live-alert p{margin:4px 0 0;color:inherit;font-size:inherit}
+.da-gym-live .igk-live-alert svg{width:38px;height:38px;box-sizing:border-box;padding:8px;border-radius:12px;background:#dfe8ef;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.da-gym-live .igk-live-alert[data-kind=ready]{background:#e8f7f0;color:#11573f;border-color:#bcdfcf}
+.da-gym-live .igk-live-alert[data-kind=ready] svg{background:#187454;color:white}
+.da-gym-live .igk-live-alert[data-kind=pause]{background:#fff4e2;color:#78420d;border-color:#f1d8b7}
+.da-gym-live .igk-live-alert[data-kind=pause] svg{background:#fce5bf}
+.da-gym-live .da-gym-timer-center{top:0;left:0;bottom:0;right:0}
+.da-gym-live .da-gym-timer-dial svg{height:auto}
+.da-gym-live #gym-timer-state,.da-gym-live .da-gym-own-actions .gym-membership-state{font-size:.82rem;line-height:1.35;font-weight:650;border-radius:999px;padding:6px 11px;text-align:center;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
+.da-gym-live .gym-membership-state[data-state=waiting],.da-gym-live #gym-timer-state[data-state=reserved]{background:#e8eef3;color:#354b5c}
+html[data-theme=dark] .da-gym-live .igk-live-alert{color:#d3e2ef;background:#223343;border-color:#3c5165}
+html[data-theme=dark] .da-gym-live .igk-live-alert svg,html[data-theme=dark] .da-gym-live .gym-membership-state[data-state=waiting],html[data-theme=dark] .da-gym-live #gym-timer-state[data-state=reserved]{background:#304659;color:#d4e4f6}
+html[data-theme=dark] .da-gym-live .igk-live-alert[data-kind=pause]{color:#ffdcab;background:#42301f;border-color:#755232}
+html[data-theme=dark] .da-gym-live .igk-live-alert[data-kind=pause] svg{background:#65482d;color:#ffdcab}
+html[data-theme=dark] .da-gym-live .igk-live-alert[data-kind=ready]{background:#193e35;border-color:#2d6553;color:#bce9d0}
+html[data-theme=dark] .da-gym-live .igk-live-alert[data-kind=ready] svg{background:#bce9d0;color:#154030}
+@media(max-width:600px){
+ .da-gym-live .igk-live-alert{padding:14px;gap:11px;grid-template-columns:32px minmax(0,1fr);align-items:start}
+ .da-gym-live .igk-live-alert svg{width:32px;height:32px;padding:6px;border-radius:10px}
+ .da-gym-live .igk-live-alert strong{font-size:15px}
+ .da-gym-live .da-gym-own-copy{flex-basis:100%}
+ .da-gym-live .da-gym-own-actions{width:100%;justify-content:space-between}
+ .da-gym-live .da-gym-timer-top{flex-direction:column;align-items:flex-start}
+}
