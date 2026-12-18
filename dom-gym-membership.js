@@ -1,4 +1,4 @@
-/* V2.4.8.11: IGK gym membership, booking, cancellation and server-state workout timer.
+/* V2.4.8.19: IGK gym membership, booking, cancellation and server-state workout timer.
  * All writes use the existing booking/cancellation RPCs; no local demo or payment writes.
  */
 (()=>{'use strict';
@@ -11,6 +11,30 @@ window.renderDomGymMembership=async function(host,api){
  const alive=()=>ready()&&session===serial()&&account()?.id===owner&&host.contains(root);
  const panel=(title,wide=false,cls='')=>{const p=el('section','dc-panel gym-panel '+cls+(wide?' gym-wide':''));p.append(el('h2','',title));root.append(p);return p;};
  api.stream?.watchDay(wall().date);
+ const liveBanner=el('section','gym-wide igk-live-alert');
+ liveBanner.hidden=true;liveBanner.setAttribute('role','status');root.append(liveBanner);
+ async function liveState(){
+  const r=await rpc('igk_gym_live');
+  if(r.error)return r;
+  return {data:[r.data]};
+ }
+ function showLive(x){
+  const pause=x?.pause,wait=x?.waiting;
+  liveBanner.replaceChildren();liveBanner.hidden=!pause&&!wait;
+  if(pause){
+   const label=L(...({fault:['Kvar opreme','Equipment fault'],cleaning:['Izvanredno čišćenje','Unscheduled cleaning'],
+    card:['Kartica teretane nije dostupna','Gym card unavailable'],other:['Izvanredna stanka','Unscheduled break']}[pause.kind]||['Stanka','Break']));
+   liveBanner.append(el('strong','',L('Teretana je privremeno zatvorena','Gym temporarily closed')),
+    el('p','',label+(pause.until?L(' do ',' until ')+stamp(pause.until):L(' · do ponovnog otvaranja',' · until further notice'))),
+    el('p','',L('Ako se teretana otvori prije kraja tvog termina, javi se recepciji. Ako termin istekne bez ulaska zbog zatvaranja, neće ti se upisati nedolazak.','If the gym reopens before your slot ends, see reception. If it expires without entry because of the closure, no absence will be recorded.')));
+  }
+  if(wait){
+   const free=!pause&&x.is_open&&x.free_count>0;
+   liveBanner.append(el('strong','',free?L('Oslobodilo se mjesto. Javi se recepciji.','Space available. See reception.'):L('Recepcija je evidentirala čekanje','Reception has recorded your wait')),
+    el('p','',L('Čekaš od ','Waiting since ')+localTime(wait.since)+L('. Termin završava u ','. Your slot ends at ')+localTime(wait.ends)+L('. Ako ne uđeš do tada, neće ti se upisati nedolazak.','. If you cannot enter by then, no absence will be recorded.')));
+  }
+ }
+
  const timerPanel=panel(L('Moj trening','My workout'),true,'da-gym-timer-panel');
  timerPanel.id='gym-workout-timer';timerPanel.hidden=true;
  const timerTop=el('div','da-gym-timer-top');
@@ -128,7 +152,9 @@ window.renderDomGymMembership=async function(host,api){
   arc.setAttribute('stroke-dashoffset',String(100-percent));setText(timerCount,hms(remaining));
   setText(timerLabel,mode==='upcoming'?L('Do početka termina','Until booked start'):mode==='waiting'?L('Do kraja termina','Until booked end'):L('Preostalo vrijeme','Time remaining'));
   const hint={upcoming:L('Za početak treninga javi se na recepciju s domskom iskaznicom.','Check in at reception with your residence card.'),waiting:L('Termin je počeo, ali recepcija još nije evidentirala tvoj ulazak.','Your booked time has begun, but reception has not recorded your check-in.'),active:L('Nakon treninga javi se na recepciju radi evidentiranja izlaska.','After training, return to reception to check out.'),overdue:L('Termin je završio. Javi se na recepciju radi izlaska. Još si evidentiran kao prisutan.','Your booked time has ended. Return to reception to check out. You are still recorded as present.'),unconfirmed:L('Termin je prošao bez evidentiranog ulaska. Ako je potrebno, javi se na recepciju.','The booked time passed without a recorded check-in. Contact reception if needed.')}[mode];
-  setText(timerHint,hint);
+  const queuedHere=timerOcc?.waiting?.booking===b.id&&mode==='waiting';
+  if(queuedHere&&fresh)setText(timerState,L('Čekanje evidentirano','Wait recorded'));
+  setText(timerHint,queuedHere?L('Prije ulaska predaj domsku na recepciji.','Give reception your ID before entry.'):hint);
   setText(timerFresh,(fresh?L('Stanje potvrđeno: ','Status confirmed: '):L('Podaci možda nisu aktualni. Osvježi podatke. Zadnja provjera: ','Data may be out of date. Refresh data. Last check: '))+stamp(new Date(timerReadAt).toISOString()));
   timerFresh.dataset.stale=String(!fresh);
  }
@@ -191,6 +217,7 @@ window.renderDomGymMembership=async function(host,api){
  }
  function drawOcc(result){
   const x=result.status==='fulfilled'&&!result.value.error&&Array.isArray(result.value.data)&&result.value.data.length===1?result.value.data[0]:null;
+  showLive(x);
   if(!x||!Number.isInteger(x.capacity)||x.capacity<1||x.capacity>100||!Number.isInteger(x.active_count)||x.active_count<0||!Number.isInteger(x.free_count)||x.free_count<0||typeof x.is_open!=='boolean'){occ.replaceChildren(el('p','gym-muted',unavailable()));return false;}
   const bar=el('div','gym-capacity');bar.setAttribute('aria-hidden','true');bar.style.gridTemplateColumns=`repeat(${Math.min(x.capacity,12)},minmax(0,1fr))`;
   for(let i=0;i<x.capacity;i++){const a=el('span');a.dataset.used=String(i<x.active_count);bar.append(a);}
@@ -337,7 +364,7 @@ window.renderDomGymMembership=async function(host,api){
   try{
    const results=await Promise.allSettled([
     readPayments(),readBookings(),
-    rpc('gym_occupancy'),...ds.map(d=>rpc('gym_availability',{p_date:d}))
+    liveState(),...ds.map(d=>rpc('gym_availability',{p_date:d}))
    ]);
    if(!alive())return;
    if(today!==wall().date){picked=null;queued=true;return;}
@@ -345,7 +372,7 @@ window.renderDomGymMembership=async function(host,api){
    if(results[1].status==='fulfilled'&&results[1].value.every(validBooking))bookings=results[1].value;
    lastOcc=results[2];const m=drawMembership(payments?results[0]:{status:'rejected'},bookings?results[1]:{status:'rejected'}),o=drawOcc(results[2]);ds.forEach((d,i)=>schedules.set(d,readSchedule(results[i+3])));loadedToday=today;drawOwn();timerSnapshot(bookings,results[2]);
    periodicOK=m&&o&&ds.every(d=>schedules.get(d));updated.textContent=periodicOK?L('Osvježeno: ','Updated: ')+stamp(new Date().toISOString()):L('Dio podataka nije dostupan.','Some data is unavailable.');
-  }catch{if(alive()){periodicOK=false;lastOcc=null;payments=null;bookings=null;timerSnapshot(null,null);schedules.clear();for(const node of [details,single,occ,ownList])node.replaceChildren(el('p','gym-muted',unavailable()));updated.textContent=unavailable();}}
+  }catch{if(alive()){showLive(null);periodicOK=false;lastOcc=null;payments=null;bookings=null;timerSnapshot(null,null);schedules.clear();for(const node of [details,single,occ,ownList])node.replaceChildren(el('p','gym-muted',unavailable()));updated.textContent=unavailable();}}
   finally{if(alive()){loading=false;drawControls();if(queued){queued=false;queueMicrotask(()=>{if(alive())void load();});}}}
  }
  // A live read never clears a draft or replaces an open confirmation.
@@ -357,12 +384,12 @@ window.renderDomGymMembership=async function(host,api){
   const any=(...keys)=>keys.some(k=>changes.has(k));
   const full=any('sync','check')||!periodicOK;
   const own=full||any('bookings','payments');
-  const state=full||any('occupancy','clock','rules','closures');
+  const state=full||any('occupancy','clock','rules','closures','operations','bookings');
   const schedule=full||any('availability','clock','rules','closures');
   if(!own&&!state&&!schedule)return;
   const [p,b,o,a]=await Promise.allSettled([
     own?readPayments():null,own?readBookings():null,
-    state?rpc('gym_occupancy'):null,schedule?rpc('gym_availability',{p_date:d}):null
+    state?liveState():null,schedule?rpc('gym_availability',{p_date:d}):null
   ]);
   if(!alive())return;
   if(blocked()||dialog.open||cancelDialog.open||ticket!==revision||today!==wall().date||d!==day)return false;
@@ -373,7 +400,7 @@ window.renderDomGymMembership=async function(host,api){
    ok=drawMembership(payments?p:{status:'rejected'},bookings?b:{status:'rejected'});
    drawOwn();
   }
-  if(state){lastOcc=o;ok=drawOcc(o)&&ok;}
+  if(state){lastOcc=o;ok=drawOcc(o)&&ok;if(any('closures')&&refreshUnread)void refreshUnread();}
   if(own||state){
    const verifiedAt=timerReadAt;
    timerSnapshot(bookings,lastOcc);

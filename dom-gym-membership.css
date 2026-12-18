@@ -94,3 +94,11 @@ html[data-theme=dark] body[data-accent=gym] .da-gym-live :is(#gym-cancel-status,
 html[data-theme=dark] .da-gym-live .da-gym-timer-panel{--timer-arc:#aab8c5;--timer-warn:#ffc998}
 @media(max-width:680px){.da-gym-live .da-gym-timer-body{grid-template-columns:minmax(0,1fr);gap:16px}.da-gym-live .da-gym-timer-dial{width:min(200px,100%)}.da-gym-live .da-gym-timer-count{font-size:32px}.da-gym-live .da-gym-timer-top .gym-membership-state{max-width:100%;white-space:normal}.da-gym-live .da-gym-timer-details .gym-membership-line{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.da-gym-live .da-gym-timer-arc{transition:none}}
+
+.da-gym-live .igk-live-alert{box-sizing:border-box;grid-column:1/-1;background:#fff2dc;color:#814610;padding:17px 20px;line-height:1.45;border-radius:18px;font-size:14px;overflow-wrap:anywhere}
+.da-gym-live .igk-live-alert[hidden]{display:none!important}
+.da-gym-live .igk-live-alert strong{display:block;font-size:16px}
+.da-gym-live .igk-live-alert p{margin:5px 0 0;color:inherit}
+.da-gym-live .igk-live-alert p+strong{margin-top:12px}
+[data-theme=dark] .da-gym-live .igk-live-alert{background:#4b331f;color:#ffd9a2}
+

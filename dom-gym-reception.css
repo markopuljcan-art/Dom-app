@@ -489,3 +489,25 @@ html body.planner-desk[data-accent=gym]{--da-soft:var(--lav);--da-header-focus:v
 }
 @media(max-width:380px){.title-line{gap:5px}.title-line h1{font-size:23px}.title-line .time{font-size:13px}.gp-help{padding:4px}.gp-help svg{display:none}.title-line .time svg{display:none}}
 
+
+.g98-events{display:grid;gap:10px;margin-bottom:16px}
+.g98-events[hidden]{display:none}
+.g98-line{display:flex;align-items:center;gap:14px;padding:13px 17px;border-radius:15px;background:var(--warm);color:var(--orange);line-height:1.45}
+.g98-line.stop{background:var(--rose);color:var(--red)}
+.g98-line.ready{background:var(--track);color:var(--green)}
+.g98-copy{flex:1;min-width:0;overflow-wrap:anywhere}
+.g98-copy strong,.g98-copy small{display:block}
+.g98-copy strong{font-size:15px;letter-spacing:-.25px}
+.g98-copy small{font-size:13px;margin-top:3px}
+.g98-line .g98-link{color:inherit;background:var(--paper);border:1px solid var(--gp-line);font-size:13px;white-space:normal;max-width:45%;flex-shrink:0}
+#plan .row .g98-register{color:var(--orange);background:var(--warm);max-width:145px;white-space:normal;line-height:1.3}
+.g98-tag{display:block;font-weight:650;color:var(--orange);margin-top:4px}
+.g98-handover{display:block;margin-top:10px;border-top:1px solid var(--gp-line);padding-top:10px}
+.gp-modal .gx-menu .gx-action small{overflow-wrap:anywhere}
+@media(max-width:740px){
+ .g98-line{gap:9px;padding:12px 13px}.g98-copy strong{font-size:14px}.g98-copy small{font-size:12px}
+ .g98-line .g98-link{max-width:34%;padding:10px;font-size:12px}
+ #plan .row .g98-register{max-width:106px;font-size:12px;padding:10px 6px}
+}
+
+#plan button.g98-leave{display:inline;padding:5px 2px;color:var(--sub);font:inherit;text-decoration:underline;text-underline-offset:3px;border:0;background:transparent;min-height:26px}
