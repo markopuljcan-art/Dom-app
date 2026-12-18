@@ -1,11 +1,11 @@
-/* Dormsy V2.4.8.17 · IGK gym reception.
+/* Dormsy V2.4.8.18 · IGK gym reception.
  * dom-restored owns the authenticated client, scoped SELECTs, private
  * subscription, reconnect and fallback. Never subscribe from the planner. */
 (()=>{
 'use strict';
 const svg={"walk": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15 20v-1a6 5 0 0 0-12 0v1M9 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7M19 8v7m-3.5-3.5h7\"/></svg>", "pay": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 10h18M7 15h3\"/></svg>", "calendar": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 10h18M8 3v4m8-4v4m-4 6v5m-2.5-2.5h5\"/></svg>", "clock": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 1 1 0-19M12 6.5V12l3.5 2\"/></svg>", "users": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15 20v-1a6 5 0 0 0-12 0v1M9 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 1 1 0-7M15 4a3.5 3.5 0 0 1 0 7M17 14a5 5 0 0 1 4 5v1\"/></svg>", "x": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M6 6l12 12M6 18 18 6\"/></svg>", "check": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 13l5 5L20 6\"/></svg>", "swap": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M4 8h16l-4-4M20 16H4l4 4\"/></svg>", "gauge": "<svg viewBox=\"0 0 82 82\" aria-hidden=\"true\"><circle cx=\"41\" cy=\"41\" r=\"36\"/><circle class=\"arc\" id=\"arc\" cx=\"41\" cy=\"41\" r=\"36\" pathLength=\"100\"/></svg>", "gymcard": "<svg class=\"gymcard\" viewBox=\"0 0 68 54\" aria-hidden=\"true\">\n   <g transform=\"rotate(-11 32 28)\"><rect x=\"4\" y=\"6\" width=\"53\" height=\"35\" rx=\"7\" fill=\"#adb4bd\"/><path d=\"M4 13h53v6H4z\" fill=\"#747e8a\"/></g>\n   <rect x=\"9\" y=\"13\" width=\"56\" height=\"37\" rx=\"7\" fill=\"#4b5561\"/>\n   <path d=\"M9 35Q40 52 65 21v22q0 7-7 7H16q-7 0-7-7Z\" fill=\"#343c46\"/><g stroke=\"#fff\" stroke-width=\"2.6\"><path d=\"M27 32h20m-16-5v10m-4-8v6m16-8v10m4-8v6\"/></g>\n   </svg>", "help": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.3 9a2.8 2.8 0 1 1 4.5 2.2Q12 12.4 12 14m0 3h.01\"/></svg>", "cash": "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2.5\"/><path d=\"M2 9a4 4 0 0 0 4-4M2 15a4 4 0 0 1 4 4M22 9a4 4 0 0 1-4-4m4 10a4 4 0 0 0-4 4\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>"};
 window.createDomGymReception=function(api){
- const {L,el,btn,wall,add,dateFmt,clock,query,rpc,write}=api;
+ const {L,el,btn,wall,add,dateFmt,stamp,clock,query,rpc,write}=api;
  let gen=0,serial,host,actor,rosterCache,desk,view,timer,toastTimer,modal,reviewActor;
  let reading=false,busy=false,stale=true,uncertain=false,minuteKey='',lastRead=0;
  const node=(tag,cls,...kids)=>{const a=el(tag,cls);a.append(...kids);return a;};
@@ -32,6 +32,233 @@ window.createDomGymReception=function(api){
  }
   // Stable pagination, with a hard cap that fails closed instead of silently omitting rows.
  async function all(table,cols,filter){let data=[];for(let i=0;i<50;i++){const r=await query(table,cols,q=>filter(q).order('id').range(i*200,i*200+199));if(!ok(r)||r.data.length>200)return {error:true};data.push(...r.data);if(r.data.length<200)return new Set(data.map(x=>x.id)).size===data.length?{data}:{error:true};}return{error:true};}
+ 
+ // Daily operations. Only scoped invalidations travel over Realtime.
+ Object.assign(errors,{
+  GYM97_CHANGED:['Stanje se promijenilo. Ponovno provjeri podatke.','Records changed. Review them again.'],
+  GYM97_KEY:['Provjeri karticu teretane i tko je drži.','Verify the gym card and holder.'],
+  GYM97_CUSTODY:['Provjeri zaduženja domske iskaznice.','Verify residence ID obligations.'],
+  GYM97_OLDER:['Za dolazak prije nadogradnje potreban je ručni pregled.','Earlier arrivals require manual review.'],
+  GYM97_LINKED:['Uplata je povezana s rezervacijom. Storno je zaustavljen.','Payment linked to a booking. Reversal blocked.'],
+  GYM97_REASON:['Provjeri razlog i potvrde.','Review the reason and confirmations.'],
+  GYM97_CONFIRM:['Pregledaj obračun i potvrdi primopredaju.','Review the totals and confirm handover.'],
+  GYM97_DEPENDENCY:['Storno nije moguć zbog povezanih zapisa.','Related records prevent reversal.']
+ });
+ const needsSQL=()=>L('Provjeri je li instaliran SQL 97 i je li prijavljena recepcija IGK.','Check SQL 97 and IGK reception access.');
+ const locTime=t=>new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Zagreb',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(t));
+ const timeDate=t=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zagreb',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t));
+ const reasonText=k=>L(...({cleaning:['Čišćenje','Cleaning'],maintenance:['Održavanje','Maintenance'],fault:['Kvar','Fault'],other:['Privremeno zatvoreno','Temporarily closed']}[k]||['Zatvoreno','Closed']));
+ function operating(w,now){
+  const events=desk.schedule;
+  const label=L('Zatvoreno','Closed');
+  const ongoing=events?.filter(x=>Date.parse(x.starts_at)<=now&&Date.parse(x.ends_at)>now)||[];
+  let reason=label,until=0;
+  if(ongoing.length){
+   reason=reasonText(ongoing[0].reason);
+   until=Math.max(...ongoing.map(x=>Date.parse(x.ends_at)));
+   for(const c of events)if(Date.parse(c.starts_at)<=until)until=Math.max(until,Date.parse(c.ends_at));
+   reason+=L(' do ',' until ')+(timeDate(until)===w.date?locTime(until):stamp(new Date(until).toISOString()));
+  }else if(desk.c.card_held&&!desk.present.length)reason=L('Čeka se povrat kartice','Waiting for gym card');
+  else if(w.minute<360&&events){
+   const atSix=events.some(x=>timeDate(x.starts_at)===w.date&&locTime(x.starts_at)<='06:00'&&(timeDate(x.ends_at)!==w.date||locTime(x.ends_at)>'06:00'));
+   reason=atSix?label+' · '+L('stanka u 06:00','closure at 06:00'):label+L(' do 06:00',' until 06:00');
+  }
+  const lines=[];
+  const minutes=desk.present.map(b=>Math.floor((now-Date.parse(b.ends_at))/60000)).filter(n=>n>=0);
+  if(minutes.length===1)lines.push(L('Termin je istekao. Provjeri izlazak i povrat domske iskaznice.','A session has ended. Check departure and ID return.'));
+  else if(minutes.length>1)lines.push(L((minutes.length<5?'Istekla su '+minutes.length+' termina.':'Isteklo je '+minutes.length+' termina.')+' Provjeri izlaske i povrat domskih iskaznica.',minutes.length+' sessions have ended. Check departures and ID returns.'));
+  const next=events?.find(e=>Date.parse(e.starts_at)>now&&Date.parse(e.starts_at)<=now+600000&&timeDate(e.starts_at)===w.date);
+  if(desk.present.length){
+   if(!desk.o.is_open||ongoing.length||w.minute<360)lines.push(reason+' · '+L('Provjeri tko je još unutra.','Check who is still inside.'));
+   else if(next||w.minute>=1430)lines.push((next?reasonText(next.reason)+L(' u ',' at ')+locTime(next.starts_at):L('Zatvaranje u 24:00','Closing at 24:00'))+L(' · Provjeri izlazak i karticu teretane.',' · Check departures and gym card.'));
+  }
+  const message=lines.join(' ');
+  view.alert.hidden=!message||!fresh();
+  if(view.alert.textContent!==message)view.alert.textContent=message;
+  return reason;
+ }
+ function moreMenu(){
+  const m=open(L('Radnje recepcije','Reception tools'));
+  const box=el('div','gx-menu');
+  function option(key,title,desc,fn){
+   const a=button('gx-action',title,fn);a.dataset.tool=key;
+   if(uncertain&&['fix','void'].includes(key))a.disabled=true;
+   a.append(el('small','',desc));box.append(a);
+  }
+  option('shift',L('Obračun i primopredaja','Shift totals and handover'),L('Gotovina, kartice, prisutni i poruka za sljedeću smjenu.','Cash, card payments, students and shift note.'),shiftView);
+  option('lookup',L('Provjeri članarinu','Check membership'),L('Do kada vrijedi članarina i je li dostupan jedan trening.','Expiry and unused single workout.'),()=>studentForm('lookup'));
+  option('void',L('Storniraj uplatu','Reverse payment'),L('Ispravi pogrešnu uplatu uz obrazloženje.','Reverse an incorrect entry with a reason.'),()=>studentForm('void'));
+  option('fix',L('Ispravi dolazak','Correct check-in'),L('Samo za osobu pogrešno evidentiranu kao prisutnu.','Only for someone checked in by mistake.'),fixList);
+  if(uncertain)m.body.append(hint(L('Prije novih izmjena provjeri je li prethodna radnja spremljena.','Verify the previous action before making changes.')));
+  m.body.append(box);
+ }
+ function textField(title,limit,placeholder){
+  const input=el('textarea','gx-text');input.rows=2;input.maxLength=limit;input.placeholder=placeholder;
+  return {input,label:node('label','',title,input)};
+ }
+ function explain(m,affirm,caption,submit,initial=true){
+  const reason=textField(L('Razlog ispravka','Reason for correction'),300,L('Opiši pogrešku u najmanje 5 znakova','Describe the error in at least 5 characters'));
+  const checks=affirm.map(check);
+  const a=confirmBtn(caption,()=>{
+   if(!ready()||!enabled()||!m.valid())return invalid();
+   submit(reason.input.value.trim());
+  },'alert');
+  const ready=()=>initial&&!uncertain&&reason.input.value.trim().replace(/\s+/g,' ').length>=5&&reason.input.value.length<=300&&checks.every(x=>x.field.checked);
+  const sync=()=>{a.disabled=!ready();};
+  reason.input.oninput=sync;checks.forEach(c=>c.field.onchange=sync);sync();
+  m.body.append(reason.label,...checks.map(c=>c.label),a);
+ }
+ function fixList(){
+  const m=open(L('Ispravi dolazak','Correct check-in'));
+  m.refresh=()=>{
+   const list=el('div','gx-menu');
+   m.body.replaceChildren(hint(L('Odaberi pogrešno evidentiranu osobu. Za završeni trening koristi Izlazak.','Select the mistaken entry. Use Check out for a real visit.')),list);
+   if(!desk.present.length)list.append(hint(L('Nema aktivnih dolazaka.','No active visits.')));
+   for(const b of desk.present){
+    const a=button('gx-action',person(b.student_id),()=>fixArrival(b));
+    a.append(el('small','',[meta(b.student_id),tsOK(b.started_at)?stamp(b.started_at):''].filter(Boolean).join(' · ')));
+    a.disabled=!byId(b.student_id)||!tsOK(b.started_at);list.append(a);
+   }
+  };
+  m.refresh();
+ }
+ function fixArrival(b){
+  const key=desk.key,id=b.student_id,hold=desk.holds.get(id),last=desk.present.length===1;
+  const valid=()=>key===desk.key&&desk.present.some(x=>x.id===b.id&&x.student_id===id&&x.started_at===b.started_at)&&
+    desk.holds.get(id)?.custody_id===hold?.custody_id&&!desk.holds.get(id)?.needs_verification;
+  const m=open(L('Poništi pogrešan dolazak','Undo incorrect check-in'),valid);
+  m.body.append(badge(id),hint(stamp(b.started_at)));
+  if(!hold||hold.needs_verification||desk.links.get(b.id)!==hold.custody_id){
+   m.body.append(hint(L('Prvo provjeri zaduženje domske iskaznice.','Verify the residence ID first.')));return;
+  }
+  if(!last&&(!desk.holder||desk.holder===id)){
+   m.body.append(hint(L('Prvo evidentiraj kod koga je kartica teretane. Zatim ponovno otvori ispravak.','Record the new cardholder before correcting the visit.')),
+    button('soft confirm',L('Predaj karticu','Hand over card'),()=>handover()));return;
+  }
+  m.body.append(hint(L('Još važeća prethodna rezervacija vratit će se u Dolaske. Ulazak bez rezervacije se poništava. Ostala zaduženja ostaju otvorena.','An unexpired original booking returns to Arrivals. A walk-in is cancelled. Shared obligations stay open.')));
+  explain(m,[L('Ova osoba nije trenirala. Provjerio/la sam domsku i sva njezina zaduženja.','This student did not train. I checked the ID and all obligations.'),
+    L('Ako je domska bila zadržana samo zbog ove pogreške, sada je kod studenta.','If held solely due to this error, the student has the ID back.'),
+    last?L('Kartica teretane je na recepciji.','The gym card is at reception.'):L('Kartica teretane je kod osobe ','Gym card held by ')+person(desk.holder)+'.'],
+   L('Poništi dolazak','Undo check-in'),reason=>commit('igk_correct_gym_arrival',
+    {p_booking:b.id,p_student:id,p_started:b.started_at,p_custody:hold.custody_id,p_holder:desk.holder,p_event:desk.v.latest_event_id,p_last:last,p_key_back:last,p_id_checked:true,p_reason:reason},
+    L('Dolazak ispravljen. Provjeri stanje kartica.','Check-in corrected. Verify cards.'),x=>x===b.id));
+ }
+ async function recentPayments(id){
+  const r=await query('gym_payments','id,student_id,kind,amount_cents,paid_at,method',q=>q.eq('student_id',id).order('paid_at',{ascending:false}).limit(12));
+  if(!ok(r)||r.data.some(p=>!uid(p.id)||p.student_id!==id||!tsOK(p.paid_at)||!['cash','card'].includes(p.method)||!['month','single'].includes(p.kind)||!Number.isSafeInteger(p.amount_cents)))failed();
+  if(!r.data.length)return [];
+  const links=await all('gym_bookings','id,payment_id',q=>q.eq('student_id',id).in('payment_id',r.data.map(p=>p.id)));
+  if(!ok(links))failed();
+  const used=new Set(links.data.map(b=>b.payment_id));
+  return r.data.map(p=>({...p,linked:used.has(p.id)}));
+ }
+ function voidPayment(p){
+  const m=open(L('Potvrda storna','Confirm reversal'),()=>byId(p.student_id)?.active);
+  const detail=[stamp(p.paid_at),kind(p.kind),method(p.method),cash(p.amount_cents)].join(' · ');
+  m.body.append(badge(p.student_id),el('p','gx-detail',detail),
+    hint(L('Dormsy premješta zapis u arhivu i ukida pravo iz te uplate. Novac se ne vraća automatski. Za pogrešan način plaćanja nakon storna upiši točnu uplatu.','Archiving the payment removes its entitlement. Handle refunds separately. For a wrong method, re-enter the correct payment after reversal.')));
+  let version=0;
+  m.refresh=async()=>{
+   const ticket=++version;
+   let found;
+   try{found=(await recentPayments(p.student_id)).find(a=>a.id===p.id);}catch{}
+   if(modal!==m||ticket!==version||busy)return;
+   if(!found||found.linked||found.paid_at!==p.paid_at)invalid();
+  };
+  explain(m,[L('Provjerio/la sam iznos i riješio/la eventualni povrat novca.','I checked the amount and handled any refund.')],
+   L('Storniraj ','Reverse ')+cash(p.amount_cents),reason=>commit('igk_void_gym_payment',
+    {p_payment:p.id,p_student:p.student_id,p_at:p.paid_at,p_reason:reason,p_settled:true},
+    L('Uplata stornirana i arhivirana.','Payment reversed and archived.'),x=>x===p.id));
+ }
+ function voidResults(fields,rows){
+  const title=L('Zadnje uplate · najviše 12','Latest payments · up to 12');
+  fields.replaceChildren(el('h3','gx-heading',title));
+  if(!rows.length)fields.append(hint(L('Nema evidentiranih uplata.','No payments found.')));
+  const list=el('div','gx-menu');
+  for(const p of rows){
+   const a=button('gx-action',kind(p.kind)+' · '+cash(p.amount_cents)+' · '+method(p.method),()=>voidPayment(p));
+   a.disabled=p.linked;
+   a.append(el('small','',stamp(p.paid_at)+(p.linked?L(' · Vezano uz rezervaciju',' · Linked to booking'):L(' · Otvori storno',' · Review reversal'))));
+   list.append(a);
+  }
+  fields.append(list);
+ }
+ function membership(fields,data){
+  const until=data.until;
+  fields.replaceChildren(
+   node('div','gx-info',el('strong','',L('Mjesečna članarina','Monthly membership')),
+    el('p','',data.month&&until?L('Vrijedi zaključno s ','Valid through ')+dateFmt(add(until,-1)):L('Nema aktivne članarine.','No active membership.'))),
+   node('div','gx-info',el('strong','',L('Jednokratni trening','Single workout')),
+    el('p','',data.single?L('Dostupan jedan trening od 120 min.','One unused 120-minute session.'):L('Nema slobodne jednokratne uplate.','No unused single payment.'))));
+ }
+
+ function totalsBlock(t){
+  const block=el('div','gx-totals');
+  const pair=(a,b)=>block.append(node('div','gx-sum',el('span','',a),el('strong','',b)));
+  pair(L('Gotovina','Cash'),cash(t.cash-t.cash_void));
+  pair(L('Kartice','Card payments'),cash(t.card-t.card_void));
+  pair(L('Ukupno nakon storna','Total after reversals'),cash(t.cash+t.card-t.cash_void-t.card_void));
+  block.append(el('small','',L('Broj uplata ','Payments ')+t.payments+L(' · Broj storna ',' · Reversals ')+t.voids));
+  if(t.voids)block.append(el('small','',L('Stornirano u smjeni · gotovina ','Reversed this shift · cash ')+cash(t.cash_void)+L(' · kartice ',' · card ')+cash(t.card_void)));
+  return block;
+ }
+ function shiftView(){
+  const m=open(L('Obračun i primopredaja','Shift totals and handover'));
+  const box=el('div'),form=el('div');
+  const note=textField(L('Poruka sljedećoj smjeni (neobavezno)','Note to next shift (optional)'),500,
+    L('Npr. Provjeriti povrat kartice na kraju treninga.','For example, check the gym card at the end of the session.'));
+  const ack=check(L('Provjerio/la sam iznose, prisutne i kartice. Predajem smjenu.','I checked totals, attendance and cards. Hand over my shift.'));
+  let currentShift=null,prevSig='',version=0;
+  const submit=confirmBtn(L('Zaključi i otvori novu smjenu','Close shift and start next'),()=>{
+   if(!currentShift||!ack.field.checked||!enabled())return;
+   commit('igk_handover_gym',{p_expected:currentShift,p_note:note.input.value.trim(),p_confirmed:true},
+     L('Smjena predana. Novi obračun je otvoren.','Handover complete. A new shift is open.'),uid);
+  });
+  form.append(note.label,ack.label,submit);form.hidden=true;
+  ack.field.disabled=uncertain;ack.field.onchange=()=>{submit.disabled=!currentShift||!ack.field.checked||uncertain;};
+  const loading=L('Učitavanje smjene…','Loading shift…');
+  box.append(hint(loading));m.body.append(box,form);
+  const checkTotals=t=>t&&['cash','card','cash_void','card_void','payments','voids'].every(k=>Number.isSafeInteger(t[k])&&t[k]>=0);
+  m.refresh=async()=>{
+   const ticket=++version;
+   const reply=await rpc('igk_gym_shift');
+   if(modal!==m||ticket!==version||busy)return;
+   const cur=reply.data?.current,prev=reply.data?.previous;
+   if(reply.error||!cur||!uid(cur.id)||!tsOK(cur.opened)||!checkTotals(cur.totals)||!Array.isArray(cur.present)||
+      !Array.isArray(cur.ids)||!cur.key||!Object.hasOwn(locNames,cur.key.location)||
+      cur.present.some(x=>!uid(x.student)||!tsOK(x.ends))||cur.ids.some(x=>!uid(x.student))||
+      (prev&&(!tsOK(prev.closed)||!tsOK(prev.opened)||!checkTotals(prev.totals)))){
+    form.hidden=true;prevSig='';currentShift=null;ack.field.checked=false;
+    box.replaceChildren(hint(L('Obračun nije dostupan. ','Shift unavailable. ')+needsSQL()),button('soft',L('Ponovi','Retry'),()=>m.refresh()));return;
+   }
+   const sig=JSON.stringify(reply.data);
+   if(sig===prevSig)return;
+   const newShift=currentShift&&cur.id!==currentShift.id;
+   if(newShift)note.input.value='';
+   if(prevSig)m.problem.textContent=newShift?L('Drugi uređaj već je predao smjenu.','Another desk handed over the shift.'):L('Podaci su promijenjeni. Provjeri novi obračun.','Records changed. Review the new totals.');
+   prevSig=sig;currentShift=cur;ack.field.checked=false;submit.disabled=true;
+   form.hidden=uncertain;box.replaceChildren();
+   if(uncertain)box.append(hint(L('Pregled bez izmjena dok ne provjeriš prethodno spremanje.','Review only until the previous save is verified.')));
+   if(prev?.note)box.append(node('div','gx-info',el('strong','',L('Poruka prethodne smjene','Previous shift note')),el('p','',prev.note)));
+   box.append(el('h3','gx-heading',L('Od ','Since ')+stamp(cur.opened)),totalsBlock(cur.totals));
+   const k=cur.key,location=k.location==='with_student'?person(k.holder):locName(k.location)+(k.missing?' · '+person(k.missing):'');
+   const head=el('div','gx-info');
+   head.append(el('strong','',L('Kartica teretane · ','Gym card · ')+location),
+    el('p','',L('U teretani · ','Inside · ')+(cur.present.map(b=>person(b.student)+' '+L('do ','until ')+locTime(b.ends)).join(', ')||L('nitko','nobody'))),
+    el('p','',L('Domske na recepciji · ','IDs at reception · ')+(cur.ids.map(x=>person(x.student)+(x.state==='ready'?L(' (za povrat)',' (ready)'):x.state==='verify'?L(' (provjeriti)',' (verify)'):'')).join(', ')||L('nema','none'))));
+   box.append(head);
+   if(prev){
+    const details=node('details','gx-history',el('summary','',L('Prethodna smjena','Previous shift')),
+      hint(stamp(prev.opened)+' – '+stamp(prev.closed)),totalsBlock(prev.totals),
+      hint(L('Pri predaji · prisutni ','At handover · inside ')+prev.people+L(' · domske ',' · IDs ')+prev.cards));
+    box.append(details);
+   }
+   box.append(hint(L('Zaključenjem se sprema obračun i odmah počinje nova smjena. Otvorena zaduženja ostaju.','Handover saves totals and starts the next shift. Outstanding items remain open.')));
+  };
+  void m.refresh();
+ }
+
+
   // The roster is scoped to this verified session only. Avoid loading every profile on each check-in.
  async function rosterRead(force=false){
   if(!force&&rosterCache&&rosterCache.until>Date.now())return rosterCache.value;
@@ -82,7 +309,7 @@ window.createDomGymReception=function(api){
  async function snapshot(changes){
   const day=wall().date, now=Date.now();
   // One extra slot is prefetched so that the time window can slide locally.
-  const [roster,config,occ,card,bookings,active,custody,open,location]=await Promise.all([
+  const [roster,config,occ,card,bookings,active,custody,open,location,calendar]=await Promise.all([
    rosterRead(),desk&&!['sync','check','rules'].some(k=>changes.has(k))?desk.config:
     query('residence_activities','mode,rules',q=>q.eq('activity_code','gym').limit(2)),
    rpc('gym_occupancy'),query('gym_access_card','card_held,missing_owner,issued_to,issued_at',q=>q.limit(2)),
@@ -90,7 +317,11 @@ window.createDomGymReception=function(api){
     .gte('ends_at',new Date(now).toISOString()).lte('starts_at',new Date(now+3600000).toISOString())),
    all('gym_bookings',columns,q=>q.eq('status','active')),
    rpc('card_custody_overview'),all('card_custody','id,student_id,returned_at',q=>q.is('returned_at',null)),
-   rpc('get_igk_gym_card_location')]);
+   rpc('get_igk_gym_card_location'),
+   desk&&desk.day===day&&desk.schedule&&!['sync','check','rules','closures'].some(k=>changes.has(k))?{data:desk.schedule}:
+    rpc('activity_closure_schedule',{p_from:day,p_through:add(day,1)})]);
+  const schedule=ok(calendar)&&calendar.data.length<1000&&calendar.data.every(x=>tsOK(x.starts_at)&&tsOK(x.ends_at))?
+    calendar.data.filter(x=>x.activity_code==='gym').sort((a,b)=>Date.parse(a.starts_at)-Date.parse(b.starts_at)):null;
   if(![roster,config,occ,card,bookings,active].every(ok)||!verifyCustody(custody,open))failed();
   const o=occ.data.length===1&&occ.data[0],c=card.data.length===1&&card.data[0],v=location&&!location.error?location.data:null;
   const rows=[...active.data,...bookings.data];
@@ -122,10 +353,12 @@ window.createDomGymReception=function(api){
   const booking=prices&&rules.booking===true&&rules.bookingDays===2&&rules.slotMinutes===30&&rules.maxMinutes===90&&rules.singleMinutes===120;
   const holder=v.location==='with_student'?v.holder_student_id:null;
   const key=JSON.stringify([v.location,holder,v.latest_event_id,v.issued_at,v.missing_owner,present.map(b=>b.id).sort()]);
-  return {day,config,prices,booking,people,o,c,v,holder,key,present,pending,returns,holds,links};
+  return {day,schedule,config,prices,booking,people,o,c,v,holder,key,present,pending,returns,holds,links};
  }
  function entry(){
   const {o,c,v,present}=desk;
+  const now=Date.now();
+  if(wall().minute<360||desk.schedule?.some(x=>Date.parse(x.starts_at)<=now&&now<Date.parse(x.ends_at)))return false;
   return desk.booking&&o.is_open&&present.length<6&&!c.missing_owner&&v.location!=='missing'&&
    (present.length?c.card_held:!c.card_held);
  }
@@ -168,6 +401,7 @@ window.createDomGymReception=function(api){
    [L('Domske za povrat','Residence IDs at reception'),L('Ovaj se popis pojavljuje kad domska nakon izlaska ostane na recepciji. Odaberi Vrati domsku i potvrdi tek nakon što je predaš studentu.','This list appears when an ID remains at reception after check-out. Select Return ID and confirm only after handing it back.')],
    [L('Bez rezervacije','Walk-in'),L('Za studenta koji želi odmah trenirati. Pronađi ga, provjeri uplatu i odaberi trajanje. Ako je već rezervirao, dolazak potvrdi u rubrici Dolasci.','For a student who wants to start now. Find the student, verify payment and choose a duration. For existing bookings use Arrivals.')],
    [L('Uplata','Payment'),L('Odaberi mjesečnu članarinu od 20 € ili jednokratni trening od 120 minuta za 5 €. Za obje opcije odaberi gotovinu ili karticu. Kartično plaćanje prvo provedi na POS uređaju.','Choose a €20 monthly membership or one 120-minute session for €5. Both can be paid in cash or by card. Process card payments on the terminal first.')],
+   [L('Radnje recepcije · ⋯','Reception tools · ⋯'),L('Provjeri članarinu, ispravi pogrešan dolazak ili uplatu i predaj smjenu. Nepotvrđeni dolasci automatski se označavaju kao nedolasci nakon isteka termina.','Check membership, correct an entry or hand over your shift. Unattended sessions are marked missed after the slot ends.')],
    [L('Rezervacija','Booking'),L('Rezerviraj termin za danas, sutra ili prekosutra u ime studenta. Ovdje možeš i otkazati budući termin. Dolazak evidentiraš kad student dođe.','Book for today, tomorrow or the day after. You can also cancel an upcoming slot here. Check in the student when they arrive.')]
   ];
   m.body.append(node('div','gp-guide',...entries.map(([title,text])=>node('section','',el('h3','',title),el('p','',text)))));
@@ -176,7 +410,11 @@ window.createDomGymReception=function(api){
   const label=document.getElementById('roleLabel');if(label)label.textContent=L('Recepcija','Reception');
   const time=node('strong','time',icon('clock'),el('span'));
   const help=button('gp-help',L('Upute','Guide'),guide,'help');
-  const title=node('div','title-line',el('h1','',L('Teretana','Gym')),time,help);
+  const more=button('gx-more','⋯',moreMenu);
+  more.setAttribute('aria-label',L('Radnje recepcije','Reception tools'));more.title=L('Smjena, članarina i ispravci','Shift, membership and corrections');
+  more.disabled=true;
+  const alert=el('div','gx-alert');alert.hidden=true;alert.setAttribute('role','status');
+  const title=node('div','title-line',el('h1','',L('Teretana','Gym')),time,help,more);
   const walk=button('',L('Bez rezervacije','Walk-in'),()=>studentForm('walk'),'walk');
   const pay=button('',L('Uplata','Payment'),()=>studentForm('pay'),'pay');
   const book=button('',L('Rezervacija','Booking'),()=>studentForm('book'),'calendar');
@@ -197,8 +435,8 @@ window.createDomGymReception=function(api){
     node('section','panel active-list',intro(head('users',el('h2','',L('U teretani','In the gym'))),
      L('Prati kraj treninga. Pri odlasku odaberi „Izlazak” pa potvrdi povrat domske.','Check the end time. On departure, select Check out and confirm the ID return.')),inside,returns));
   const t=identify(el('div'),'toast');t.setAttribute('role','status');
-  host.replaceChildren(node('div','title',title,node('div','actions',walk,pay,book)),warning,overview,board,t);
-  view={time,walk,pay,book,warning,overview,gauge,fraction,spots,owner,card,range,plan,inside,returns,toast:t};
+  host.replaceChildren(node('div','title',title,node('div','actions',walk,pay,book)),warning,overview,alert,board,t);
+  view={more,alert,time,walk,pay,book,warning,overview,gauge,fraction,spots,owner,card,range,plan,inside,returns,toast:t};
   walk.disabled=pay.disabled=book.disabled=true;fraction.textContent='—';owner.textContent='—';
   plan.append(el('p','empty',L('Učitavanje…','Loading…')));
  }
@@ -240,7 +478,9 @@ window.createDomGymReception=function(api){
    const arc=view.gauge.querySelector('#arc');
    if(arc){arc.style.strokeDashoffset=String(100-count*100/6);arc.style.strokeLinecap=count?'round':'butt';}
   }
-  const blocked=!o.is_open?L('Zatvoreno','Closed'):!left?L('Popunjeno','Full'):!enter?L('Ulaz na čekanju','Entry on hold'):'';
+  view.more.disabled=!fresh()||busy;
+  const reason=operating(w,now);
+  const blocked=!o.is_open||w.minute<360||desk.schedule?.some(x=>Date.parse(x.starts_at)<=now&&now<Date.parse(x.ends_at))?reason:!left?L('Popunjeno','Full'):!enter?L('Ulaz na čekanju','Entry on hold'):'';
   view.spots.textContent=blocked||L(left===1?'1 slobodno mjesto':left<=4?left+' slobodna mjesta':left+' slobodnih mjesta',left+(left===1?' place free':' places free'));
   view.spots.className=blocked?'orange':'';
   const missing=c.missing_owner||v.location==='missing';
@@ -297,7 +537,8 @@ window.createDomGymReception=function(api){
     if(overtime<0)end.append(L('Do ','Until '),el('b','',clock(b.slot_minute+b.duration_minutes)));
     else end.append(el('b','',overtime?'+'+overtime+' min':L('Termin završio','Time up')));
     if(tsOK(b.started_at))end.title=L('Dolazak u ','Arrival at ')+new Date(b.started_at).toLocaleTimeString('hr-HR',{timeZone:'Europe/Zagreb',hour:'2-digit',minute:'2-digit'});
-    const row=identity(id,sub,node('div','right',end,exit));row.dataset.row=b.id;return row;
+    const row=identity(id,sub,node('div','right',end,exit));row.dataset.row=b.id;
+    if(overtime>=0)row.className+=' gx-over';return row;
    });
   });
   view.returns.hidden=!returns.length;
@@ -317,6 +558,7 @@ window.createDomGymReception=function(api){
     !desk.present.some(b=>b.student_id===h.student_id)&&desk.returns.some(x=>x.custody_id===h.custody_id);
  }
  function open(title,valid=()=>true){
+  const restoreFocus=modal?.focus||document.activeElement;
   close(false);
   const x=button('round','',()=>close(),'x');x.setAttribute('aria-label',L('Zatvori','Close'));x.lastChild.remove();
   const body=el('div'),problem=el('p','problem');problem.setAttribute('role','alert');
@@ -324,12 +566,12 @@ window.createDomGymReception=function(api){
   const box=identify(node('section','gp-modal',node('div','head',h,x),body,problem),'gym-staff-confirm');
   box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-labelledby',h.id);
   const shade=node('div','gp-shade',box);
-  const m=modal={shade,body,problem,valid,focus:document.activeElement};
+  const m=modal={shade,body,problem,valid,focus:restoreFocus};
   document.body.append(shade);document.getElementById('restored-app').inert=true;
   shade.addEventListener('keydown',e=>{
    if(e.key==='Escape'&&!busy)close();
    if(e.key==='Tab'){
-    const items=Array.from(box.querySelectorAll('button,input,select')).filter(a=>!a.disabled&&!a.hidden);
+    const items=Array.from(box.querySelectorAll('button,input,select,textarea,summary')).filter(a=>!a.disabled&&!a.hidden&&!a.closest('[hidden]')&&!a.closest('details:not([open]) > :not(summary)'));
     const last=items[items.length-1];
     if(e.shiftKey&&document.activeElement===x){e.preventDefault();last.focus();}
     else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();x.focus();}
@@ -438,15 +680,17 @@ window.createDomGymReception=function(api){
    for(const x of other.data)spent.add(x.payment_id);
   }
    const used=b.data.filter(x=>x.booking_date===d&&!['cancelled','missed'].includes(x.status)),usedMinutes=used.reduce((sum,x)=>sum+Math.max(x.duration_minutes,x.status==='done'?Math.ceil((Date.parse(x.ended_at)-Date.parse(x.started_at))/60000):0),0),slots=new Map(av.data.map(x=>[x.slot_minute,x]));
-  return {month:p.data.some(x=>x.kind==='month'&&x.valid_from<=d&&d<x.valid_until),
+  const months=p.data.filter(x=>x.kind==='month'&&x.valid_from<=d&&d<x.valid_until);
+  return {month:months.length>0,until:months.map(x=>x.valid_until).sort().pop()||null,
    single:paid.some(x=>!spent.has(x)),used,usedMinutes,slots,availability:av.data};
  }
  function studentForm(mode,selected=''){
   const walk=mode==='walk',book=mode==='book',pay=mode==='pay';
   const baseDay=wall().date;
   let id=selected,day=baseDay,token=0,previous='',len=0,slot='',payType='',way='',first=null;
-  const title=walk?L('Bez rezervacije','Walk-in'):book?L('Rezervacija','Booking'):L('Uplata','Payment');
-  const valid=()=>baseDay===wall().date&&(pay?desk.prices:desk.booking)&&(!id||!!byId(id)?.active);
+  const info=mode==='lookup',reverse=mode==='void';
+  const title=info?L('Provjeri članarinu','Check membership'):reverse?L('Storniraj uplatu','Reverse payment'):walk?L('Bez rezervacije','Walk-in'):book?L('Rezervacija','Booking'):L('Uplata','Payment');
+  const valid=()=>baseDay===wall().date&&(info||reverse||(pay?desk.prices:desk.booking))&&(!id||!!byId(id)?.active);
   const m=open(title,valid),body=m.body;
   const fields=el('div'),results=el('div','options'),search=el('input');search.type='search';search.autocomplete='off';
   search.placeholder=L('Ime, prezime, broj domske ili objekt-soba','Name, residence ID or building-room');
@@ -463,7 +707,9 @@ window.createDomGymReception=function(api){
   search.oninput=filter;
   function lookup(){
    token++;id='';previous='';slot='';len=0;payType=way='';day=baseDay;first=null;
-   const intro=pay?L('Ovdje evidentiraš primljenu uplatu za članarinu ili jedan trening. Dolazak se potvrđuje zasebno.','Record a received membership or single-session payment here. Check in separately.'):
+   const intro=info?L('Pretraži studente za pregled važeće članarine i neiskorištenog treninga.','Find a student to check membership and available sessions.'):
+    reverse?L('Pronađi studenta i odaberi pogrešnu uplatu. Storno je moguć samo ako uplata nije vezana uz rezervaciju.','Find the student and select the incorrect payment. Only unlinked payments can be reversed.'):
+    pay?L('Ovdje evidentiraš primljenu uplatu za članarinu ili jedan trening. Dolazak se potvrđuje zasebno.','Record a received membership or single-session payment here. Check in separately.'):
     book?L('Odaberi studenta i termin za danas ili sljedeća dva dana. Dolazak potvrdi tek kad student dođe.','Book for today or the next two days. Check in only when the student arrives.'):
     L('Za studenta koji dolazi odmah bez rezervacije. Provjeri uplatu i preuzmi domsku prije potvrde ulaska.','For a walk-in now. Check payment and take the residence ID before confirming entry.');
    body.replaceChildren(hint(intro),node('label','',L('Pronađi studenta','Find a student'),search),results);
@@ -487,7 +733,7 @@ window.createDomGymReception=function(api){
    if(reset){previous='';fields.replaceChildren(hint(L('Provjera podataka…','Checking records…')));}
    const alive=()=>modal===m&&seq===token&&current()&&!busy;
    try{
-    const data=await entitlements(id,day,book);
+    const data=reverse?await recentPayments(id):await entitlements(id,day,book);
     if(!alive())return;
     if(!valid())return invalid();
     const sig=JSON.stringify([id,day,data,walk&&[entry(),desk.present.some(b=>b.student_id===id),desk.present.length===0,desk.holds.get(id)],pay?'':wall().minute]);
@@ -495,7 +741,7 @@ window.createDomGymReception=function(api){
     previous=sig;
     const active=document.activeElement,controls=Array.from(fields.querySelectorAll('select'));
     const index=controls.indexOf(active);
-    if(pay)payments(data);else training(data);
+    if(info)membership(fields,data);else if(reverse)voidResults(fields,data);else if(pay)payments(data);else training(data);
     if(index>=0)fields.querySelectorAll('select')[index]?.focus({preventScroll:true});
    }catch{
     if(!alive())return;
@@ -710,7 +956,8 @@ window.createDomGymReception=function(api){
   if(n!==gen||!current())return false;
   const done=!!response&&!response.error&&accept(response.data);
   const code=response?.error?.message;
-  const known=Object.hasOwn(errors,code)?errors[code]:null;
+  const known=Object.hasOwn(errors,code)?errors[code]:
+    ['PGRST202','42883'].includes(response?.error?.code)?[needsSQL(),needsSQL()]:null;
   uncertain=!done&&!known;
   busy=false;stale=true;
   toast(done?success:known?L(...known):L('Ishod spremanja nije potvrđen.','Could not confirm the save.'));
@@ -728,6 +975,10 @@ window.createDomGymReception=function(api){
   if(!desk||stale||next===minuteKey)return;
   if(w.date!==desk.day){stale=true;close();draw();void refresh(new Set(['sync']));return;}
   draw();
+  const boundary=t=>Date.parse(t)>lastRead&&Date.parse(t)<=Date.now();
+  if(!reading&&(w.minute===360||desk.schedule?.some(e=>boundary(e.starts_at)||boundary(e.ends_at)))){
+   void refresh(new Set(['check']));return;
+  }
   if(modal&&!modal.valid()){close();toast(changed);}
   else if(modal?.refresh&&!reading)void modal.refresh();
  }
