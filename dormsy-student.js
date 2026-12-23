@@ -1,4 +1,4 @@
-/* Dormsy 2.7.1 | IGK, student. Staff and Trsat use their existing entry point. */
+/* Dormsy 2.8.0 | IGK, student. Staff and Trsat use their existing entry point. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),root=new URL('./',document.currentScript.src),site=document.body.dataset.site,role=document.body.dataset.role,view=document.body.dataset.restoredView;
 if(site!=="igk"||role!=="student")return;
@@ -17,7 +17,7 @@ const AUTH_TIMEOUT=12000, DATA_TIMEOUT=8000;
 function timed(task,ms,onTimeout){let timer;return Promise.race([Promise.resolve().then(task),new Promise((_,reject)=>{timer=setTimeout(()=>{if(onTimeout)onTimeout();reject(Object.assign(new Error('REQUEST_TIMEOUT'),{code:'REQUEST_TIMEOUT'}));},Math.max(1,ms));})]).finally(()=>clearTimeout(timer));}
 function readRequest(makeRequest){const abort=new AbortController();return timed(()=>{const q=makeRequest();return typeof q.abortSignal==='function'?q.abortSignal(abort.signal):q;},DATA_TIMEOUT,()=>abort.abort());}
 
-/* V2.7.1 · IGK. Data invalidations from SQL 94, 98 and 100.
+/* V2.8.0 · IGK. Data invalidations from SQL 94, 98 and 100.
  * All reads still go through the existing authenticated RPC / RLS client.
  * This module has no send path. A batch that arrives during a read is drained next. */
 let gymStream=null, gymLeave=Promise.resolve(), gymCalendarUpdate=null;
@@ -45,7 +45,7 @@ function startGymStream(){
         if(view==='menza')plan.set('@menza',['menus']);
         plan.set('@'+actor,['inbox','issues','visits','loans','damage','my_machines',...(view==='profile'?['balance']:[]),'card','profile','preferences']);
         if(['laundry','dryers','home','playstation','sports','games','board','bookings'].includes(view))
-            plan.set('@campus',['calendar','board','sports','games','playstation','laundry','dryers']);
+            plan.set('@campus',['calendar','board',...(view==='board'?['polls']:[]),'sports','games','playstation','laundry','dryers']);
         if(['laundry','dryers'].includes(view))plan.set('@'+view,['schedule']);
         return plan;
     }
@@ -421,7 +421,7 @@ const euros=c=>new Intl.NumberFormat(lang()==='en'?'en-IE':'hr-HR',{style:'curre
 const my=(table,columns,fn=q=>q)=>query(table,columns,q=>fn(q.eq('student_id',account.id)));
 const stateError=(host,again)=>{host.dataset.failed='1';host.replaceChildren(minor(L('Podatke trenutačno nije moguće učitati.','Data is temporarily unavailable.')));if(again)host.append(command(L('Pokušaj ponovno','Try again'),again));};
 function resetStudent(){
- if(view==='profile')$('restored-module')?.replaceChildren();
+ if(view==='profile'||view==='board')$('restored-module')?.replaceChildren();
  pageUpdate=diningRefresh=liveGymRead=null;hasCurrentGym=false;notifyRead++;
  $('student-message')?.remove();$('da-header-notices')?.remove();
  if(scopeOwner&&account?.id!==scopeOwner)drafts.clear();
@@ -433,6 +433,9 @@ function message(text,error=false){
  clearTimeout(a.closeAfter);a.closeAfter=setTimeout(()=>a.remove(),error?8500:4500);
 }
 const writeErrors={
+ POLL_CLOSED:['Glasanje je završilo ili je objava povučena.','Voting has closed or the post was withdrawn.'],
+ POLL_ALREADY_VOTED:['Tvoj je glas već zabilježen.','You have already voted.'],
+ INVALID_POLL_CHOICE:['Provjeri odabrani odgovor.','Check your selection.'],
  ITEM_ALREADY_AVAILABLE:['Predmet je sada dostupan.','This item is available now.'],ROOM_ALREADY_FREE:['Veselica je sada slobodna.','The room is available now.'],
  OWN_VISIT_ACTIVE:['Već koristiš Veselicu.','You are already using the room.'],ISSUES_DISABLED:['Dom trenutno ne prima prijave.','Reports are currently disabled.'],
  INVALID_ISSUE:['Provjeri kategoriju i obavezna polja.','Check the category and required fields.'],ACCESS_DENIED:['Radnja nije dopuštena za ovaj račun.','Action unavailable for this account.'],
@@ -462,6 +465,7 @@ async function reminders(){
  try{const r=await rpc('refresh_my_notifications');if(seq===serial&&r.data>0)void refreshUnread();}finally{reminding=false;}
 }
 function relevantCampus(scope){
+ if(scope==='polls')return view==='board';
  if(scope==='board')return ['board','home'].includes(view);
  if(scope==='calendar')return true;
  if(view==='home'||view===scope)return true;
@@ -495,7 +499,7 @@ async function refreshStudent(changes,valid){
  }else if(view==='menza'){
   if(any('sync','menus'))jobs.push(diningRefresh?.());
  }else{
-  const topics={profile:['profile','card','preferences','payments','custody','loans','visits','balance'],issues:['issues'],board:['board'],playstation:['playstation','visits','calendar','clock'],sports:['sports','loans','damage','calendar','clock'],games:['games','loans','damage','calendar','clock']};
+  const topics={profile:['profile','card','preferences','payments','custody','loans','visits','balance'],issues:['issues'],board:['board','polls'],playstation:['playstation','visits','calendar','clock'],sports:['sports','loans','damage','calendar','clock'],games:['games','loans','damage','calendar','clock']};
   if(full||any(...(topics[view]||[])))jobs.push(pageUpdate?.(changes));
  }
  await Promise.all(jobs);return done;
@@ -565,7 +569,7 @@ async function loadNotifications(){
  const box=$('da-header-notices'),seq=serial,ticket=++notifyRead;
  if(!box?.open)return;
  if(!box.firstChild)box.append(minor(L('Učitavanje…','Loading…')));
- const r=await my('notifications','id,module,event_type,title_hr,title_en,read_at,created_at',q=>(unreadOnly?q.is('read_at',null):q).order('created_at',{ascending:false}).limit(noticeLimit+1));
+ const r=await my('notifications','id,source_id,module,event_type,title_hr,title_en,read_at,created_at',q=>(unreadOnly?q.is('read_at',null):q).order('created_at',{ascending:false}).limit(noticeLimit+1));
  if(seq!==serial||!box.open||ticket!==notifyRead||!ready)return;
  const at=box.scrollTop;
  const title=el('h2','',L('Obavijesti','Notifications'));title.id='st-notice-title';
@@ -585,9 +589,13 @@ async function loadNotifications(){
  else{
   for(const x of r.data.slice(0,noticeLimit)){
    const t=lang()==='en'?x.title_en||x.title_hr:x.title_hr;
-   const dest=x.event_type==='announcement'?'obavijesti-doma.html':x.module==='reception'&&['reported','updated'].includes(x.event_type)?'prijava-problema.html':meta[x.module]?.[2];
+   const dest=x.event_type==='announcement'?'obavijesti-doma.html'+(x.source_id?'#objava-'+x.source_id:''):x.module==='reception'&&['reported','updated'].includes(x.event_type)?'prijava-problema.html':meta[x.module]?.[2];
    const row=el('div','st-notice');row.dataset.new=String(!x.read_at);
    const desc=dest?link('st-target',t,dest):el('strong','',t);
+   if(view==='board'&&x.event_type==='announcement')desc.addEventListener('click',e=>{
+    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;
+    e.preventDefault();box.close();history.replaceState(null,'',dest);void render(true);
+   });
    const wrap=el('div');wrap.append(desc,minor(stamp(x.created_at)));row.append(wrap);
    if(!x.read_at){const read=command(L('Pročitano','Mark read'),()=>mark(read,x.id));row.append(read);}
    box.append(row);
@@ -911,6 +919,11 @@ function setupInventory(host){
  };
 }
 function setupBoard(host){
+ if(window.DormsyBoard){
+  const refresh=()=>pageUpdate?.(new Set(['board']));
+  const vote=(button,id,choice)=>commit(button,'igk_board_vote',{p_id:id,p_choice:choice},L('Glas je zabilježen.','Vote recorded.'),refresh);
+  return window.DormsyBoard.mount({host,L,rpc,stamp,refresh,vote});
+ }
  const p=block(host,L('Objave doma','Residence news')),search=inp('search');search.placeholder=L('Pretraži objave','Search notices');search.setAttribute('aria-label',search.placeholder);
  const pinned=inp('checkbox'),label=el('label','st-check');label.append(pinned,el('span','',L('Samo važne','Important only')));
  const list=el('div');p.append(group(search,label),list);let rows=[],limit=20;
@@ -974,8 +987,10 @@ function statusNode(node,s,rx=false){if(!node)return;node.dataset.state=s.state;
 function panel(host,title,detail){const p=el('section','dc-panel');if(title)p.append(el('h2','',title));if(detail)p.append(el('p','restored-muted',detail));host.append(p);return p;}
 function item(host,title,detail){const a=el('article','restored-item');a.append(el('strong','',title));if(detail!==undefined)a.append(el('small','',detail));host.append(a);return a;}
 function textResult(host,r,empty){if(r.error){host.append(el('p','restored-muted',errState(r.error).text));return false;}if(!Array.isArray(r.data)||!r.data.length){host.append(el('p','restored-muted',empty));return false;}return true;}
-function boardRows(host,r,limit=20){host.replaceChildren();if(!textResult(host,r,L('Trenutno nema novih objava doma.','No residence announcements.')))return;for(const x of r.data.slice(0,limit)){const a=el('article','restored-board-item');a.append(el('strong','',(x.important?'★ ':'')+(lang()==='en'?(x.title_en||x.title_hr):x.title_hr)),el('p','',lang()==='en'?(x.body_en||x.body_hr):x.body_hr),el('small','restored-muted',stamp(x.published_at)));host.append(a);}}
-const boardQuery=()=>query('residence_announcements','title_hr,title_en,body_hr,body_en,important,published_at',q=>q.is('withdrawn_at',null).order('published_at',{ascending:false}).limit(20));
+function boardRows(host,r,limit=20){host.replaceChildren();if(!textResult(host,r,L('Trenutno nema novih objava doma.','No residence announcements.')))return;
+ if(window.DormsyBoard)return window.DormsyBoard.summary(host,r.data.slice(0,limit),L,stamp);
+ for(const x of r.data.slice(0,limit)){const a=el('article','restored-board-item');a.append(el('strong','',(x.important?'★ ':'')+(lang()==='en'?(x.title_en||x.title_hr):x.title_hr)),el('p','',lang()==='en'?(x.body_en||x.body_hr):x.body_hr),el('small','restored-muted',stamp(x.published_at)));host.append(a);}}
+const boardQuery=()=>window.DormsyBoard?query('residence_announcements','id,board_topic,title_hr,title_en,body_hr,body_en,important,published_at,poll_until',q=>q.is('withdrawn_at',null).order('important',{ascending:false}).order('published_at',{ascending:false}).order('id',{ascending:false}).limit(3)):query('residence_announcements','title_hr,title_en,body_hr,body_en,important,published_at',q=>q.is('withdrawn_at',null).order('published_at',{ascending:false}).limit(20));
 const bookingsQuery=()=>query('machine_reservations','id,activity_code,machine_number,booking_date,slot_minute,starts_at,cancelled_at',q=>q.eq('student_id',account.id).is('cancelled_at',null).gte('booking_date',wall().date).order('starts_at').limit(200));
 function drawBookings(host,r,kind){host.replaceChildren();if(r.error){host.append(el('p','restored-muted',unknown().text));return;}const a=(r.data||[]).filter(x=>(!kind||x.activity_code===kind)&&new Date(x.starts_at).getTime()+1800000>Date.now());if(!a.length){host.append(el('p','restored-muted',L('Nema nadolazećih rezervacija.','No upcoming bookings.')));return;}for(const x of a)item(host,`${name(x.activity_code)} · ${x.machine_number}`,`${dateFmt(x.booking_date)} · ${clock(x.slot_minute)}–${clock(x.slot_minute+30)}`);}
 async function home(){const diningLabel=document.querySelector('.menza-home-copy small');if(diningLabel)diningLabel.textContent=L('Današnji jelovnici','Today’s menus');put('restored-greeting',L(`Bok, ${account.firstName}!`,`Hi, ${account.firstName}!`));for(const b of document.querySelectorAll('[data-target]'))b.onclick=()=>location.href=b.dataset.target;const seq=serial;for(const k of modules)statusNode(document.querySelector(`[data-activity="${k}"] .ov-availability`),{text:L('Učitavanje…','Loading…'),state:'unknown'});const board=$('db-board-entries');if(board)board.replaceChildren(el('p','db-empty',L('Učitavanje objava…','Loading announcements…')));const upcoming=$('dorm-upcoming');if(upcoming){upcoming.hidden=true;upcoming.replaceChildren();}const all=modules.map(async k=>{const s=await availability(k);if(seq===serial&&ready)statusNode(document.querySelector(`[data-activity="${k}"] .ov-availability`),s);});const b=boardQuery().then(r=>{if(seq===serial&&ready)boardRows($('db-board-entries'),r,3);});const up=upcomingView(seq);homeTools();await Promise.all([...all,b,up]);}

@@ -1,4 +1,4 @@
-/* Dormsy V2.7.0 · IGK admin */
+/* Dormsy V2.8.0 · IGK admin */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),root=new URL('./',document.currentScript.src),site=document.body.dataset.site,role=document.body.dataset.role,view=document.body.dataset.restoredView;
 const lang=()=>window.DORM_I18N?.language()||'hr',L=(hr,en)=>lang()==='en'?en:hr;
@@ -310,6 +310,9 @@ function modal(t,sub=''){
  app.append(d);d.showModal();return {d,content,foot,error,seq:serial};
 }
 const errors={
+ POLL_CLOSED:['Anketa je već završena ili je povučena.','The poll has ended or was withdrawn.'],
+ INVALID_POLL:['Provjeri trajanje i prijevode ankete.','Check the poll duration and translations.'],
+ INVALID_POLL_CHOICES:['Provjeri odgovore. Svaki mora biti različit.','Enter distinct answers.'],
  STOCK_BELOW_ACTIVE_LOANS:['Količina ne može biti manja od zadužene.','Cannot reduce stock below active loans.'],
  INVALID_ITEM:['Provjeri naziv i količinu.','Check item name and quantity.'],
  STALE_RECORD:['Podaci su promijenjeni. Zatvori prozor i provjeri novo stanje.','Data changed. Close this window and check again.'],
@@ -399,7 +402,7 @@ const scopes={
  staff:['people','shifts','audit'],students:['people','cards'],custody:['cards','people','playstation','inventory'],
  laundry:['laundry','schedule','people'],dryers:['dryers','schedule','people'],closures:['schedule'],newClosure:['schedule'],
  inventory:['inventory','people'],activities:['schedule','inventory','laundry','dryers','playstation','cards'],prices:['schedule'],
- playstation:['playstation','people','schedule'],issues:['issues','people'],board:['board'],menza:['menus'],audit:['audit','shifts','people'],settings:['schedule','people']
+ playstation:['playstation','people','schedule'],issues:['issues','people'],board:['board','polls'],menza:['menus'],audit:['audit','shifts','people'],settings:['schedule','people']
 };
 function connectDesk(){
  const seq=serial,valid=()=>guard(seq)&&!stopped&&!document.hidden;
@@ -897,6 +900,7 @@ function compose(){
  });
 }
 function boardPage(){
+ if(window.DormsyBoard)return window.DormsyBoard.staffPage({host,bar,L,rpc,stamp,reload,action,modal,field,input,choices,check,submit,confirmOp});
  bar.append(action(L('Nova objava','New announcement'),compose,true,'plus'));
  const area=card(host,L('Aktivne objave','Active posts'),'board'),q=input('search',L('Pretraži objave','Search posts')),list=stack();area.append(q,list);
  let offset=0,rows=[];
