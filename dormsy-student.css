@@ -11,8 +11,8 @@ html[data-theme=dark] body[data-role=student]{
  --st-paper:#1d2e3e;--st-wash:#152331;--st-ink:#eff5fa;--st-muted:#b8cadb;--st-line:#3b4e60;
  --st-brand:#325f85;--st-ok:#a8e8ce;--st-okbg:#173d35;--st-warn:#ffd89f;--st-warnbg:#4e3822;
 }
-.st-page,.st-inbox,.st-extras,.st-summary,#st-links,.st-toast{font-family:var(--dorm-font,system-ui,-apple-system,sans-serif);color:var(--st-ink);text-align:left;overflow-wrap:anywhere;line-height:1.45;box-sizing:border-box;min-width:0}
-.st-page *,.st-inbox *,.st-extras *,#st-links *{box-sizing:border-box}
+.st-page,.st-inbox,.st-extras,.st-summary,.st-toast{font-family:var(--dorm-font,system-ui,-apple-system,sans-serif);color:var(--st-ink);text-align:left;overflow-wrap:anywhere;line-height:1.45;box-sizing:border-box;min-width:0}
+.st-page *,.st-inbox *,.st-extras *{box-sizing:border-box}
 .st-page{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
 .st-card,.st-fold{border:1px solid var(--st-line);background:var(--st-paper);border-radius:19px;padding:clamp(16px,2.4vw,25px);min-width:0}
 .st-card h2,.st-inbox h2{color:inherit;margin:0;font-size:1.17rem;line-height:1.3;letter-spacing:-.4px}
@@ -32,7 +32,7 @@ html[data-theme=dark] body[data-role=student]{
 .st-btn:hover{filter:brightness(.96)}
 .st-btn:disabled{opacity:.55;cursor:default}
 .st-btn[aria-busy=true]{cursor:progress}
-.st-page :focus-visible,.st-inbox :focus-visible,#st-links :focus-visible{outline:3px solid #4893d6;outline-offset:3px}
+.st-page :focus-visible,.st-inbox :focus-visible{outline:3px solid #4893d6;outline-offset:3px}
 .st-form{display:grid;gap:14px;min-width:0}
 .st-form>button{justify-self:start}
 .st-field{display:flex;flex-direction:column;gap:6px;min-width:0;font-weight:640;font-size:.9rem}
@@ -69,12 +69,8 @@ html[data-theme=dark] body[data-role=student]{
 .st-toast[data-error=true]{color:var(--st-warn);background:var(--st-warnbg)}
 .st-current-card{display:block;color:var(--st-warn);background:var(--st-warnbg);border-radius:13px;padding:13px 15px;font-size:.9rem;font-weight:650;text-decoration:none;margin-bottom:12px}
 .st-extras{grid-column:1/-1;margin-top:12px}
-#st-links{margin:12px 0 20px}
-#st-links .st-btn{background:var(--st-paper);flex:1 1 auto}
 @media(min-width:820px){
- body[data-restored-view=issues] .st-page,body[data-restored-view=balance] .st-page,body[data-restored-view=profile] .st-page{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
- body[data-restored-view=profile] .st-page #obavijesti{grid-column:2;grid-row:1/4}
- body[data-restored-view=profile] .st-page>.st-actions{grid-column:1}
+ body[data-restored-view=issues] .st-page,body[data-restored-view=profile] .st-page{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
 }
 @media(max-width:600px){
  .st-page .st-actions>select.st-input,.st-page .st-actions>.st-input{flex:1 1 100%}
@@ -100,3 +96,80 @@ body[data-restored-view=home] #gym-stream.st-stream{color:white}
 #zaduzenja,#obavijesti{scroll-margin-block-start:20px}
 @media(min-width:700px){body:not([data-restored-view=home]) #restored-app h1:has(+.st-stream){display:inline-block;margin-right:12px;vertical-align:middle}}
 
+
+/* Student ID on the IGK profile */
+.id-wallet,.id-info{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:14px;min-width:0}
+.id-pass{display:grid;position:relative;isolation:isolate;overflow:hidden;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;border-radius:22px;background:#0d436d;color:#fff;text-align:left;box-shadow:0 10px 22px -12px #0f4569a8}
+.id-pass:before{content:"";grid-area:1/1/3/2;padding-top:58.85%;min-height:196px;box-sizing:border-box;pointer-events:none}
+.id-pass .id-landscape{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.id-head,.id-fields{position:relative;z-index:1}
+.id-head{grid-area:1/1/2/2;display:flex;align-items:center;justify-content:space-between;padding:5.7% 6.3% 0}
+.id-wordmark,.id-site{display:inline-flex;align-items:center;color:#fff;line-height:1}
+.id-wordmark{font-size:clamp(1.15rem,2vw,1.42rem);font-weight:850;letter-spacing:-.7px}
+.id-wordmark svg{height:1.26em;width:1.26em;margin-right:7px}
+.id-site{letter-spacing:.13em;font-weight:750;font-size:.73rem;border:1px solid #ffffff75;border-radius:30px;padding:7px 11px;background:#083b5c4d}
+.id-fields{grid-area:2/1/3/2;display:grid;align-content:center;grid-template-columns:minmax(0,1fr);gap:clamp(13px,1.55vw,21px);padding:4.7% 43% 5.7% 6.3%;font-variant-numeric:tabular-nums}
+.id-fields>div{max-width:100%}
+.id-pass .id-label{display:block;color:#c6ebf7;font-size:clamp(.8rem,1.22vw,.92rem);font-weight:550;line-height:1.35;letter-spacing:.01em;text-transform:none;margin:0 0 4px}
+.id-fields strong{display:block;line-height:1.16;color:#fff;letter-spacing:-.035em;font-weight:750;font-size:clamp(1.4rem,2.4vw,1.92rem)}
+.id-fields strong[data-credit]{font-size:clamp(1.8rem,3vw,2.36rem);font-weight:800}
+.id-fields strong.id-long{font-size:clamp(1.04rem,1.95vw,1.45rem)}
+.id-account{display:flex;flex-direction:column}
+.st-card.id-account>.st-actions{display:grid;grid-template-columns:auto auto;margin-top:auto;padding-top:16px;align-items:stretch}
+.id-account .st-btn,.id-exit .st-btn{flex:auto;padding-inline:10px}
+.id-account .st-btn .id-icon,.id-exit .st-btn .id-icon{margin-right:7px}
+.id-student{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;padding-bottom:5px}
+.id-student .st-sub{margin-top:3px}
+.id-monogram{border-radius:50%;display:grid;place-items:center;width:50px;height:50px;flex:none;color:white;background:linear-gradient(125deg,#194e80,#09848e);font-size:1.05rem;font-weight:750}
+.id-account>.st-line{font-size:.92rem;padding:13px 0;gap:7px}
+.id-account>.st-line .st-sub{margin:2px 0 0}
+.id-icon{display:inline-block;width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.id-fold>summary{display:flex;align-items:center;list-style:none;font-size:.94rem}
+.id-fold>summary .id-icon{margin-right:10px}
+.id-fold>summary::-webkit-details-marker{display:none}
+.id-fold>summary:after{content:'';flex:none;width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 4px 0 auto;opacity:.72}
+.id-fold[open]>summary:after{transform:rotate(-135deg);margin-top:4px}
+.id-fold[open]>summary{border-bottom:1px solid var(--st-line);margin-bottom:12px}
+.id-fold>summary:hover .id-icon{color:var(--st-muted)}
+.id-history{margin-top:14px}
+.id-history>.st-fold{border-radius:12px;background:var(--st-wash);font-size:.89rem}
+body[data-restored-view=profile] .st-page>#obavijesti,body[data-restored-view=profile] .st-page>.st-sub{grid-column:1/-1}
+body[data-restored-view=profile] .st-page>.id-exit{grid-column:1/-1;justify-content:flex-end}
+.id-exit .st-btn{flex:none;padding-inline:16px}
+@media(min-width:820px){
+ body[data-restored-view=profile] .st-page{column-gap:20px}
+}
+@media(min-width:1000px){
+ body[data-restored-view=profile] .st-page{align-items:stretch}
+ .id-wallet,.id-info{display:contents}
+ .id-pass,.id-account{order:1}
+ .id-fold{order:2;align-self:start}
+ #obavijesti.id-fold{order:3}
+ .id-exit{order:4}
+}
+@media(max-width:819px){
+ body[data-restored-view=profile] .st-page{max-width:520px;margin-inline:auto}
+ .id-fields strong{font-size:clamp(1.3rem,6.6vw,1.95rem)}
+ .id-fields strong[data-credit]{font-size:clamp(1.62rem,7.85vw,2.36rem)}
+ .id-fields strong.id-long{font-size:clamp(1rem,4.7vw,1.45rem)}
+}
+@media(max-width:440px){
+ .id-pass{border-radius:17px}
+ .id-head{padding-top:5%}
+ .id-site{font-size:.67rem;padding:6px 9px}
+ .id-fields{gap:12px}
+ .id-label{font-size:.78rem}
+ .id-student{gap:10px}
+ .id-monogram{height:42px;width:42px}
+ .id-account>.st-actions .st-btn{font-size:.82rem;padding-inline:8px}
+ .id-fold>summary{font-size:.89rem}
+}
+@media(prefers-reduced-motion:no-preference){
+ .id-fold>summary:after{transition:transform .18s ease}
+}
+
+@media(max-width:365px){
+ .id-account>.st-actions .st-btn .id-icon{display:none}
+ .id-fields{padding-right:39%}
+ .id-pass .id-label{font-size:.75rem}
+}

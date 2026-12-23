@@ -1,7 +1,10 @@
-/* Dormsy 2.5.0 | IGK, student. Staff and Trsat use their existing entry point. */
+/* Dormsy 2.7.1 | IGK, student. Staff and Trsat use their existing entry point. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),root=new URL('./',document.currentScript.src),site=document.body.dataset.site,role=document.body.dataset.role,view=document.body.dataset.restoredView;
 if(site!=="igk"||role!=="student")return;
+if(['watches','closures','balance'].includes(view)){
+ location.replace(view==='balance'?'profil.html':'mainpage.html');return;
+}
 const lang=()=>window.DORM_I18N?.language()||'hr',L=(hr,en)=>lang()==='en'?en:hr;
 const el=(tag,cls,text)=>{const a=document.createElement(tag);if(cls)a.className=cls;if(text!==undefined)a.textContent=String(text);return a;};
 const btn=(cls,text,fn)=>{const b=el('button',cls,text);b.type='button';b.addEventListener('click',fn);return b;};
@@ -14,7 +17,7 @@ const AUTH_TIMEOUT=12000, DATA_TIMEOUT=8000;
 function timed(task,ms,onTimeout){let timer;return Promise.race([Promise.resolve().then(task),new Promise((_,reject)=>{timer=setTimeout(()=>{if(onTimeout)onTimeout();reject(Object.assign(new Error('REQUEST_TIMEOUT'),{code:'REQUEST_TIMEOUT'}));},Math.max(1,ms));})]).finally(()=>clearTimeout(timer));}
 function readRequest(makeRequest){const abort=new AbortController();return timed(()=>{const q=makeRequest();return typeof q.abortSignal==='function'?q.abortSignal(abort.signal):q;},DATA_TIMEOUT,()=>abort.abort());}
 
-/* V2.5.0 · IGK. Data invalidations from SQL 94, 98 and 100.
+/* V2.7.1 · IGK. Data invalidations from SQL 94, 98 and 100.
  * All reads still go through the existing authenticated RPC / RLS client.
  * This module has no send path. A batch that arrives during a read is drained next. */
 let gymStream=null, gymLeave=Promise.resolve(), gymCalendarUpdate=null;
@@ -33,15 +36,15 @@ function startGymStream(){
     const jitter=(min,range)=>Math.round(min+Math.random()*range);
     function routes(){
         const plan=new Map();
-        if(['gym','home','bookings','closures'].includes(view)){
+        if(['gym','home','bookings'].includes(view)){
             plan.set('state',['occupancy','rules','closures']);
-            if(view!=='closures')plan.set('student:'+actor,['payments','bookings','custody','operations']);
+            plan.set('student:'+actor,['payments','bookings','custody','operations']);
             if(view==='gym')plan.set('day:'+watched,['availability']);
         }
         if(view==='profile')plan.set('student:'+actor,['payments','custody']);
         if(view==='menza')plan.set('@menza',['menus']);
-        plan.set('@'+actor,['inbox','issues','visits','watches','loans','damage','my_machines','balance','card','profile','preferences']);
-        if(['laundry','dryers','home','playstation','sports','games','closures','board','bookings','watches'].includes(view))
+        plan.set('@'+actor,['inbox','issues','visits','loans','damage','my_machines',...(view==='profile'?['balance']:[]),'card','profile','preferences']);
+        if(['laundry','dryers','home','playstation','sports','games','board','bookings'].includes(view))
             plan.set('@campus',['calendar','board','sports','games','playstation','laundry','dryers']);
         if(['laundry','dryers'].includes(view))plan.set('@'+view,['schedule']);
         return plan;
@@ -295,13 +298,10 @@ function headerLabel(node,hr,en,visible){
 }
 function updateHeaderLabels(){
     const header={
-        watches:['Pratim dostupnost','Availability alerts'],
         profile:['Moj profil','My profile'],
         bookings:['Moje rezervacije','My bookings','Sve aktivnosti na jednom mjestu','All your activities in one place'],
         issues:['Prijava problema','Report a problem','Prijavi kvar i prati rješavanje','Report an issue and track its progress'],
-        closures:['Čišćenje i zatvaranja','Cleaning and closures'],
         board:['Oglasna ploča','Noticeboard','Novosti i važne informacije doma','Residence news and updates'],
-        balance:['Saldo kartice','Card balance','Moja evidencija troškova','My spending log'],
         menza:['Menza','Dining','Aktualni jelovnici Studentskog centra Rijeka','Daily menus from Student Centre Rijeka'],
         playstation:['Veselica','Veselica','PlayStation 5 i prostor za druženje','PlayStation 5 and common room'],
         gym:['Teretana','Gym','IGK','IGK']
@@ -421,6 +421,7 @@ const euros=c=>new Intl.NumberFormat(lang()==='en'?'en-IE':'hr-HR',{style:'curre
 const my=(table,columns,fn=q=>q)=>query(table,columns,q=>fn(q.eq('student_id',account.id)));
 const stateError=(host,again)=>{host.dataset.failed='1';host.replaceChildren(minor(L('Podatke trenutačno nije moguće učitati.','Data is temporarily unavailable.')));if(again)host.append(command(L('Pokušaj ponovno','Try again'),again));};
 function resetStudent(){
+ if(view==='profile')$('restored-module')?.replaceChildren();
  pageUpdate=diningRefresh=liveGymRead=null;hasCurrentGym=false;notifyRead++;
  $('student-message')?.remove();$('da-header-notices')?.remove();
  if(scopeOwner&&account?.id!==scopeOwner)drafts.clear();
@@ -448,7 +449,7 @@ async function commit(button,fn,args,success,after){
  let result;try{result=await timed(()=>client.rpc(fn,args),18000);}catch(error){result={error};}
  finally{writing=false;button.disabled=false;button.removeAttribute('aria-busy');fields.forEach(x=>x.disabled=false);}
  if(!ready||session!==serial||owner!==account?.id)return;
- if(result?.error||!result||result.data==null&&fn!=='room_set_watch'){
+ if(result?.error||!result||result.data==null){
   const e=writeErrors[result?.error?.message];
   message(e?L(...e):L('Nema potvrde spremanja. Prije ponovnog slanja provjeri evidenciju.','Save not confirmed. Check your records before retrying.'),true);
   gymStream?.request('sync');return;
@@ -464,7 +465,7 @@ function relevantCampus(scope){
  if(scope==='board')return ['board','home'].includes(view);
  if(scope==='calendar')return true;
  if(view==='home'||view===scope)return true;
- return ['watches','bookings'].includes(view)&&['sports','games','playstation'].includes(scope);
+ return view==='bookings'&&['sports','games','playstation'].includes(scope);
 }
 async function refreshStudent(changes,valid){
  const any=(...k)=>k.some(x=>changes.has(x)),full=any('sync','check');
@@ -488,14 +489,14 @@ async function refreshStudent(changes,valid){
   if(full||any('board'))jobs.push(boardQuery().then(r=>{if(valid())boardRows($('db-board-entries'),r,3);}));
  }else if(view==='bookings'){
   if(full||any('bookings','clock','closures','operations','my_machines','calendar')||(hasCurrentGym&&any('occupancy')))jobs.push(gymCalendarUpdate?.());
-  const h=document.querySelector('.st-extras');if(h&&(full||any('visits','loans','watches','card','custody')))jobs.push(extras(h));
+  const h=document.querySelector('.st-extras');if(h&&(full||any('visits','loans','card','custody')))jobs.push(extras(h));
  }else if(['laundry','dryers'].includes(view)){
   if(full||any('calendar','schedule','clock','my_machines'))jobs.push(Promise.resolve(laundryController?.liveUpdate(full||any('my_machines'))).then(r=>{if(r===false)done=false;}));
  }else if(view==='menza'){
   if(any('sync','menus'))jobs.push(diningRefresh?.());
  }else{
-  const topics={profile:['profile','card','preferences','payments','custody','loans','visits'],issues:['issues'],board:['board'],balance:['balance'],watches:['watches','playstation','sports','games','calendar'],closures:['calendar','clock','closures'],playstation:['playstation','visits','watches','calendar','clock'],sports:['sports','loans','damage','watches','calendar','clock'],games:['games','loans','damage','watches','calendar','clock']};
-  if(full||any(...(topics[view]||[])))jobs.push(pageUpdate?.());
+  const topics={profile:['profile','card','preferences','payments','custody','loans','visits','balance'],issues:['issues'],board:['board'],playstation:['playstation','visits','calendar','clock'],sports:['sports','loans','damage','calendar','clock'],games:['games','loans','damage','calendar','clock']};
+  if(full||any(...(topics[view]||[])))jobs.push(pageUpdate?.(changes));
  }
  await Promise.all(jobs);return done;
 }
@@ -517,9 +518,7 @@ function gymCalendarFile(b){
 function homeTools(){
  const note=$('ov-availability-note');if(!note)return;
  note.textContent=L('Dostupnost prema rezervacijama i evidenciji recepcije.','Availability reflects bookings and reception records.');
- if(!$('st-links')){
-  const tools=group(go(L('Pratim dostupnost','Availability alerts'),'lista-cekanja.html'),go(L('Čišćenje i zatvaranja','Closures'),'zatvaranja.html'),go(L('Saldo kartice','Card balance'),'saldo.html'));
-  tools.id='st-links';note.after(tools);
+ if(!$('st-current')){
   const a=el('div','st-summary');a.id='st-current';a.hidden=true;$('dorm-upcoming')?.before(a);
  }
  void currentSummary();
@@ -547,7 +546,6 @@ async function extras(host){
  }
  if(![loans,room,card].every(yes))area.append(minor(L('Dio evidencije nije dostupan.','Some records are unavailable.')));
  else if(!room.data.length&&!loans.data.length)area.append(minor(L('Nema aktivnih posudbi ni posjeta Veselici.','No active loans or room visits.')));
- area.append(group(go(L('Pratim dostupnost','Availability alerts'),'lista-cekanja.html'),go(L('Zatvaranja','Closures'),'zatvaranja.html')));
  if(location.hash==='#zaduzenja'&&!host.dataset.located){host.dataset.located='1';host.scrollIntoView({block:'start'});}
 }
 
@@ -577,7 +575,11 @@ async function loadNotifications(){
  const toggle=command(unreadOnly?L('Prikaži sve','Show all'):L('Samo nepročitane','Unread only'),()=>{unreadOnly=!unreadOnly;noticeLimit=25;void loadNotifications();});
  toggle.setAttribute('aria-pressed',String(unreadOnly));
  const all=command(L('Pročitaj sve','Mark all as read'),()=>mark(all,null));
- box.append(group(toggle,all,go(L('Postavke','Settings'),'profil.html#obavijesti')));
+ const prefsLink=go(L('Postavke','Settings'),'profil.html#obavijesti');
+ if(view==='profile')prefsLink.addEventListener('click',()=>{
+  box.close();const fold=$('obavijesti');if(fold)fold.open=true;
+ });
+ box.append(group(toggle,all,prefsLink));
  if(!yes(r))box.append(minor(L('Obavijesti nisu dostupne.','Notifications unavailable.')));
  else if(!r.data.length)box.append(minor(unreadOnly?L('Sve si pročitao/la.','All caught up.'):L('Još nema obavijesti.','No notifications yet.')));
  else{
@@ -601,18 +603,53 @@ function savedFields(key,map){
   x.addEventListener('input',()=>{drafts.set(key,Object.fromEntries(Object.entries(map).map(([field,node])=>[field,node.type==='checkbox'?node.checked:node.value])));});
  }
 }
+function profileIcon(kind){
+ const paths={
+  wallet:'M20 9V7a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2m0 0a2 2 0 0 1 2-2h12v4M3 4v14a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-3m1-6h-5a3 3 0 1 0 0 6h5zM16 13h.2',
+  payment:'M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2zM2 9h20M6 15h4',
+  bell:'M19 11c0-5-3-8-7-8s-7 3-7 8v3l-2 3h18l-2-3zM10 20q2 3 4 0M12 3V1',
+  calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4',
+  gym:'M2 10v4m3-8v12m3-10v8m8-8v8m3-10v12m3-8v4M5 12h14',
+  logout:'M9 4H5q-2 0-2 2v12q0 2 2 2h4M9 12h12m-5-5 5 5-5 5'
+ };
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),path=document.createElementNS(ns,'path');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','id-icon');
+ path.setAttribute('d',paths[kind]);svg.append(path);return svg;
+}
+function profileFold(label,icon){
+ const box=fold(label);
+ box.firstChild.prepend(profileIcon(icon));
+ box.classList.add('id-fold');
+ return box;
+}
 function setupProfile(host){
- const top=block(host,L('Moj račun','My account'));
- const tools=group(go(L('Saldo kartice','Card balance'),'saldo.html'),go(L('Teretana','Gym'),'teretana.html'),go(L('Moje rezervacije','My bookings'),'moje-rezervacije.html'));
- const pay=fold(L('Uplate za teretanu','Gym payments'));
- const settings=block(host,L('Obavijesti u aplikaciji','In-app notifications'),L('Odaberi što želiš primati i koliko ranije želiš podsjetnik.','Choose what to receive and when you want reminders.'));
- settings.id='obavijesti';const mount=el('div');settings.append(mount);
- host.append(pay);const exit=command(L('Odjavi se','Sign out'),logout);host.append(group(exit));
+ const wallet=el('div','id-wallet'),info=el('div','id-info');
+ const pass=$('dormsy-id-template').content.firstElementChild.cloneNode(true);
+ pass.querySelector('[data-room-label]').textContent=L('Objekt – soba','Building – room');
+ pass.querySelector('#id-pass-title').textContent=L('Saldo kartice','Card balance');
+ const room=pass.querySelector('[data-room-number]');
+ wallet.append(pass);
+ const balance=setupBalance(wallet,pass.querySelector('[data-credit]'));
+ const top=block(info,L('Moj račun','My account'));top.classList.add('id-account');
+ const tools=group(go(L('Teretana','Gym'),'teretana.html'),go(L('Moje rezervacije','My bookings'),'moje-rezervacije.html'));
+ tools.firstChild.prepend(profileIcon('gym'));tools.lastChild.prepend(profileIcon('calendar'));
+ const pay=profileFold(L('Uplate za teretanu','Gym payments'),'payment');info.append(pay);
+ const settings=profileFold(L('Obavijesti u aplikaciji','In-app notifications'),'bell');
+ settings.id='obavijesti';const mount=el('div');
+ settings.append(minor(L('Odaberi što želiš primati i koliko ranije želiš podsjetnik.','Choose what to receive and when you want reminders.')),mount);
+ const exit=command(L('Odjavi se','Sign out'),logout);exit.prepend(profileIcon('logout'));
+ const foot=group(exit);foot.classList.add('id-exit');
+ host.append(wallet,info,settings,foot);
+ function showPreferences(){
+  if(location.hash!=='#obavijesti')return;
+  settings.open=true;settings.scrollIntoView({block:'start'});
+ }
+ if(location.hash==='#obavijesti')requestAnimationFrame(showPreferences);
  let lastSettings='';
  function drawSettings(value){
   const cfg=JSON.stringify(value);if(cfg===lastSettings||drafts.has('prefs')&&mount.querySelector('form'))return;
   lastSettings=cfg;const form=el('form','st-form'),fields={};
-  for(const [key,hr,en] of [['confirmed','Potvrde rezervacija','Booking confirmations'],['cancelled','Otkazivanja','Cancellations'],['announcement','Nove objave doma','New residence announcements'],['waitlist','Dostupnost Veselice, opreme i igara','Room, equipment and game availability'],['membership','Članarina za teretanu','Gym membership'],['start','Početak termina','Slot starts'],['end','Završetak termina','Slot ends']]){
+  for(const [key,hr,en] of [['confirmed','Potvrde rezervacija','Booking confirmations'],['cancelled','Otkazivanja','Cancellations'],['announcement','Nove objave doma','New residence announcements'],['membership','Članarina za teretanu','Gym membership'],['start','Početak termina','Slot starts'],['end','Završetak termina','Slot ends']]){
    const lab=el('label','st-check'),x=inp('checkbox');x.checked=!!value[key];fields[key]=x;lab.append(x,el('span','',L(hr,en)));form.append(lab);
    if(['start','end'].includes(key)){
     const k=key+'Minutes',time=options((key==='start'?[5,10,15,30]:[5,10,15]).map(n=>[n,n+L(' min prije',' min before')]));
@@ -626,16 +663,24 @@ function setupProfile(host){
   },true);
   form.onsubmit=e=>e.preventDefault();form.append(save);mount.replaceChildren(form);
  }
- return async valid=>{
+ async function readAccount(valid){
   const [pr,card,prefs,payments]=await Promise.all([
    query('profiles','first_name,last_name,card_number,pavilion,room_number',q=>q.eq('id',account.id).limit(1)),custody(),rpc('get_notification_preferences'),
    my('gym_payments','amount_cents,paid_at,method,kind,valid_until',q=>q.order('paid_at',{ascending:false}).limit(20))
   ]);
   if(!valid())return;
   const p=pr.data?.[0]||{};
-  top.replaceChildren(el('h2','',[p.first_name||account.firstName,p.last_name||account.lastName].filter(Boolean).join(' ')),minor(user.email||'IGK'));
-  line(top,L('Studentski dom','Residence'),'IGK');
-  line(top,L('Objekt i soba','Building and room'),[p.pavilion,p.room_number].filter(x=>x!=null&&x!=='').join(' – ')||'—');
+  const first=p.first_name||account.firstName||'',last=p.last_name||account.lastName||'';
+  const identity=el('div','id-student'),avatar=el('span','id-monogram',((first.trim()[0]||'')+(last.trim()[0]||'')).toLocaleUpperCase('hr')||'IGK');
+  avatar.setAttribute('aria-hidden','true');
+  const name=el('div','st-copy');
+  name.append(el('h2','',[first,last].filter(Boolean).join(' ')||L('Moj račun','My account')),minor(user.email||L('Student','Student')));
+  identity.append(avatar,name);
+  const a=String(p.pavilion??'').trim(),b=String(p.room_number??'').trim();
+  room.textContent=a||b?(a||'—')+' – '+(b||'—'):'—';
+  room.classList.toggle('id-long',room.textContent.length>11);
+  top.replaceChildren(identity);
+  line(top,L('Studentski dom','Residence'),'Ivan Goran Kovačić');
   const heldCard=yes(card)&&card.data.length;
   line(top,L('Domska iskaznica','Residence card'),p.card_number||'—',chip(!yes(card)?L('Nepoznato','Unknown'):heldCard?(card.data[0].needs_verification?L('Potrebna provjera','Check with reception'):L('Na recepciji','At reception')):L('Nije zadužena','Not held at reception'),heldCard||!yes(card)?'warm':'ok'));
   top.append(tools);
@@ -645,39 +690,66 @@ function setupProfile(host){
   pay.replaceChildren(pay.firstChild);
   if(!yes(payments)||!payments.data.length)pay.append(minor(!yes(payments)?L('Podaci nisu dostupni.','Data unavailable.'):L('Nema evidentiranih uplata.','No payments recorded.')));
   else for(const x of payments.data)line(pay,x.kind==='month'?L('Članarina','Membership'):L('Jednokratni trening','Single visit'),stamp(x.paid_at)+' · '+(x.method==='cash'?L('Gotovina','Cash'):L('Kartica','Card')),chip(euros(x.amount_cents)));
-  if(location.hash==='#obavijesti'&&!settings.dataset.opened){settings.dataset.opened='1';settings.scrollIntoView();}
+ }
+ // Each source discards only its own stale responses.
+ let ledgerRead=0,profileRead=0;
+ return async(valid,changes)=>{
+  const full=!changes||changes.has('sync')||changes.has('check');
+  const jobs=[];
+  if(full||changes.has('balance')){
+   const n=++ledgerRead;jobs.push(balance(()=>valid()&&n===ledgerRead));
+  }
+  if(full||['profile','card','preferences','payments','custody','loans','visits'].some(k=>changes.has(k))){
+   const n=++profileRead;jobs.push(readAccount(()=>valid()&&n===profileRead));
+  }
+  await Promise.all(jobs);
  };
 }
-function setupBalance(host){
- const main=block(host,L('Moja evidencija','My records'),L('Saldo unosiš ručno. Ovdje bilježiš nadoplate i troškove bez promjene stanja na fizičkoj kartici.','Track your balance manually. These entries do not change the balance on your physical card.'));
- const total=el('div','st-total','—'),form=el('form','st-form'),log=block(host,L('Zadnje promjene','Recent entries'));
+function setupBalance(host,total){
+ const main=profileFold(L('Uredi saldo i pregledaj unose','Edit balance and view entries'),'wallet');
+ host.append(main);
+ main.append(minor(L('Saldo vodiš ručno. Ovi unosi ne mijenjaju stanje na fizičkoj kartici.','This is your personal record. Entries do not change the balance on your physical card.')));
+ const form=el('form','st-form'),log=el('div','id-history');
  const acts={set:L('Postavi stanje','Set balance'),topup:L('Nadoplata','Top-up'),laundry:L('Pranje','Laundry'),dryers:L('Sušenje','Drying')};
  const action=options(Object.entries(acts)),amount=inp('text',10);amount.inputMode='decimal';amount.placeholder='0,00';amount.required=true;
  const error=minor('');error.setAttribute('role','status');
  const button=el('button','st-btn st-primary',L('Zabilježi','Record entry'));button.type='submit';button.disabled=true;
- form.append(field(L('Vrsta unosa','Entry type'),action),field(L('Iznos u eurima','Amount in euros'),amount),button,error);main.append(total,form);
+ form.append(field(L('Vrsta unosa','Entry type'),action),field(L('Iznos u eurima','Amount in euros'),amount),button,error);main.append(form,log);
  let revision=null,prev=null,changed=false;
  form.onsubmit=async e=>{
-  e.preventDefault();if(revision===null)return;
+  e.preventDefault();if(revision===null||writing||button.disabled)return;
   if(changed){changed=false;error.textContent=L('Stanje se promijenilo. Provjeri saldo pa ponovno potvrdi.','The balance has changed. Check it before submitting again.');return;}
   const val=amount.value.trim().replace(',','.'),n=Math.round(Number(val)*100);
   if(!/^\d{1,6}([.]\d{1,2})?$/.test(val)||(!n&&action.value!=='set')){error.textContent=L('Upiši valjan iznos s najviše dvije decimale.','Enter an amount with up to two decimals.');return;}
   if(['dryers','laundry'].includes(action.value)&&n>prev){error.textContent=L('Trošak prelazi upisano stanje.','Amount exceeds recorded balance.');return;}
-  await commit(button,'igk_record_my_balance',{p_expected:revision,p_action:action.value,p_cents:n},L('Promjena je spremljena.','Entry recorded.'),async()=>{amount.value='';error.textContent='';await pageUpdate?.();});
+  await commit(button,'igk_record_my_balance',{p_expected:revision,p_action:action.value,p_cents:n},L('Promjena je spremljena.','Entry recorded.'),async()=>{
+   amount.value='';error.textContent='';changed=false;button.disabled=true;
+   await pageUpdate?.(new Set(['balance']));
+  });
  };
  return async valid=>{
   const r=await rpc('igk_my_balance');if(!valid())return;
-  if(!yes(r)){button.disabled=true;stateError(log,()=>pageUpdate?.());return;}
-  const x=r.data[0];if(revision!==null&&revision!==(x?.revision||0)&&amount.value)changed=true;
+  const x=r.data?.[0];
+  const ok=yes(r)&&(!r.data.length||(Number.isSafeInteger(x?.balance)&&Number.isSafeInteger(x?.revision)));
+  if(!ok){
+   button.disabled=true;total.textContent=L('Nedostupan','Unavailable');total.classList.add('id-long');
+   stateError(log,()=>pageUpdate?.(new Set(['balance'])));return;
+  }
+  if(revision!==null&&revision!==(x?.revision||0)&&amount.value)changed=true;
   revision=x?.revision||0;prev=x?.balance??null;button.disabled=false;
-  total.textContent=x?euros(prev):L('Upiši početno stanje','Enter your starting balance');
+  const display=x?euros(prev).replace('EUR','€'):L('Nije upisan','Not recorded');
+  if(total.textContent!==display)total.textContent=display;
+  total.classList.toggle('id-long',!x||display.length>9);
+  if(!x)action.value='set';
   for(const o of action.options)o.disabled=!x&&o.value!=='set';
-  log.replaceChildren(el('h2','',L('Zadnje promjene','Recent entries')));
-  if(!x)log.append(minor(L('Još nema zapisa.','No entries yet.')));
-  for(const row of r.data)line(log,acts[row.action]+' · '+euros(row.cents),stamp(row.recorded_at),chip(euros(row.balance)));
+  delete log.dataset.failed;log.replaceChildren();
+  if(!x){log.append(minor(L('Za početak upiši stanje s kartice.','Start by entering your card balance.')));return;}
+  const history=fold(L('Zadnje promjene','Recent entries'),!!log.dataset.expanded);
+  history.ontoggle=()=>{if(history.open)log.dataset.expanded='1';else delete log.dataset.expanded;};
+  for(const row of r.data)line(history,acts[row.action]+' · '+euros(row.cents),stamp(row.recorded_at),chip(euros(row.balance)));
+  log.append(history);
  };
 }
-
 function issueCategories(){
  return [['room','Soba','Room'],['internet','Internet','Internet'],['laundry','Praonica','Laundry'],['dryers','Sušilice','Dryers'],['common','Zajednički prostor','Common area'],['veselica','Veselica','Veselica'],['sports','Sportska oprema','Sports equipment'],['games','Društvene igre','Board games'],['other','Ostalo','Other']].map(([key,h,e])=>[key,L(h,e)]);
 }
@@ -736,15 +808,8 @@ function setupIssues(host){
  };
 }
 const itemName=x=>lang()==='en'?x.name_en||x.name_hr:x.name_hr;
-const activeWatches=k=>my('loan_availability_watches','activity_code,item_code,created_at',q=>q.eq('activity_code',k).is('cancelled_at',null).is('notified_at',null));
-function watchButton(k,code,on){
- const b=command(on?L('Isključi obavijest','Stop alert'):L('Obavijesti me','Notify me'),async()=>{
-  const room=k==='playstation',args=room?{p_enabled:!on}:{p_enabled:!on,p_activity:k,p_item:code};
-  await commit(b,room?'room_set_watch':'loan_set_watch',args,on?L('Praćenje je isključeno.','Alert removed.'):L('Pratiš dostupnost. Provjeri postavke obavijesti na profilu.','Alert saved. Check notification preferences in your profile.'),()=>pageUpdate?.());
- },!on);return b;
-}
 function setupRoom(host){
- const status=block(host,L('Dostupnost prostora','Room availability')),body=el('div');status.append(body,minor(L('Za korištenje predaj domsku iskaznicu na recepciji. Nema rezervacija unaprijed. Obavijest o slobodnom prostoru ne čuva mjesto.','Hand in your residence card at reception. No advance booking. An alert does not reserve the room.')),group(go(L('Pratim dostupnost','My alerts'),'lista-cekanja.html'),go(L('Prijavi problem','Report an issue'),'prijava-problema.html?kategorija=veselica')));
+ const status=block(host,L('Dostupnost prostora','Room availability')),body=el('div');status.append(body,minor(L('Za korištenje predaj domsku iskaznicu na recepciji. Nema rezervacija unaprijed.','Hand in your residence card at reception. No advance booking.')),group(go(L('Prijavi problem','Report an issue'),'prijava-problema.html?kategorija=veselica')));
  const games=block(host,L('Igre za PS5','PS5 games')),search=inp('search'),grid=el('div','st-grid');search.placeholder=L('Naziv igre ili žanr','Game title or genre');search.setAttribute('aria-label',search.placeholder);games.append(search,grid);
  const visits=fold(L('Moji posjeti','My visits'));host.append(visits);
  let catalog=[];
@@ -766,8 +831,6 @@ function setupRoom(host){
    const active=x.own_visit_active;
    body.append(el('div','st-total',active?L('Tvoj posjet je u tijeku','Your visit is active'):status[x.status]||'—'));
    if(active)body.append(minor(L('Pri odlasku javi se na recepciju po domsku iskaznicu.','Check out at reception and collect your residence card.')));
-   else if(x.watching||['occupied','closed'].includes(x.status))body.append(group(watchButton('playstation',null,x.watching)));
-   if(x.watching&&x.status==='free')void rpc('room_refresh_watches');
   }
   if(yes(cat)){catalog=cat.data;draw();}else stateError(grid,()=>pageUpdate?.());
   visits.replaceChildren(visits.firstChild);if(!yes(h)||!h.data.length)visits.append(minor(h.error?L('Podaci nisu dostupni.','Data unavailable.'):L('Nema posjeta.','No visits.')));
@@ -781,14 +844,14 @@ function matches(q,...values){
 
 function setupInventory(host){
  const k=view;
- const p=block(host,L('Dostupno za posudbu','Items for loan'),L('Za posudbu se javi recepciji s domskom iskaznicom. Praćenje dostupnosti ne rezervira predmet.','Borrow at reception with your residence card. Availability alerts do not reserve items.'));
+ const p=block(host,L('Dostupno za posudbu','Items for loan'),L('Za posudbu se javi recepciji s domskom iskaznicom.','Borrow at reception with your residence card.'));
  const search=inp('search');search.placeholder=k==='sports'?L('Pronađi opremu','Find equipment'):L('Pronađi igru','Find a game');search.setAttribute('aria-label',search.placeholder);
- const filter=options([['all',L('Sve','All')],['free',L('Dostupno','Available')],['watched',L('Pratim','Watching')],['mine',L('Kod mene','Borrowed')]]);
+ const filter=options([['all',L('Sve','All')],['free',L('Dostupno','Available')],['mine',L('Kod mene','Borrowed')]]);
  filter.setAttribute('aria-label',L('Filtriraj popis','Filter list'));
  const list=el('div','st-grid'),summary=el('div','st-actions');
  p.append(group(search,filter),summary,list);
  const record=fold(L('Moje posudbe','My loans')),damage=fold(L('Prijavi oštećenje','Report damage')),reports=fold(L('Moje prijave oštećenja','My damage reports'));
- host.append(record,damage,reports,group(go(L('Pratim dostupnost','My alerts'),'lista-cekanja.html')));
+ host.append(record,damage,reports);
  const form=el('form','st-form'),select=options([]),description=inp('textarea',500);
  description.required=true;select.required=true;description.rows=3;
  const send=el('button','st-btn st-primary',L('Pošalji prijavu','Send report'));send.type='submit';
@@ -801,20 +864,17 @@ function setupInventory(host){
    description.value='';drafts.delete(draft);drafts.delete(draft+'-item');damage.open=false;reports.open=true;await pageUpdate?.();
   });
  };
- let stock=[],watch=new Set(),counts=new Map(),watchesLoaded=false,stockOK=false;
+ let stock=[],counts=new Map(),stockOK=false;
  const draw=()=>{
   list.replaceChildren();if(!stockOK)return stateError(list,()=>pageUpdate?.());
   const sorted=stock.slice().sort((a,b)=>(counts.has(b.item_code)?1:0)-(counts.has(a.item_code)?1:0)||itemName(a).localeCompare(itemName(b),lang()));
   for(const x of sorted){
-   const code=x.item_code,item=itemName(x),mine=counts.get(code),on=watch.has(code);
+   const code=x.item_code,item=itemName(x),mine=counts.get(code);
    const known=x.mode==='demo'&&x.stock_confirmed&&Number.isInteger(x.available)&&Number.isInteger(x.total),free=known&&x.is_open&&x.available>0;
-   if(!matches(search.value,x.name_hr,x.name_en)||filter.value==='free'&&!free||filter.value==='watched'&&!on||filter.value==='mine'&&!mine)continue;
+   if(!matches(search.value,x.name_hr,x.name_en)||filter.value==='free'&&!free||filter.value==='mine'&&!mine)continue;
    const box=el('article','st-tile');
    box.append(el('strong','',item),chip(!known?L('Količina nije potvrđena','Stock unconfirmed'):!x.is_open?L('Zatvoreno','Closed'):free?L('Dostupno ','Available ')+x.available+' / '+x.total:L('Nema slobodnih','Unavailable'),free?'ok':''));
    if(mine)box.append(chip(L('Kod mene · ','Borrowed · ')+mine,'warm'));
-   if(watchesLoaded&&(on||known&&!free)){
-    const b=watchButton(k,code,on);b.setAttribute('aria-label',b.textContent+' · '+item);box.append(b);
-   }
    list.append(box);
   }
   if(!list.firstChild)list.append(minor(L('Nema predmeta za odabrani prikaz.','No items in this view.')));
@@ -822,23 +882,21 @@ function setupInventory(host){
  filter.onchange=draw;search.oninput=draw;
  let signature='';
  return async valid=>{
-  const [inventory,w,loans,damageLog]=await Promise.all([
-   rpc('loan_availability',{p_activity:k}),activeWatches(k),
+  const [inventory,loans,damageLog]=await Promise.all([
+   rpc('loan_availability',{p_activity:k}),
    my('equipment_loans','item_code,quantity,remaining,started_at,returned_at',q=>q.eq('activity_code',k).order('remaining',{ascending:false}).order('started_at',{ascending:false}).limit(80)),
    my('loan_damage_reports','item_code,description,created_at,resolved_at',q=>q.eq('activity_code',k).order('created_at',{ascending:false}).limit(25))
   ]);
   if(!valid())return;
-  const next=JSON.stringify([inventory.data,w.data,loans.data,damageLog.data]);
-  if(signature===next&&[inventory,w,loans,damageLog].every(yes))return;
-  signature=next;stockOK=yes(inventory);stock=stockOK?inventory.data:[];watchesLoaded=yes(w);
-  watch=new Set((w.data||[]).map(x=>x.item_code));counts=new Map();
+  const next=JSON.stringify([inventory.data,loans.data,damageLog.data]);
+  if(signature===next&&[inventory,loans,damageLog].every(yes))return;
+  signature=next;stockOK=yes(inventory);stock=stockOK?inventory.data:[];
+  counts=new Map();
   const names=new Map(stock.map(x=>[x.item_code,itemName(x)]));
-  if(stock.some(x=>x.is_open&&x.available>0&&watch.has(x.item_code)))void rpc('loan_refresh_watches',{p_activity:k});
   const old=select.value||drafts.get(draft+'-item');
   select.replaceChildren();for(const [v,t] of names){const o=el('option','',t);o.value=v;select.append(o);}
   if(old&&names.has(old))select.value=old;
   send.disabled=!names.size;summary.replaceChildren();
-  if(!watchesLoaded)summary.append(minor(L('Praćenje dostupnosti nije učitano.','Alerts unavailable.')));
   record.replaceChildren(record.firstChild);reports.replaceChildren(reports.firstChild);
   if(!yes(loans))record.append(minor(L('Evidencija nije dostupna.','Records unavailable.')));
   else if(!loans.data.length)record.append(minor(L('Još nema posudbi.','No loans yet.')));
@@ -847,40 +905,9 @@ function setupInventory(host){
    line(record,names.get(x.item_code)||x.item_code,stamp(x.started_at)+' · '+x.quantity+' ×',chip(x.remaining?L('Za vratiti · ','Return · ')+x.remaining:L('Vraćeno','Returned'),x.remaining?'warm':'ok'));
   }
   if(counts.size)summary.append(chip(L('Za vratiti · ','To return · ')+[...counts.values()].reduce((a,b)=>a+b,0),'warm'));
-  if(watch.size)summary.append(chip(L('Pratim · ','Watching · ')+watch.size));
   if(!yes(damageLog)||!damageLog.data.length)reports.append(minor(damageLog.error?L('Prijave nisu dostupne.','Reports unavailable.'):L('Nema prijava.','No reports.')));
   else for(const x of damageLog.data)line(reports,names.get(x.item_code)||x.item_code,x.description+' · '+stamp(x.created_at),chip(x.resolved_at?L('Riješeno','Resolved'):L('Zaprimljeno','Received'),x.resolved_at?'ok':'warm'));
   draw();
- };
-}
-function setupWatches(host){
- const top=block(host,L('Moje obavijesti o dostupnosti','My availability alerts'),L('Kad se prostor ili predmet oslobodi, stiže jednokratna obavijest u aplikaciji. Preuzimanje je na recepciji.','Receive a one-time in-app alert when the room or an item becomes available. Check in at reception.'));
- const list=el('div');top.append(list);
- const actions=group(...['playstation','sports','games'].map(k=>go(name(k),meta[k][2])),go(L('Postavke obavijesti','Notification settings'),'profil.html#obavijesti'));top.append(actions);
- return async valid=>{
-  const keys=['sports','games'];
-  const [room,prefs,...other]=await Promise.all([rpc('room_availability'),rpc('get_notification_preferences'),...keys.map(async k=>{
-    const w=await activeWatches(k);
-    const stock=w.data?.length?await rpc('loan_availability',{p_activity:k}):{data:[]};
-    return {k,w,stock};
-  })]);
-  if(!valid())return;list.replaceChildren();
-  let total=0;
-  if(prefs.data?.waitlist===false)list.append(chip(L('Obavijesti o dostupnosti su isključene u profilu.','Availability notifications are disabled in your profile.'),'warm'));
-  const r=room.data?.[0];
-  if(r?.watching){total++;line(list,'Veselica',r.status==='free'?L('Slobodno','Available'):L('Čekaš obavijest','Alert pending'),watchButton('playstation',null,true));if(r.status==='free')void rpc('room_refresh_watches');}
-  for(const {k,w,stock} of other){
-   const items=stock.data||[];
-   let check=false;
-   for(const x of w.data||[]){
-    const match=items.find(a=>a.item_code===x.item_code);total++;
-    if(match?.is_open&&match?.available>0)check=true;
-    line(list,match?itemName(match):name(k),stamp(x.created_at),watchButton(k,x.item_code,true));
-   }
-   if(check)void rpc('loan_refresh_watches',{p_activity:k});
-  }
-  if(room.error||other.some(x=>x.w.error||x.stock.error))list.append(minor(L('Dio praćenja nije učitan.','Some alerts could not be loaded.')));
-  else if(!total)list.append(minor(L('Još ništa ne pratiš. Na zauzetom predmetu ili Veselici odaberi „Obavijesti me”.','No active alerts. Choose “Notify me” for an unavailable room or item.')));
  };
 }
 function setupBoard(host){
@@ -905,35 +932,14 @@ function setupBoard(host){
   rows=r.data;draw();
  };
 }
-function setupClosures(host){
- const p=block(host,L('Raspored za idućih 7 dana','Next 7 days'),L('Vrijeme je prikazano prema zagrebačkoj vremenskoj zoni.','Times are shown in the Zagreb time zone.'));
- const choose=options([['',L('Sve aktivnosti','All activities')],...modules.map(k=>[k,name(k)])]),list=el('div');
- p.append(field(L('Aktivnost','Activity'),choose),list);
- const reason={cleaning:L('Čišćenje','Cleaning'),fault:L('Kvar','Fault'),maintenance:L('Održavanje','Maintenance'),other:L('Zatvoreno','Closed')};
- let rows=[];
- function draw(){
-  list.replaceChildren();
-  for(const x of rows.filter(x=>!choose.value||x.activity_code===choose.value)){
-   const active=Date.parse(x.starts_at)<=Date.now();
-   line(list,name(x.activity_code)+' · '+(reason[x.reason]||reason.other),stamp(x.starts_at)+' – '+stamp(x.ends_at),chip(active?L('U tijeku','In progress'):L('Uskoro','Upcoming'),active?'warm':''));
-  }
-  if(!list.firstChild)list.append(minor(L('Nema najavljenih zatvaranja za odabrani prikaz.','No closures scheduled for this selection.')));
- }
- choose.onchange=draw;
- return async valid=>{
-  const d=wall().date,r=await rpc('activity_closure_schedule',{p_from:d,p_through:add(d,6)});
-  if(!valid())return;if(!yes(r))return stateError(list,()=>pageUpdate?.());
-  rows=r.data.filter(x=>Date.parse(x.ends_at)>Date.now()).sort((x,y)=>Date.parse(x.starts_at)-Date.parse(y.starts_at));draw();
- };
-}
 async function studentPage(host){
  if(scopeOwner!==account.id){drafts.clear();scopeOwner=account.id;}
- const create={issues:setupIssues,profile:setupProfile,playstation:setupRoom,sports:setupInventory,games:setupInventory,board:setupBoard,balance:setupBalance,watches:setupWatches,closures:setupClosures}[view];
+ const create={issues:setupIssues,profile:setupProfile,playstation:setupRoom,sports:setupInventory,games:setupInventory,board:setupBoard}[view];
  if(!create)return stateError(host);
  const page=el('div','st-page');host.append(page);
  const update=create(page),seq=serial;let version=0;
- pageUpdate=async()=>{const n=++version,valid=()=>ready&&seq===serial&&host.contains(page)&&n===version;
-  try{await update(valid);}catch(e){if(valid())message(L('Dio podataka nije učitan. Pokušaj ponovno.','Some data could not be loaded. Try again.'),true);}
+ pageUpdate=async changes=>{const n=++version,valid=()=>ready&&seq===serial&&host.contains(page)&&(view==='profile'||n===version);
+  try{await update(valid,changes);}catch(e){if(valid())message(L('Dio podataka nije učitan. Pokušaj ponovno.','Some data could not be loaded. Try again.'),true);}
  };
  const progress=minor(L('Učitavanje…','Loading…'));progress.setAttribute('role','status');page.prepend(progress);
  await pageUpdate();progress.remove();
