@@ -135,12 +135,12 @@ window.renderDomGymMembership=async function(host,api){
  const durations=el('div','gym-choices da-gym-duration');durations.id='gym-duration';schedule.append(durations);
  const entitlement=el('p','gym-banner');entitlement.id='gym-entitlement';entitlement.setAttribute('aria-live','polite');schedule.append(entitlement);
  const scheduleBar=el('div','da-gym-schedule-bar');const scheduleTitle=el('h3','');
- const first=btn('dc-btn',L('Prvi slobodan termin','First available slot'),findFirst);first.id='gym-first-free';scheduleBar.append(scheduleTitle,first);schedule.append(scheduleBar);
+ scheduleBar.append(scheduleTitle);schedule.append(scheduleBar);
  const slots=el('div','da-gym-schedule');slots.id='gym-booking-slots';schedule.append(slots);
  const selection=el('div','da-gym-selection');selection.id='gym-selection';schedule.append(selection);
  const reserve=btn('dc-btn primary',L('Potvrdi rezervaciju','Confirm booking'),openConfirm);reserve.id='gym-reserve';selection.append(reserve);
  const status=el('p','gym-status da-gym-notice');status.id='gym-booking-status';status.setAttribute('role','status');schedule.append(status);
- const note=el('p','gym-muted',L('Broj slobodnih mjesta odnosi se na cijelo odabrano trajanje. Prvi slobodan termin pretražuje danas, sutra i prekosutra. Rezervaciju potvrđuje server.','Free places refer to the full selected duration. First available searches today and the next two days. The server confirms bookings.'));schedule.append(note);
+ const note=el('p','gym-muted',L('Broj slobodnih mjesta odnosi se na cijelo odabrano trajanje. Rezervaciju potvrđuje server.','Free places refer to the full selected duration. The server confirms bookings.'));schedule.append(note);
  const tools=el('div','gym-actions da-gym-refresh');const updated=el('span','gym-muted');updated.id='gym-last-refresh';updated.setAttribute('role','status');
  const refresh=btn('dc-btn',L('Osvježi podatke','Refresh data'),()=>{void load();});refresh.id='gym-refresh';tools.append(refresh,updated);schedule.append(tools);
  const ownPanel=panel(L('Moji treninzi','My workouts'),true);const ownList=el('div','da-gym-own-list');ownList.id='gym-own-bookings';ownPanel.append(ownList);
@@ -162,7 +162,7 @@ window.renderDomGymMembership=async function(host,api){
  host.append(root);
  let loading=false,queued=false,day=wall().date,duration=90,picked=null,confirmation=null,cancelTarget=null,loadedToday=null,payments=null,bookings=null;
  const schedules=new Map();
- let revision=0, finding=false, periodicOK=true;
+ let revision=0, periodicOK=true;
  function chooseDate(d){
   if(blocked()||d===day)return;
   revision++;day=d;picked=null;notices.delete(owner);schedules.clear();
@@ -239,7 +239,7 @@ window.renderDomGymMembership=async function(host,api){
   drawTimer();
  }
  timerInterval=setInterval(drawTimer,1000);
- const blocked=()=>loading||finding||pending.has(owner)||!alive();
+ const blocked=()=>loading||pending.has(owner)||!alive();
  const kind=()=>duration===120?'single':'month';
  const showNotice=()=>{const n=notices.get(owner),op=pending.get(owner);
   for(const [node,scope] of [[status,'book'],[ownNotice,'cancel']]){
@@ -332,7 +332,7 @@ window.renderDomGymMembership=async function(host,api){
   durations.replaceChildren();for(const n of [60,90,120]){const b=btn('dc-btn',`${n} min${n===120?' · '+L('jednokratno','single visit'):''}`,()=>{duration=n;picked=null;notices.delete(owner);drawControls();});b.dataset.duration=String(n);b.disabled=blocked();b.setAttribute('aria-pressed',String(n===duration));durations.append(b);}
   scheduleTitle.textContent=dateFmt(day,{dateStyle:'full'});
   const permission=allowed(day);entitlement.textContent=loading?loadingText():permission.text;entitlement.dataset.allowed=String(permission.ok&&!loading);
-  first.disabled=blocked()||!payments||!bookings||loadedToday!==now||![now,add(now,1),add(now,2)].some(d=>allowed(d).ok);
+
   const rows=schedules.get(day);slots.replaceChildren();
   if(loading)slots.append(el('p','gym-muted',loadingText()));else if(!rows||loadedToday!==now)slots.append(el('p','gym-muted',unavailable()));else for(const x of rows){
    const run=freeRun(day,x.slot_minute);const enabled=!blocked()&&!!run;const b=btn('da-gym-slot','',()=>{if(!blocked()&&freeRun(day,x.slot_minute)){picked=x.slot_minute;notices.delete(owner);drawControls();}});b.dataset.minute=String(x.slot_minute);b.dataset.state=x.status;b.disabled=!enabled;b.setAttribute('aria-pressed',String(picked===x.slot_minute&&enabled));
@@ -344,30 +344,6 @@ window.renderDomGymMembership=async function(host,api){
   if(picked!==null&&freeRun(day,picked)){info.append(el('small','gym-muted',L('Odabrani trening','Selected workout')),el('strong','',`${dateFmt(day)} · ${clock(picked)} – ${clock(picked+duration)}`),el('small','gym-muted',`${duration} min · ${kind()==='month'?L('Članarina','Membership'):L('Jednokratna uplata','Single visit')}`));}
   else info.append(el('strong','',L('Odaberi početak treninga','Choose a workout start')),el('small','gym-muted',L('Rezervirat ćeš jedno mjesto za cijeli trening.','You will reserve one place for the entire workout.')));
   reserve.disabled=blocked()||picked===null||!freeRun(day,picked);selection.append(info,reserve);refresh.disabled=blocked();syncCancelButtons();showNotice();
- }
- // Read only the displayed day in the background. Search other days on demand.
- async function findFirst(){
-  if(blocked()||!payments||!bookings)return;
-  const today=wall().date;
-  finding=true;revision++;drawControls();
-  try{
-   for(let i=0;i<3;i++){
-    const d=add(today,i);if(!allowed(d).ok)continue;
-    const [r]=await Promise.allSettled([rpc('gym_availability',{p_date:d})]);
-    if(!alive())return;
-    if(wall().date!==today){queued=true;return;}
-    const rows=readSchedule(r);schedules.set(d,rows);
-    if(!rows){message('Nije moguće potvrditi najraniji termin. Osvježi podatke.','Cannot confirm the earliest slot. Refresh data.','warning');return;}
-    const x=rows.find(row=>freeRun(d,row.slot_minute));
-    if(x){
-     day=d;picked=x.slot_minute;api.stream?.watchDay(d);
-     message('Pronađen je prvi slobodan termin. Potvrdi ako ti odgovara.','First available slot found. Confirm if it suits you.');return;
-    }
-   }
-   message('Nema dostupnog termina za odabrano trajanje i pravo korištenja.','No slot fits the selected duration and payment entitlement.','warning');
-  }finally{
-   finding=false;if(alive()){drawControls();if(queued){queued=false;void load();}}
-  }
  }
  function canCancel(b){return !!b&&b.status==='booked'&&Date.parse(b.starts_at)>Date.now();}
  function syncCancelButtons(){for(const b of ownList.querySelectorAll('button[data-cancel-id]'))b.disabled=blocked()||!canCancel(bookings?.find(x=>x.id===b.dataset.cancelId));}
@@ -433,7 +409,7 @@ window.renderDomGymMembership=async function(host,api){
  const validPayment=p=>['month','single'].includes(p.kind)&&validDate(p.valid_from)&&(p.kind==='single'?p.valid_until===null:validDate(p.valid_until)&&p.valid_until>p.valid_from);
  async function load(){
   if(!alive()||dialog.open||cancelDialog.open)return;
-  if(loading||finding){queued=true;return;}
+  if(loading){queued=true;return;}
   loading=true;revision++;const today=wall().date;
   if(day<today||day>add(today,2)||loadedToday&&today!==loadedToday){day=today;picked=null;}
   api.stream?.watchDay(day);const ds=[day];
