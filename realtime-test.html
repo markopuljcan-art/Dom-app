@@ -1,7 +1,9 @@
 <!doctype html>
 <html lang="hr">
-<head>
-<meta charset="utf-8">
+<head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha384-8fRKBDojOYMTzAqFSad/w6SE7zWSmTs08xVlkC+kDA/UqZRKhhEaYD+quUJnXj5D'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'">
+
+
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
@@ -11,8 +13,8 @@
 *{box-sizing:border-box}body{margin:0;padding:24px 16px}main{max-width:680px;margin:6vh auto 0}header{margin-bottom:20px}h1{font-size:clamp(25px,5vw,36px);letter-spacing:-.04em;margin:8px 0}p{line-height:1.55}.eyebrow{font-size:12px;letter-spacing:.11em;text-transform:uppercase;font-weight:650;color:#637487}.card{background:white;border:1px solid #dfe4ea;border-radius:20px;padding:22px;box-shadow:0 6px 26px #16283a09;margin-bottom:16px}.row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 0;border-bottom:1px solid #e6eaef}.row:last-child{border-bottom:0}.row:first-child{padding-top:0}.value{text-align:right;font-size:14px;font-weight:650;overflow-wrap:anywhere;max-width:65%}.ok{color:#14764c}.bad{color:#b43e33}.wait{color:#8e611b}.sub{color:#607080;font-size:14px}.topic{font-size:13px;font-family:ui-monospace,SFMono-Regular,monospace;overflow-wrap:anywhere;background:#eef2f6;border-radius:9px;padding:11px 12px}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}button,a{font:inherit;min-height:44px;padding:11px 16px;border:1px solid #cad4de;border-radius:12px;text-decoration:none;color:inherit;display:inline-flex;align-items:center;justify-content:center}button{background:#50687d;color:white;border:0;cursor:pointer}button:disabled{opacity:.55;cursor:default}#message{font-size:14px;min-height:1.5em;margin:0}#last{font-variant-numeric:tabular-nums}footer{font-size:12px;color:#637487;margin-top:18px}strong{font-weight:650}@media(prefers-color-scheme:dark){:root{background:#131c25;color:#e3eaf0}.card{background:#202b36;border-color:#374653}.row{border-color:#374653}.sub,.eyebrow,footer{color:#9eafbf}.topic{background:#151e27}.ok{color:#78d5a5}.bad{color:#ffaaa0}.wait{color:#eac082}button{background:#526e86}a{border-color:#52606b}}
 </style>
 <script defer src="dormsy-connection.js?v=24812"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script defer src="v21-auth/config.js?v=212"></script>
+<script defer src="supabase-2.121.0.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p"></script>
+<script defer src="v21-auth/config.js?v=212"></script><script defer src="dormsy-guard-283.js" integrity="sha384-A3/xiCsuS40jrFNk5EjILVD76yQdMu4pAP7/c41+agW7nLHm7Utm7LJcHKx5+qr2"></script>
 </head>
 <body>
 <main>
@@ -66,6 +68,7 @@
     subscription = client.auth.onAuthStateChange((e) => { if (e === 'SIGNED_OUT') setTimeout(invalidateSession,0); }).data.subscription;
   }
   async function connect() {
+    if (!window.DormsySecurity) return;
     if (busy || window.DormsyConnection?.offline) return;
     const run = ++generation; busy=true; verified=false; $('retry').disabled=true;
     const removing = disconnect(); seen.clear(); display('count','0'); display('last','—'); display('received','Čeka poruku','wait');
