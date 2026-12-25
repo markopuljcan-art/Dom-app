@@ -1,0 +1,17 @@
+{
+  "name": "Dormsy",
+  "short_name": "Dormsy",
+  "lang": "hr",
+  "description": "Rezervacije, obavijesti i usluge studentskog doma na jednom mjestu.",
+  "id": "/Dom-app/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#176a91",
+  "background_color": "#eaf6fc",
+  "icons": [
+    { "src": "dormsy-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "dormsy-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "dormsy-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
