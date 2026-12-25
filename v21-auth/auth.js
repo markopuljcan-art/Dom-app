@@ -76,11 +76,11 @@
     const cfg=window.DOM_AUTH_CONFIG;
     let url;
     try {url=new URL(cfg?.url);if(url.protocol!=='https:'||!url.hostname.endsWith('.supabase.co')||url.hostname.includes('your-project')||url.username||url.password||url.pathname!=='/'||url.search||url.hash||!validKey(cfg.key))throw Error();}catch{notify('config');return false;}
-    if(!window.supabase?.createClient){notify('sdk');return false;}
+    if(!window.DormsySecurity||!window.supabase?.createClient){notify('sdk');return false;}
     try{sessionStorage.setItem(storageKey+'-check','1');sessionStorage.removeItem(storageKey+'-check');}catch{notify('storage');return false;}
-    client=window.supabase.createClient(url.origin,cfg.key,{auth:{storage:sessionStorage,storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+    if(!window.DormsySecurity)throw Error('SECURITY_INIT');client=window.supabase.createClient(url.origin,cfg.key,{auth:{storage:sessionStorage,storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
     // Do not call async SDK methods inside the auth-state callback.
-    client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'&&mode==='account'&&!busy){generation++;redirectLogin('expired');}});
+    window.DormsySecurity.attach(client);client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'&&mode==='account'&&!busy){generation++;redirectLogin('expired');}});
     return true;
   }
   async function endSession(){try{const {error}=await client.auth.signOut({scope:'local'});return !error;}catch{return false;}finally{clearLocal();}}
@@ -123,7 +123,7 @@
     $('login-form').addEventListener('submit',async e=>{
       e.preventDefault();if(busy||offline())return;setBusy(true);notify('','signing');
       const password=$('password').value;$('password').value='';$('password').type='password';$('show-password').setAttribute('aria-pressed','false');
-      try{const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password});if(error){notify(!error.status||error.status>=500?'network':'invalid');return;}await check({login:true});}
+      try{const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password});if(error){notify(!error.status||error.status>=500?'network':'invalid');return;}window.DormsySecurity.reset();await check({login:true});}
       catch{notify('network');}finally{setBusy(false);}
     });
     if(['denied','expired','logoutError'].includes(reason)){notify(reason);setBusy(false);}else check({login:true});
