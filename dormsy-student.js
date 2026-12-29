@@ -499,7 +499,7 @@ async function refreshStudent(changes,valid){
  }else if(view==='menza'){
   if(any('sync','menus'))jobs.push(diningRefresh?.());
  }else{
-  const topics={profile:['profile','card','preferences','payments','custody','loans','visits','balance'],issues:['issues'],board:['board','polls'],playstation:['playstation','visits','calendar','clock'],sports:['sports','loans','damage','calendar','clock'],games:['games','loans','damage','calendar','clock']};
+  const topics={profile:['inbox','profile','card','preferences','payments','custody','loans','visits','balance'],issues:['issues'],board:['board','polls'],playstation:['playstation','visits','calendar','clock'],sports:['sports','loans','damage','calendar','clock'],games:['games','loans','damage','calendar','clock']};
   if(full||any(...(topics[view]||[])))jobs.push(pageUpdate?.(changes));
  }
  await Promise.all(jobs);return done;
@@ -569,7 +569,7 @@ async function loadNotifications(){
  const box=$('da-header-notices'),seq=serial,ticket=++notifyRead;
  if(!box?.open)return;
  if(!box.firstChild)box.append(minor(L('Učitavanje…','Loading…')));
- const r=await my('notifications','id,source_id,module,event_type,title_hr,title_en,read_at,created_at',q=>(unreadOnly?q.is('read_at',null):q).order('created_at',{ascending:false}).limit(noticeLimit+1));
+ const r=await my('notifications','id,source_id,module,event_type,event_key,title_hr,title_en,read_at,created_at',q=>(unreadOnly?q.is('read_at',null):q).order('created_at',{ascending:false}).limit(noticeLimit+1));
  if(seq!==serial||!box.open||ticket!==notifyRead||!ready)return;
  const at=box.scrollTop;
  const title=el('h2','',L('Obavijesti','Notifications'));title.id='st-notice-title';
@@ -589,9 +589,14 @@ async function loadNotifications(){
  else{
   for(const x of r.data.slice(0,noticeLimit)){
    const t=lang()==='en'?x.title_en||x.title_hr:x.title_hr;
-   const dest=x.event_type==='announcement'?'obavijesti-doma.html'+(x.source_id?'#objava-'+x.source_id:''):x.module==='reception'&&['reported','updated'].includes(x.event_type)?'prijava-problema.html':meta[x.module]?.[2];
+   const rent=x.module==='reception'&&x.event_key?.startsWith('rent107:');
+   const dest=rent?'profil.html#racuni-'+x.source_id:x.event_type==='announcement'?'obavijesti-doma.html'+(x.source_id?'#objava-'+x.source_id:''):x.module==='reception'&&['reported','updated'].includes(x.event_type)?'prijava-problema.html':meta[x.module]?.[2];
    const row=el('div','st-notice');row.dataset.new=String(!x.read_at);
    const desc=dest?link('st-target',t,dest):el('strong','',t);
+   if(rent&&view==='profile')desc.addEventListener('click',e=>{
+    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;
+    e.preventDefault();box.close();history.replaceState(null,'',dest);$('racuni')?.dispatchEvent(new Event('rent-focus'));
+   });
    if(view==='board'&&x.event_type==='announcement')desc.addEventListener('click',e=>{
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;
     e.preventDefault();box.close();history.replaceState(null,'',dest);void render(true);
@@ -613,6 +618,7 @@ function savedFields(key,map){
 }
 function profileIcon(kind){
  const paths={
+  invoice:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6m-6 4h6m-6 4h3',
   wallet:'M20 9V7a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2m0 0a2 2 0 0 1 2-2h12v4M3 4v14a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-3m1-6h-5a3 3 0 1 0 0 6h5zM16 13h.2',
   payment:'M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2zM2 9h20M6 15h4',
   bell:'M19 11c0-5-3-8-7-8s-7 3-7 8v3l-2 3h18l-2-3zM10 20q2 3 4 0M12 3V1',
@@ -630,6 +636,67 @@ function profileFold(label,icon){
  box.classList.add('id-fold');
  return box;
 }
+function rentPanel(host){
+ const box=profileFold(L('Moji računi','My invoices'),'invoice');
+ box.id='racuni';box.style.gridColumn='1/-1';box.style.scrollMarginTop='92px';
+ const list=el('div','rent-stack'),seq=serial,uid=account.id;
+ const alive=()=>ready&&seq===serial&&uid===account?.id&&box.isConnected;
+ let version=0,last='',located=false;
+ const status=minor('');status.setAttribute('role','status');
+ box.append(minor(L('Računi za smještaj · Iznos i rok prema izvornom računu.','Accommodation invoices · Amount and due date from the original invoice.')),list,status);
+ host.append(box);
+ const month=d=>dateFmt(d,{month:'long',year:'numeric'}).replace(/^./u,x=>x.toLocaleUpperCase('hr'));
+ const locate=()=>{
+  if(!alive()||!/^#racuni(?:-|$)/.test(location.hash))return;
+  box.open=true;
+  const target=document.getElementById(location.hash.slice(1));
+  const node=target&&box.contains(target)?target:box;
+  requestAnimationFrame(()=>{if(alive())node.scrollIntoView({block:'center'});});
+ };
+ box.addEventListener('rent-focus',locate);
+ async function download(x,button){
+  if(!alive()||button.disabled)return;
+  button.disabled=true;const original=button.textContent;
+  button.textContent=L('Preuzimanje…','Downloading…');status.textContent='';
+  try{
+   if(x.path!=='igk/'+x.id+'.pdf'||x.bytes>5242880||x.bytes<100)throw Error();
+   const r=await timed(()=>client.storage.from('dormsy-igk-rent').download(x.path),30000);
+   if(r.error||!r.data||r.data.size!==x.bytes)throw Error();
+   const bytes=new Uint8Array(await r.data.arrayBuffer());
+   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+   if(digest!==x.digest||String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error();
+   if(!alive()||!button.isConnected)return;
+   const tmp=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+   const a=el('a');a.href=tmp;a.download='Dormsy-'+x.start.slice(0,7)+'.pdf';box.append(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(tmp),30000);
+  }catch{
+   if(alive()){status.textContent=L('Preuzimanje nije uspjelo. Provjeri vezu ili dostupnost računa.','Download failed. Check your connection or invoice availability.');void read(alive);}
+  }finally{button.disabled=false;button.textContent=original;}
+ }
+ async function read(valid){
+  const n=++version,r=await rpc('igk_rent_mine');
+  if(!valid()||!alive()||n!==version)return;
+  if(!yes(r)){last='';return stateError(list,()=>read(alive));}
+  const fingerprint=JSON.stringify(r.data);
+  if(last===fingerprint)return;
+  last=fingerprint;list.replaceChildren();delete list.dataset.failed;
+  if(!r.data.length)list.append(minor(L('Još nema računa za smještaj.','No accommodation invoices yet.')));
+  for(const x of r.data){
+   const b=command(L('Preuzmi PDF','Download PDF'),()=>download(x,b),true);
+   b.setAttribute('aria-label',b.textContent+' · '+month(x.start));
+   const item=el('article','rent-entry');item.id='racuni-'+x.id;
+   const copy=el('div','st-copy');
+   copy.append(el('strong','',month(x.start)),minor(L('Račun ','Invoice ')+x.number+' · '+L('Izdano ','Issued ')+dateFmt(x.issued)),
+    minor(L('Razdoblje ','Period ')+dateFmt(x.start)+' – '+dateFmt(x.end)));
+   const total=el('div','rent-total');
+   total.append(el('strong','',euros(x.cents)),minor(L('Rok plaćanja ','Due ')+dateFmt(x.due)));
+   item.append(copy,total,b);list.append(item);
+  }
+  if(!located){located=true;locate();}
+ }
+ return read;
+}
+
 function setupProfile(host){
  const wallet=el('div','id-wallet'),info=el('div','id-info');
  const pass=$('dormsy-id-template').content.firstElementChild.cloneNode(true);
@@ -647,7 +714,9 @@ function setupProfile(host){
  settings.append(minor(L('Odaberi što želiš primati i koliko ranije želiš podsjetnik.','Choose what to receive and when you want reminders.')),mount);
  const exit=command(L('Odjavi se','Sign out'),logout);exit.prepend(profileIcon('logout'));
  const foot=group(exit);foot.classList.add('id-exit');
- host.append(wallet,info,settings,foot);
+ host.append(wallet,info);
+ const readRent=rentPanel(host);
+ host.append(settings,foot);
  function showPreferences(){
   if(location.hash!=='#obavijesti')return;
   settings.open=true;settings.scrollIntoView({block:'start'});
@@ -704,6 +773,7 @@ function setupProfile(host){
  return async(valid,changes)=>{
   const full=!changes||changes.has('sync')||changes.has('check');
   const jobs=[];
+  if(full||changes.has('inbox'))jobs.push(readRent(valid));
   if(full||changes.has('balance')){
    const n=++ledgerRead;jobs.push(balance(()=>valid()&&n===ledgerRead));
   }

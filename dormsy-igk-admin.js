@@ -67,7 +67,7 @@ async function query(table,columns,fn=q=>q){try{// Custody links inherit residen
  const fields=links?columns+',card_custody!inner(residence_id)':columns;
  const {data,error}=await readRequest(()=>fn(client.from(table).select(fields).eq(links?'card_custody.residence_id':'residence_id',site)));return error?{error}:{data};}catch(error){return {error};}}
 
-const pages={"home": ["admin.html", "Pregled", "Overview"], "finance": ["admin-financije.html", "Financije", "Finances"], "stats": ["admin-statistika.html", "Statistika doma", "Residence statistics"], "students": ["admin-studenti.html", "Studenti", "Students"], "staff": ["admin-djelatnici.html", "Zaposlenici", "Staff"], "custody": ["admin-iskaznice.html", "Domske iskaznice", "Residence cards"], "activities": ["admin-aktivnosti.html", "Aktivnosti", "Activities"], "prices": ["admin-cjenik.html", "Cjenik", "Price list"], "inventory": ["admin-inventar.html", "Inventar", "Inventory"], "gym": ["admin-teretana.html", "Teretana", "Gym"], "laundry": ["admin-praonica.html", "Praonica", "Laundry"], "dryers": ["admin-susilice.html", "Sušilice", "Dryers"], "playstation": ["admin-veselica.html", "Veselica", "Veselica"], "closures": ["admin-zatvaranja.html", "Čišćenje i zatvaranja", "Cleaning and closures"], "newClosure": ["admin-novo-zatvaranje.html", "Novo zatvaranje", "New closure"], "issues": ["admin-prijave.html", "Prijave problema", "Issue reports"], "board": ["admin-objave.html", "Oglasna ploča", "Noticeboard"], "menza": ["admin-menza.html", "Menza", "Dining"], "audit": ["admin-evidencija.html", "Evidencija promjena", "Activity log"], "settings": ["admin-postavke.html", "Postavke naselja", "Residence settings"]};
+const pages={"rent":["admin-racuni.html","Računi za smještaj","Accommodation invoices"],"home": ["admin.html", "Pregled", "Overview"], "finance": ["admin-financije.html", "Financije", "Finances"], "stats": ["admin-statistika.html", "Statistika doma", "Residence statistics"], "students": ["admin-studenti.html", "Studenti", "Students"], "staff": ["admin-djelatnici.html", "Zaposlenici", "Staff"], "custody": ["admin-iskaznice.html", "Domske iskaznice", "Residence cards"], "activities": ["admin-aktivnosti.html", "Aktivnosti", "Activities"], "prices": ["admin-cjenik.html", "Cjenik", "Price list"], "inventory": ["admin-inventar.html", "Inventar", "Inventory"], "gym": ["admin-teretana.html", "Teretana", "Gym"], "laundry": ["admin-praonica.html", "Praonica", "Laundry"], "dryers": ["admin-susilice.html", "Sušilice", "Dryers"], "playstation": ["admin-veselica.html", "Veselica", "Veselica"], "closures": ["admin-zatvaranja.html", "Čišćenje i zatvaranja", "Cleaning and closures"], "newClosure": ["admin-novo-zatvaranje.html", "Novo zatvaranje", "New closure"], "issues": ["admin-prijave.html", "Prijave problema", "Issue reports"], "board": ["admin-objave.html", "Oglasna ploča", "Noticeboard"], "menza": ["admin-menza.html", "Menza", "Dining"], "audit": ["admin-evidencija.html", "Evidencija promjena", "Activity log"], "settings": ["admin-postavke.html", "Postavke naselja", "Residence settings"]};
 const pending=()=>({text:L('U pripremi','Pending'),state:'unknown'}),unknown=()=>({text:L('Nema podataka','Status unavailable'),state:'unknown'}),closed=()=>({text:L('Zatvoreno','Closed'),state:'closure'});
 function errState(e){return /ACTIVITY_NOT_AVAILABLE|RULES_NOT_CONFIGURED|GYM_DISABLED|GYM_NOT|ROOM_DISABLED|NOT_CONFIGURED|ROOM_NOT_AVAILABLE|GYM_NOT_AVAILABLE|ACTIVITY_DISABLED/i.test(e?.message||'')?pending():unknown();}
 async function machineSummary(k){let r=await rpc('machine_availability_now',{p_activity:k});let label=L('slobodno sada','free now');if(r.error&&['PGRST202','42883'].includes(r.error.code)){let {date,minute}=wall();let slot=(Math.floor(minute/30)+1)*30;if(slot===1440){date=add(date,1);slot=0;}r=await rpc('machine_availability',{p_activity:k,p_date:date});if(!r.error){r.data=(r.data||[]).filter(x=>x.slot_minute===slot);label=L(`slobodno u ${clock(slot)}`,`free at ${clock(slot)}`);if(date!==wall().date)label+=L(' sutra',' tomorrow');}}if(r.error)return errState(r.error);const a=r.data;if(!Array.isArray(a)||!a.length)return pending();const count=a.filter(x=>x.status==='free').length;return {text:L(`${count} od ${a.length} ${label}`,`${count} of ${a.length} ${label}`),state:count?'free':a.every(x=>x.status==='blocked')?'closure':'busy'};}
@@ -200,6 +200,7 @@ const host=$('restored-module'),bar=$('fast'),warning=$('warning');
 const path=k=>pages[k]?.[0]||pages.home[0],label=k=>pages[k]?L(pages[k][1],pages[k][2]):k==='sports'?L('Sportska oprema','Sports equipment'):k==='games'?L('Društvene igre','Board games'):k;
 const activities=['laundry','dryers','gym','playstation','sports','games'];
 const icons={
+ rent:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6m-6 4h6m-6 4h3',
  finance:'M3 5h18v14H3zM3 10h18M6 15h4',
  staff:'M9 6V3h6v3M3 6h18v14H3zM3 11q9 5 18 0M12 12v4',
  activities:'M2 12h5l4-9 4 18 3-9h4',
@@ -396,7 +397,7 @@ function setMode(){
  let dark=false;try{dark=localStorage.getItem('dom-app-login-theme')==='dark';}catch{}
  document.documentElement.dataset.theme=dark?'dark':'light';
 }
-const scopes={
+const scopes={rent:['people'],
  home:['laundry','dryers','playstation','people','cards','expenses','issues','inventory','schedule','shifts'],
  finance:['people','expenses','shifts'],stats:['laundry','dryers','playstation','cards','issues','inventory'],gym:['people','shifts','expenses','schedule'],
  staff:['people','shifts','audit'],students:['people','cards'],custody:['cards','people','playstation','inventory'],
@@ -475,6 +476,7 @@ function connectDesk(){
 
 const captions={
  home:['Stanje u domu i financije teretane','Residence status and gym finances'],
+ rent:['Privatna dostava računa studentima IGK-a','Private delivery to IGK residents'],
  finance:['Uplate, storna i evidentirani troškovi teretane','Gym payments, reversals and recorded expenses'],
  stats:['Korištenje usluga i opreme u odabranom razdoblju','Use of services and equipment over the selected period'],
  students:['Podaci o studentima, domskim iskaznicama i članarinama','Student details, residence cards and memberships'],
@@ -508,7 +510,7 @@ function header(){
  const toggle=action(L('Izbornik','Menu'),()=>{const open=menu.classList.toggle('expanded');toggle.setAttribute('aria-expanded',String(open));});
  toggle.id='toggle';toggle.setAttribute('aria-controls','sections');toggle.setAttribute('aria-expanded','false');menu.classList.remove('expanded');
  nav.append(toggle,window.DORM_I18N.languageControl(),theme,action(L('Odjava','Sign out'),logout,false,'exit'));
- for(const [h,keys] of [[L('Upravljanje','Management'),['home','finance','stats','audit']],
+ for(const [h,keys] of [[L('Upravljanje','Management'),['home','finance','rent','stats','audit']],
   [L('Dom','Residence'),['students','staff','custody','issues','board']],
   [L('Usluge','Services'),['gym','laundry','dryers','playstation','inventory','menza']],
   [L('Organizacija','Organisation'),['activities','prices','closures','settings']]]){
@@ -1291,6 +1293,10 @@ async function startPage(){
     if(!last||changes.has('clock')){host.replaceChildren();await diningView(host);last=Date.now();}
     else if(changes.has('menus')||changes.has('sync')||Date.now()-last>600000){await diningRefresh?.();last=Date.now();}
    };
+   }else if(view==='rent'){
+   const seq=serial;
+   update=window.DormsyRentAdmin({client,rpc,L,el,btn,host,tools,stack,tag,row,card,minor,eur,stamp,dateFmt,timed,
+    valid:()=>guard(seq),toast});
   }else update=({home:dashboard,finance:financePage,stats:statsPage,gym:gymPage,audit:auditPage,students:directory,staff:directory,custody:custodyPage,inventory:inventoryPage,activities:activitiesPage,prices:pricesPage,settings:settingsPage,playstation:roomPage,issues:issuesPage,closures:closuresPage,newClosure:newClosurePage,laundry:devices,dryers:devices,board:boardPage})[view]();
   await reload('sync');
  }catch(e){if(ready)warn(L('Modul nije dostupan. Provjeri je li prenesen cijeli paket.','Module unavailable. Check that the entire update was uploaded.'));}
