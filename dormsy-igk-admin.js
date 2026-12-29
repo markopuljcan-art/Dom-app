@@ -1,4 +1,4 @@
-/* Dormsy V2.8.0 · IGK admin */
+/* Dormsy V2.9.0.1 · IGK admin */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),root=new URL('./',document.currentScript.src),site=document.body.dataset.site,role=document.body.dataset.role,view=document.body.dataset.restoredView;
 const lang=()=>window.DORM_I18N?.language()||'hr',L=(hr,en)=>lang()==='en'?en:hr;
@@ -20,12 +20,35 @@ function gateMsg(hr,en,retry=false){put('restored-gate-msg',L(hr,en));$('restore
 function login(reason=''){hide();const u=new URL('index.html',root);if(reason)u.searchParams.set('reason',reason);location.replace(u.href);}
 function dest(a){return new URL((a.residenceId==='trsat'?'trsat/':'')+({student:'mainpage.html',reception:'recepcija.html',admin:'admin.html'}[a.role]),root).href;}
 function validKey(k){if(typeof k!=='string')return false;if(/^sb_publishable_[A-Za-z0-9_-]+$/.test(k))return !k.includes('REPLACE_ME');try{let p=k.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(p.padEnd(Math.ceil(p.length/4)*4,'='))).role==='anon';}catch{return false;}}
-function init(){const c=window.DOM_AUTH_CONFIG;try{const u=new URL(c.url);if(u.protocol!=='https:'||!u.hostname.endsWith('.supabase.co')||u.pathname!=='/'||u.search||u.hash||u.username||u.password||!validKey(c.key))throw Error();sessionStorage.setItem(sk+'-check','1');sessionStorage.removeItem(sk+'-check');if(!window.DormsySecurity)throw Error('SECURITY_INIT');client=window.supabase.createClient(u.origin,c.key,{auth:{storage:sessionStorage,storageKey:sk,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});window.DormsySecurity.attach(client);client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'&&!signingOut){serial++;login('expired');}});return true;}catch{gateMsg('Prijava nije dostupna. Provjeri konfiguraciju i vezu.','Authentication unavailable. Check your connection and configuration.',true);return false;}}
+// The session marker binds a temporary form to a single login. Only the server
+// checks the user, active role and permissions. Never persist files or tokens here.
+let rentPage=null, rentKey=null;
+function sessionMarker(s){
+ try{
+  const data=s.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+  const {sub,session_id}=JSON.parse(atob(data.padEnd(Math.ceil(data.length/4)*4,'=')));
+  return uuid(sub)&&sub===s.user.id&&uuid(session_id)?sub+'/'+session_id:null;
+ }catch{return null;}
+}
+function dropRent(){
+ const page=rentPage;
+ rentPage=null;
+ page?.update.dispose?.();
+}
+function authEvent(event,s){
+ if(signingOut)return;
+ if(event==='SIGNED_OUT'){serial++;login('expired');return;}
+ if(view==='rent'&&rentPage&&['SIGNED_IN','TOKEN_REFRESHED','USER_UPDATED'].includes(event)
+   &&(!rentPage.key||rentPage.key!==sessionMarker(s))){
+  serial++;hide();setTimeout(retry,0);
+ }
+}
+function init(){const c=window.DOM_AUTH_CONFIG;try{const u=new URL(c.url);if(u.protocol!=='https:'||!u.hostname.endsWith('.supabase.co')||u.pathname!=='/'||u.search||u.hash||u.username||u.password||!validKey(c.key))throw Error();sessionStorage.setItem(sk+'-check','1');sessionStorage.removeItem(sk+'-check');if(!window.DormsySecurity)throw Error('SECURITY_INIT');client=window.supabase.createClient(u.origin,c.key,{auth:{storage:sessionStorage,storageKey:sk,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});window.DormsySecurity.attach(client);client.auth.onAuthStateChange(authEvent);return true;}catch{gateMsg('Prijava nije dostupna. Provjeri konfiguraciju i vezu.','Authentication unavailable. Check your connection and configuration.',true);return false;}}
 async function logout(){signingOut=true;serial++;hide();gateMsg('Odjava…','Signing out…');let ok=false;try{ok=!(await timed(()=>client.auth.signOut({scope:'local'}),AUTH_TIMEOUT)).error;}catch{}finally{try{sessionStorage.removeItem(sk);}catch{}login(ok?'':'logoutError');}}
 async function verify(){
  const seq=++serial,deadline=Date.now()+AUTH_TIMEOUT;
  const check=task=>timed(task,Math.max(1,deadline-Date.now()));
- hide();
+ hide(true);
  if(window.DormsyConnection?.offline || navigator.onLine===false){
   gateMsg('Nema internetske veze. Provjeri Wi-Fi ili mobilne podatke.','No internet connection. Check your Wi-Fi or mobile data.',true);
   void window.DormsyConnection?.checkFailure();
@@ -40,16 +63,43 @@ async function verify(){
   const {data:a,error:ae}=await check(()=>client.rpc('get_my_account'));
   if(seq!==serial)return;if(ae)throw ae;
   if(!a||a.status!=='ok'||a.id!==ud.user.id||!roles.includes(a.role)||!['igk','trsat'].includes(a.residenceId)){await logout();return;}
-  if(a.role!==role||a.residenceId!==site){location.replace(dest(a));return;}
+  if(a.role!==role||a.residenceId!==site){hide();location.replace(dest(a));return;}
+  let checkedHistory=null;
+  if(view==='rent'){
+   rentKey=sessionMarker(session.data.session);
+   if(rentPage&&(!rentKey||rentPage.key!==rentKey||rentPage.owner!==a.id))dropRent();
+   if(rentPage){
+    // SQL 107 also checks the active server session. Do not mount a previous
+    // form until this check succeeds. Reuse its result to refresh history.
+    checkedHistory=await check(rentPage.update.checkAccess);
+    if(seq!==serial)return;
+    if(checkedHistory.error||!Array.isArray(checkedHistory.data)){
+     const e=checkedHistory.error||new Error('ACCESS_DENIED');
+     if(e.message==='ACCESS_DENIED'||e.code==='42501'||[401,403].includes(e.status))dropRent();
+     throw e;
+    }
+   }
+  }
   account=a;user=ud.user;ready=true;
   wire=connectDesk();
   if(wire)await wire.begin();
   if(seq!==serial||!ready)return;
+  if(rentPage&&checkedHistory){
+   const page=rentPage;
+   page.seq=seq;update=page.update;
+   header();host.append(page.node);
+   page.paused=false;
+   page.update.resume(checkedHistory);
+   put('updated',L('Provjera · ','Checked · ')+timeOf(Date.now()));
+   show();
+   window.scrollTo({top:page.top,behavior:'instant'});
+   return;
+  }
   show();void startPage();
   if(seq===serial&&ready)show();
  }catch(error){
   if(seq!==serial)return;
-  hide();
+  hide(true);
   const timeout=error?.code==='REQUEST_TIMEOUT';
   gateMsg(timeout?'Provjera računa traje predugo. Pokušaj ponovno.':'Provjera računa trenutačno nije dostupna. Pokušaj ponovno.',
           timeout?'Account verification timed out. Try again.':'Account verification is temporarily unavailable. Try again.',true);
@@ -282,7 +332,17 @@ const ok=r=>r&&!r.error&&Array.isArray(r.data);
 const searchHint=()=>L('Ime, prezime, broj domske ili objekt-soba','First name, last name, card or building-room');
 const guard=seq=>seq===serial&&ready&&account?.role==='admin'&&account?.residenceId==='igk';
 let wire=null,update=null,machine=null,busy=false,dialog=null,cycle=0,diningRefresh=null;
-function hide(){
+function hide(temporary=false){
+ if(rentPage){
+  if(temporary&&rentPage.key&&!signingOut&&rentPage.update.suspend){
+   if(!rentPage.paused){
+    rentPage.top=window.scrollY;
+    rentPage.paused=true;rentPage.update.suspend();
+   }
+  }else dropRent();
+ }
+ rentKey=null;
+ refreshing=false;
  ready=false;cycle++;wire?.stop();wire=null;machine?.hide();machine=null;update=null;diningRefresh=null;
  dismiss(true);host.replaceChildren();bar.replaceChildren();$('notice')?.remove();warning.hidden=true;
  app.hidden=true;gate.hidden=false;
@@ -1294,9 +1354,12 @@ async function startPage(){
     else if(changes.has('menus')||changes.has('sync')||Date.now()-last>600000){await diningRefresh?.();last=Date.now();}
    };
    }else if(view==='rent'){
-   const seq=serial;
+   dropRent();
+   const page={owner:account.id,key:rentKey,seq:serial,paused:false};
    update=window.DormsyRentAdmin({client,rpc,L,el,btn,host,tools,stack,tag,row,card,minor,eur,stamp,dateFmt,timed,
-    valid:()=>guard(seq),toast});
+    valid:()=>rentPage===page&&!page.paused&&guard(page.seq),toast});
+   page.node=host.firstElementChild;page.update=update;
+   rentPage=page;
   }else update=({home:dashboard,finance:financePage,stats:statsPage,gym:gymPage,audit:auditPage,students:directory,staff:directory,custody:custodyPage,inventory:inventoryPage,activities:activitiesPage,prices:pricesPage,settings:settingsPage,playstation:roomPage,issues:issuesPage,closures:closuresPage,newClosure:newClosurePage,laundry:devices,dryers:devices,board:boardPage})[view]();
   await reload('sync');
  }catch(e){if(ready)warn(L('Modul nije dostupan. Provjeri je li prenesen cijeli paket.','Module unavailable. Check that the entire update was uploaded.'));}
@@ -1308,7 +1371,7 @@ window.addEventListener('dormsy:offline',()=>{if(!ready&&!signingOut){serial++;g
 window.addEventListener('dorm-language-change',()=>{if(ready&&!busy){dismiss();void startPage();if(wire)wire.redraw();}});
 window.addEventListener('pagehide',()=>{serial++;hide();});
 window.addEventListener('pageshow',e=>{if(e.persisted)retry();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){serial++;hide();}else retry();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){serial++;hide(true);}else retry();});
 const alias=location.hash.slice(1);
 if(view==='home'&&alias!=='home'&&Object.prototype.hasOwnProperty.call(pages,alias)){location.replace(path(alias));return;}
 setMode();if(init())verify();

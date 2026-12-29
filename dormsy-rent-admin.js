@@ -4,7 +4,17 @@
 const moduleURL=new URL('./dormsy-rent-reader.mjs?v=2900',document.currentScript.src).href;
 window.DormsyRentAdmin=({client,rpc,L,el,btn,host,tools,stack,tag,row,card,minor,eur,stamp,dateFmt,timed,valid,toast})=>{
  const main=el('div','rent107');host.append(main);
- const alive=()=>valid()&&main.isConnected;
+ // Keep the original file inputs and local review in this document's memory.
+ // Stop starting work while hidden, including between steps of a confirmed upload.
+ let hold=null,wake=null,disposed=false;
+ const alive=()=>!disposed&&valid()&&main.isConnected;
+ async function foreground(){
+  while(hold)await hold;
+  return alive();
+ }
+ function release(){
+  const done=wake;hold=wake=null;done?.();
+ }
  const button=(t,f,p=false)=>btn('d-btn'+(p?' d-primary':''),t,()=>{if(alive())f();});
  const importBox=card(main,L('Pripremi račune','Prepare invoices'),'rent');
  const pickers=el('div','rent-pickers');
@@ -19,7 +29,7 @@ window.DormsyRentAdmin=({client,rpc,L,el,btn,host,tools,stack,tag,row,card,minor
  const explain=el('details','rent-help');explain.append(el('summary','',L('Kako provjeriti primatelja?','How do I verify a recipient?')),
   minor(L('Za pojedinačni račun provjeri identitet u službenoj evidenciji doma. Iz te evidencije prepiši OIB i broj domske ili ID profila. Ako postoji više studenata istog imena, upotrijebi provjereni popis.','For individual invoices use the residence’s independent record to check the student and enter the registered OIB and residence card number or profile ID. For identical names use a verified roster.')),
   minor(L('Za skupni uvoz pripremi CSV u UTF-8 s dva stupca. Prvi red mora biti oib;broj_iskaznice ili oib;student_id. Student_id je UUID profila u Dormsyju. Zadrži početne nule i izostavi prazne retke.','Use a UTF-8 CSV with exactly two columns. The header must be oib;broj_iskaznice or oib;student_id. Student_id is the Dormsy profile UUID. Keep leading zeros.')),
-  minor(L('Preglednik uspoređuje podatke lokalno. Ne sprema popis ni zasebni OIB. Izvorni PDF sadrži osobne podatke. Ako zatvoriš ili sakriješ karticu, ponovi pregled prije nastavka.','The browser matches locally. It does not store the roster or a separate OIB. The original PDF contains personal data. If you leave this tab, repeat the review to resume.')));
+  minor(L('Preglednik uspoređuje podatke lokalno. Ne sprema popis ni zasebni OIB. Izvorni PDF sadrži osobne podatke. Možeš prijeći u drugi prozor i vratiti se. Odabir se briše pri osvježavanju, zatvaranju stranice ili odjavi.','The browser matches locally. It does not store the roster or a separate OIB. The original PDF contains personal data. You can switch windows and return. Reloading, leaving the page or signing out clears your selection.')));
  const scan=button(L('Provjeri račune','Check invoices'),inspect,true),reset=button(L('Očisti odabir','Clear selection'),()=>{pdfs.value='';csv.value='';clear();});
  const progress=el('progress');progress.hidden=true;progress.setAttribute('aria-label',L('Napredak','Progress'));
  const message=minor('');message.setAttribute('role','status');
@@ -71,8 +81,9 @@ window.DormsyRentAdmin=({client,rpc,L,el,btn,host,tools,stack,tag,row,card,minor
    reader=await import(moduleURL);
    const rosterFile=csv.files[0];if(rosterFile?.size>3000000)throw Error('CSV');
    const records=rosterFile?reader.roster(await rosterFile.text()):null;
+   if(!await foreground()||round!==r)return;
    const lookup=await rpc('igk_rent_directory');
-   if(!alive()||round!==r)return;
+   if(!await foreground()||round!==r)return;
    if(lookup.error||!Array.isArray(lookup.data))throw Error('ACCESS_DENIED');
    people=lookup.data;registry=reader.directory(people);
    const buckets=new Map();
@@ -80,11 +91,11 @@ window.DormsyRentAdmin=({client,rpc,L,el,btn,host,tools,stack,tag,row,card,minor
     if(buckets.has(k)){reject(buckets.get(k),'REPEAT');reject(x,'REPEAT');}else buckets.set(k,x);
    }
    for(const f of files){
-    if(!alive()||round!==r)return;
+    if(!await foreground()||round!==r)return;
     const x={file:f};data.push(x);
     try{
      Object.assign(x,await reader.readInvoice(f));
-     if(!alive()||round!==r)return;
+     if(!await foreground()||round!==r)return;
      const same=records?[]:people.filter(p=>reader.matchInvoice(x,{mode:'student_id',ref:p.id},registry));
      if(records){
       x.person=reader.matchInvoice(x,records.get(x.oid),registry);
@@ -157,13 +168,13 @@ window.DormsyRentAdmin=({client,rpc,L,el,btn,host,tools,stack,tag,row,card,minor
  async function publish(x){
   const p=x.person;
   const body={p_student:p.id,p_person:p.person,p_card:p.card??null,p_digest:x.digest};
-  const guard=()=>{if(!alive()||navigator.onLine===false)throw Error('OFFLINE');};
-  guard();
+  const guard=async()=>{if(!await foreground()||navigator.onLine===false)throw Error('OFFLINE');};
+  await guard();
   const f=await x.file.arrayBuffer();if(await reader.hash(f)!==x.digest)throw Error('HASH');
-  guard();
+  await guard();
   const prepared=await rpc('igk_rent_prepare',{...body,p_no:x.number,p_issued:x.issued,p_start:x.start,p_end:x.end,p_due:x.due,p_cents:x.cents,p_bytes:f.byteLength});
   if(prepared.error)throw prepared.error;
-  const d=prepared.data;guard();
+  const d=prepared.data;await guard();
   if(d?.state==='sent')return L('Već dostavljeno','Already delivered');
   if(!d||d.path!=='igk/'+d.id+'.pdf'||!['draft','uploaded'].includes(d.state))throw Error();
   const bucket=client.storage.from('dormsy-igk-rent');
@@ -171,10 +182,10 @@ window.DormsyRentAdmin=({client,rpc,L,el,btn,host,tools,stack,tag,row,card,minor
    const stored=await timed(()=>bucket.upload(d.path,new Blob([f],{type:'application/pdf'}),{contentType:'application/pdf',upsert:false,cacheControl:'0'}),60000);
    if(stored.error)throw stored.error;
   }
-  guard();
+  await guard();
   const actual=await timed(()=>bucket.download(d.path),45000);
   if(actual.error||actual.data?.size!==f.byteLength||await reader.hash(await actual.data.arrayBuffer())!==x.digest)throw Error('HASH');
-  guard();const published=await rpc('igk_rent_publish',{...body,p_id:d.id});
+  await guard();const published=await rpc('igk_rent_publish',{...body,p_id:d.id});
   if(published.error||published.data!==true)throw published.error||Error();
   return L('Dostavljeno','Delivered');
  }
@@ -186,7 +197,7 @@ window.DormsyRentAdmin=({client,rpc,L,el,btn,host,tools,stack,tag,row,card,minor
   const pause=button(L('Zaustavi nakon tekućih slanja','Stop after current uploads'),()=>{stop=true;pause.disabled=true;});
   preview.append(pause);
   const worker=async()=>{
-   while(alive()&&offset<jobs.length&&!stop){
+   while(await foreground()&&offset<jobs.length&&!stop){
     const x=jobs[offset++];x.error='';
     try{x.sent=await publish(x);x.selected=false;}
     catch(e){x.selected=false;x.error=errors[e.message]||L('Nema potvrde. Provjeri evidenciju prije ponavljanja.','No confirmation. Check history before retrying.');
@@ -197,16 +208,20 @@ window.DormsyRentAdmin=({client,rpc,L,el,btn,host,tools,stack,tag,row,card,minor
   try{await Promise.all([worker(),worker()]);}
   finally{
    pause.remove();lock(false);
-   if(alive()){
+   if(await foreground()){
     const n=jobs.filter(j=>j.sent).length;
     const t=L('Potvrđena dostava ','Delivery confirmed ')+n+' / '+jobs.length;
     notify(t,n!==jobs.length);result.textContent=t;draw();skip=0;search.value='';void log();
    }
   }
  }
+ const queryHistory=()=>rpc('igk_rent_history',{p_search:search.value.trim(),p_skip:skip});
  async function log(){
-  const t=++logToken,r=await rpc('igk_rent_history',{p_search:search.value.trim(),p_skip:skip});
+  const t=++logToken,r=await queryHistory();
   if(!alive()||t!==logToken)return;
+  renderHistory(r);
+ }
+ function renderHistory(r){
   recent.replaceChildren();nav.replaceChildren();
   if(r.error||!Array.isArray(r.data)){recent.append(minor(L('Evidencija nije dostupna. Provjeri SQL 107 i prijavu.','History unavailable. Check SQL 107 and your session.')));return;}
   if(!r.data.length)recent.append(minor(L('Nema računa za prikaz.','No invoices to show.')));
@@ -217,7 +232,7 @@ window.DormsyRentAdmin=({client,rpc,L,el,btn,host,tools,stack,tag,row,card,minor
     const remove=button(x.sent_at?L('Povuci','Withdraw'):L('Odustani od nacrta','Discard draft'),async()=>{
      if(locked||!window.confirm(x.person+' · '+x.invoice_no+'\n'+L('Povući račun? Već preuzete kopije ostaju na uređajima.','Withdraw this invoice? Previously downloaded copies remain on devices.')))return;
      remove.disabled=true;
-     const s=await rpc('igk_rent_withdraw',{p_id:x.id});if(!alive())return;
+     const s=await rpc('igk_rent_withdraw',{p_id:x.id});if(!await foreground())return;
      toast(s.data===true?L('Račun je povučen.','Invoice withdrawn.'):L('Povlačenje nije potvrđeno. Provjeri evidenciju.','Not confirmed. Check history.'),s.data!==true);
      if(s.data===true){const entry=data.find(k=>k.number===x.invoice_no&&k.start===x.period_start);if(entry){entry.sent='';entry.selected=false;entry.error=L('Povučen','Withdrawn');tick.checked=false;draw();}}
      void log();
@@ -228,6 +243,22 @@ window.DormsyRentAdmin=({client,rpc,L,el,btn,host,tools,stack,tag,row,card,minor
   pages(nav,skip>0,r.data.length>20,d=>{skip+=d*20;void log();},skip/20+1);
  }
  search.oninput=()=>{clearTimeout(logTimer);logTimer=setTimeout(()=>{if(alive()){skip=0;void log();}},300);};
- return async (_valid,changes)=>{if(!locked&&['sync','check'].some(k=>changes.has(k)))await log();};
+ const update=async (_valid,changes)=>{if(!locked&&['sync','check'].some(k=>changes.has(k)))await log();};
+ update.checkAccess=queryHistory;
+ update.suspend=()=>{
+  if(hold||disposed)return;
+  hold=new Promise(resolve=>{wake=resolve;});
+  clearTimeout(logTimer);logToken++;
+  recent.replaceChildren();nav.replaceChildren();
+ };
+ update.resume=r=>{
+  if(disposed)return;
+  renderHistory(r);release();
+ };
+ update.dispose=()=>{
+  disposed=true;clearTimeout(logTimer);logToken++;
+  pdfs.value='';csv.value='';clear();main.remove();release();
+ };
+ return update;
 };
 })();
