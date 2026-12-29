@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const moduleURL=new URL('./dormsy-rent-reader.mjs?v=2900',document.currentScript.src).href;
-window.DormsyRentAdmin=({client,rpc,L,el,btn,host,tools,stack,tag,row,card,minor,eur,stamp,dateFmt,timed,valid,toast})=>{
+window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,minor,eur,stamp,dateFmt,timed,valid,toast})=>{
  const main=el('div','rent107');host.append(main);
  // Keep the original file inputs and local review in this document's memory.
  // Stop starting work while hidden, including between steps of a confirmed upload.
@@ -68,7 +68,16 @@ window.DormsyRentAdmin=({client,rpc,L,el,btn,host,tools,stack,tag,row,card,minor
   RENT_CONFLICT:L('Postoji drugi račun ili nacrt. Provjeri evidenciju.','Conflicting invoice or draft. Check history.'),
   RECIPIENT_CHANGED:L('Profil se promijenio. Ponovi provjeru.','Profile changed. Check again.'),
   ACCESS_DENIED:L('Provjeri ovlasti i prijavu.','Check your permissions and session.'),
-  HASH:L('Sadržaj datoteke se promijenio. Ponovi provjeru.','File content changed. Check again.')
+  OFFLINE:L('Veza ili provjera prijave je prekinuta. Provjeri evidenciju.','Connection or session check interrupted. Check history.'),
+  LOCAL_READ:L('Ne mogu otvoriti odabranu datoteku. Odaberi je ponovno.','Cannot read the selected file. Select it again.'),
+  LOCAL_CHANGED:L('Odabrani PDF promijenio se nakon pregleda. Ponovi provjeru.','The selected PDF changed since review. Check it again.'),
+  MODULE:L('Nedostaje modul za provjeru PDF-a. Provjeri verziju aplikacije.','Missing PDF verification module. Check the app version.'),
+  UPLOAD:L('Prijenos nije potvrđen. Provjeri nacrt u evidenciji.','Upload unconfirmed. Check the draft in history.'),
+  PREPARE:L('Nije potvrđena priprema nacrta. Provjeri evidenciju.','Draft preparation unconfirmed. Check history.'),
+  PUBLISH:L('Nema potvrde o dostavi. Prije ponavljanja provjeri evidenciju.','Delivery unconfirmed. Check history before retrying.'),
+  RENT_NOT_READY:L('Nacrt više nije dostupan. Provjeri evidenciju.','Draft unavailable. Check history.'),
+  RENT_NO_FILE:L('Podaci o spremljenom PDF-u ne odgovaraju nacrtu.','Stored PDF details do not match the draft.'),
+  RENT_NO_NOTICE:L('Obavijest nije spremljena. Račun nije dostavljen.','Notification could not be saved. Invoice not delivered.')
  };
  function reject(x,why){x.reason=why;x.selected=false;}
  async function inspect(){
@@ -170,23 +179,31 @@ window.DormsyRentAdmin=({client,rpc,L,el,btn,host,tools,stack,tag,row,card,minor
   const body={p_student:p.id,p_person:p.person,p_card:p.card??null,p_digest:x.digest};
   const guard=async()=>{if(!await foreground()||navigator.onLine===false)throw Error('OFFLINE');};
   await guard();
-  const f=await x.file.arrayBuffer();if(await reader.hash(f)!==x.digest)throw Error('HASH');
+  const pdf=window.DormsyRentFile;
+  if(!pdf||!uid)throw Error('MODULE');
+  let f;
+  try{f=await x.file.arrayBuffer();}catch{throw Error('LOCAL_READ');}
+  if(f.byteLength!==x.file.size||await reader.hash(f)!==x.digest)throw Error('LOCAL_CHANGED');
   await guard();
   const prepared=await rpc('igk_rent_prepare',{...body,p_no:x.number,p_issued:x.issued,p_start:x.start,p_end:x.end,p_due:x.due,p_cents:x.cents,p_bytes:f.byteLength});
-  if(prepared.error)throw prepared.error;
+  if(prepared.error)throw Object.hasOwn(errors,prepared.error.message)?prepared.error:Error('PREPARE');
   const d=prepared.data;await guard();
   if(d?.state==='sent')return L('Već dostavljeno','Already delivered');
-  if(!d||d.path!=='igk/'+d.id+'.pdf'||!['draft','uploaded'].includes(d.state))throw Error();
-  const bucket=client.storage.from('dormsy-igk-rent');
+  if(!d||!pdf.validPath(d.path,d.id)||!['draft','uploaded'].includes(d.state))throw Error('PREPARE');
   if(d.state==='draft'){
-   const stored=await timed(()=>bucket.upload(d.path,new Blob([f],{type:'application/pdf'}),{contentType:'application/pdf',upsert:false,cacheControl:'0'}),60000);
-   if(stored.error)throw stored.error;
+   const bucket=client.storage.from('dormsy-igk-rent');
+   let stored;
+   try{
+    stored=await timed(()=>bucket.upload(d.path,new Blob([f],{type:'application/pdf'}),{contentType:'application/pdf',upsert:false,cacheControl:'0'}),60000);
+   }catch{throw Error('UPLOAD');}
+   if(stored.error||stored.data?.path!==d.path)throw Error('UPLOAD');
   }
+  // An existing draft is read in place. Never overwrite an object or skip verification.
   await guard();
-  const actual=await timed(()=>bucket.download(d.path),45000);
-  if(actual.error||actual.data?.size!==f.byteLength||await reader.hash(await actual.data.arrayBuffer())!==x.digest)throw Error('HASH');
-  await guard();const published=await rpc('igk_rent_publish',{...body,p_id:d.id});
-  if(published.error||published.data!==true)throw published.error||Error();
+  await pdf.read({client,uid,file:{id:d.id,path:d.path,bytes:f.byteLength,digest:x.digest},active:foreground,timed});
+  await guard();
+  const published=await rpc('igk_rent_publish',{...body,p_id:d.id});
+  if(published.error||published.data!==true)throw Object.hasOwn(errors,published.error?.message)?published.error:Error('PUBLISH');
   return L('Dostavljeno','Delivered');
  }
  async function deliver(){
@@ -200,7 +217,8 @@ window.DormsyRentAdmin=({client,rpc,L,el,btn,host,tools,stack,tag,row,card,minor
    while(await foreground()&&offset<jobs.length&&!stop){
     const x=jobs[offset++];x.error='';
     try{x.sent=await publish(x);x.selected=false;}
-    catch(e){x.selected=false;x.error=errors[e.message]||L('Nema potvrde. Provjeri evidenciju prije ponavljanja.','No confirmation. Check history before retrying.');
+    catch(e){x.selected=false;
+     x.error=window.DormsyRentFile?.explain(e,L)||(Object.hasOwn(errors,e.message)?errors[e.message]+' ['+e.message+']':errors.PUBLISH);
      if(!['RENT_CONFLICT','RECIPIENT_CHANGED'].includes(e.message))stop=true;}
     completed++;progress.value=completed;result.textContent=L('Obrađeno ','Processed ')+completed+' / '+jobs.length;
    }

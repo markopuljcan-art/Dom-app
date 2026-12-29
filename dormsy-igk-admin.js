@@ -1356,7 +1356,7 @@ async function startPage(){
    }else if(view==='rent'){
    dropRent();
    const page={owner:account.id,key:rentKey,seq:serial,paused:false};
-   update=window.DormsyRentAdmin({client,rpc,L,el,btn,host,tools,stack,tag,row,card,minor,eur,stamp,dateFmt,timed,
+   update=window.DormsyRentAdmin({client,uid:page.owner,rpc,L,el,btn,host,tools,stack,tag,row,card,minor,eur,stamp,dateFmt,timed,
     valid:()=>rentPage===page&&!page.paused&&guard(page.seq),toast});
    page.node=host.firstElementChild;page.update=update;
    rentPage=page;

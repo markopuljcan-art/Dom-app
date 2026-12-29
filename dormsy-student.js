@@ -659,18 +659,13 @@ function rentPanel(host){
   button.disabled=true;const original=button.textContent;
   button.textContent=L('Preuzimanje…','Downloading…');status.textContent='';
   try{
-   if(x.path!=='igk/'+x.id+'.pdf'||x.bytes>5242880||x.bytes<100)throw Error();
-   const r=await timed(()=>client.storage.from('dormsy-igk-rent').download(x.path),30000);
-   if(r.error||!r.data||r.data.size!==x.bytes)throw Error();
-   const bytes=new Uint8Array(await r.data.arrayBuffer());
-   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
-   if(digest!==x.digest||String.fromCharCode(...bytes.slice(0,5))!=='%PDF-')throw Error();
+   const bytes=await window.DormsyRentFile.read({client,uid,file:x,active:alive,timed});
    if(!alive()||!button.isConnected)return;
    const tmp=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
    const a=el('a');a.href=tmp;a.download='Dormsy-'+x.start.slice(0,7)+'.pdf';box.append(a);a.click();a.remove();
    setTimeout(()=>URL.revokeObjectURL(tmp),30000);
-  }catch{
-   if(alive()){status.textContent=L('Preuzimanje nije uspjelo. Provjeri vezu ili dostupnost računa.','Download failed. Check your connection or invoice availability.');void read(alive);}
+  }catch(e){
+   if(alive()){status.textContent=window.DormsyRentFile?.explain(e,L)||L('Preuzimanje nije uspjelo. Provjeri vezu ili dostupnost računa.','Download failed. Check your connection or invoice availability.');void read(alive);}
   }finally{button.disabled=false;button.textContent=original;}
  }
  async function read(valid){
