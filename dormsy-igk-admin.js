@@ -1,4 +1,4 @@
-/* Dormsy V2.9.0.1 · IGK admin */
+/* Dormsy V2.9.1 · IGK admin */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),root=new URL('./',document.currentScript.src),site=document.body.dataset.site,role=document.body.dataset.role,view=document.body.dataset.restoredView;
 const lang=()=>window.DORM_I18N?.language()||'hr',L=(hr,en)=>lang()==='en'?en:hr;
@@ -457,7 +457,7 @@ function setMode(){
  let dark=false;try{dark=localStorage.getItem('dom-app-login-theme')==='dark';}catch{}
  document.documentElement.dataset.theme=dark?'dark':'light';
 }
-const scopes={rent:['people'],
+const scopes={rent:['people','rent'],
  home:['laundry','dryers','playstation','people','cards','expenses','issues','inventory','schedule','shifts'],
  finance:['people','expenses','shifts'],stats:['laundry','dryers','playstation','cards','issues','inventory'],gym:['people','shifts','expenses','schedule'],
  staff:['people','shifts','audit'],students:['people','cards'],custody:['cards','people','playstation','inventory'],
@@ -536,7 +536,7 @@ function connectDesk(){
 
 const captions={
  home:['Stanje u domu i financije teretane','Residence status and gym finances'],
- rent:['Privatna dostava računa studentima IGK-a','Private delivery to IGK residents'],
+ rent:['Dostava računa i pregled uplata na recepciji IGK-a','Invoice delivery and payments at IGK reception'],
  finance:['Uplate, storna i evidentirani troškovi teretane','Gym payments, reversals and recorded expenses'],
  stats:['Korištenje usluga i opreme u odabranom razdoblju','Use of services and equipment over the selected period'],
  students:['Podaci o studentima, domskim iskaznicama i članarinama','Student details, residence cards and memberships'],

@@ -1,0 +1,25 @@
+/* Dormsy · Evidencija uplata IGK */
+.rpay .rp-status:empty,.rpay .d-error:empty{display:none}
+.rpay .rp-status{border-radius:11px;padding:12px 14px;background:var(--mint);color:var(--good);font-weight:650}
+.rpay .rp-status.rp-alert{background:var(--honey);color:var(--amber)}
+.rpay .rp-bill{border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:7px;background:var(--wash)}
+.rpay .rp-bill .d-tag{justify-self:start;margin-top:3px}
+.rpay .rp-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.rpay .rp-period{font-size:16px}
+.rpay .rp-amount,.rp-totals strong{font-size:22px;letter-spacing:-.6px;font-variant-numeric:tabular-nums;line-height:1.3}
+.rpay .rp-options{display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:7px}
+.rpay .rp-confirm{margin-top:8px;display:grid;grid-template-columns:minmax(0,1fr);gap:5px;border-top:1px solid var(--line);padding-top:12px}
+.rpay .rp-question{font-size:16px}
+.rpay .rp-confirm .rp-options{grid-template-columns:auto minmax(0,1fr)}
+.rpay .rp-options .d-btn{min-height:44px}
+.rp-totals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+.rp-totals>div{background:var(--wash);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.rp-totals>div:first-child{background:var(--mint);color:var(--good);border-color:transparent}
+.rp-totals>div:first-child p{color:inherit}
+.rp-totals strong{display:block;margin-top:4px}
+.rent107 .rp-month{width:auto;max-width:100%;min-width:0;min-height:41px}
+@media(max-width:375px){
+ .rpay .rp-bill{padding:12px}
+ .rpay .rp-options .d-btn{padding-inline:6px}
+ .rpay .rp-confirm .rp-options{grid-template-columns:minmax(0,1fr)}
+}
