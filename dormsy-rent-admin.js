@@ -42,12 +42,17 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
  const history=card(main,L('Evidencija dostave','Delivery history'),'audit');
  const search=el('input','d-field');search.type='search';search.placeholder=L('Ime, prezime ili broj računa','Name or invoice number');search.maxLength=100;search.setAttribute('aria-label',search.placeholder);
  const recent=stack(),nav=tools();
- history.append(tools(search,button(L('Osvježi','Refresh'),()=>log())),recent,nav);
+ const probeResults=new Map();
+ let checking=null;
+ const checkNote=minor(L('„Provjeri PDF” provjerava možeš li otvoriti spremljeni nacrt. Račun ostaje neposlan.','“Check PDF” tests access to a saved draft. The invoice stays unsent.'));
+ checkNote.hidden=true;
+ history.append(tools(search,button(L('Osvježi','Refresh'),()=>log())),checkNote,recent,nav);
  let data=[],reader,registry,people=[],locked=false,round=0,skip=0,logToken=0,paging=0,logTimer,filter='all';
  function notify(t,bad=false){message.textContent=t;message.classList.toggle('rent-error',bad);}
  function lock(state){
   locked=state;for(const x of [scan,reset,pdfs,csv,tick,send])x.disabled=state;
   list.inert=pagebar.inert=summary.inert=state;
+  recent.inert=state;
   progress.hidden=!state;
  }
  function clear(){
@@ -128,7 +133,7 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
  const candidates=()=>data.filter(x=>x.selected&&x.person&&!x.reason&&!x.sent);
  function counts(){
   const n=candidates().length,bad=data.filter(pending).length;
-  send.disabled=locked||!n||!tick.checked;send.textContent=L('Pošalji odabrane','Send selected')+' ('+n+')';
+  send.disabled=locked||!!checking||!n||!tick.checked;send.textContent=L('Pošalji odabrane','Send selected')+' ('+n+')';
   summary.replaceChildren(tag(L('Odabrano ','Selected ')+n,'good'),tag(L('Za provjeru ','Review ')+bad,bad?'warm':''),tag(L('Dostavljeno ','Delivered ')+data.filter(x=>x.sent).length),
    button(filter==='all'?L('Samo za provjeru','Review only'):L('Prikaži sve','Show all'),()=>{filter=filter==='all'?'bad':'all';paging=0;draw();}));
  }
@@ -207,7 +212,7 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
   return L('Dostavljeno','Delivered');
  }
  async function deliver(){
-  const jobs=candidates();if(locked||!tick.checked||!jobs.length)return;
+  const jobs=candidates();if(locked||checking||!tick.checked||!jobs.length)return;
   if(!window.confirm(L('Dostaviti odabrane račune i obavijestiti primatelje? Broj računa – ','Deliver selected invoices and notify recipients? Invoice count – ')+jobs.length))return;
   lock(true);progress.max=jobs.length;progress.value=0;tick.checked=false;
   let completed=0,offset=0,stop=false;
@@ -239,16 +244,51 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
   if(!alive()||t!==logToken)return;
   renderHistory(r);
  }
+ function paintChecks(){
+  for(const item of recent.querySelectorAll('[data-draft]')){
+   const id=item.dataset.draft,b=item.querySelector('[data-probe]'),note=item.querySelector('[data-result]');
+   const result=probeResults.get(id);
+   b.disabled=!!checking;
+   b.textContent=checking===id?L('Provjeravam…','Checking…'):L('Provjeri PDF','Check PDF');
+   note.textContent=result?.text||'';
+   note.classList.toggle('rent-error',!!result?.bad);
+   for(const action of item.querySelectorAll('button:not([data-probe])'))action.disabled=!!checking;
+  }
+ }
+ async function checkDraft(id){
+  if(locked||checking||!alive())return;
+  checking=id;probeResults.delete(id);paintChecks();counts();
+  let result;
+  try{
+   if(!window.DormsyRentFile?.probe||!uid)throw Error('MODULE');
+   await window.DormsyRentFile.probe({client,uid,id,active:foreground,timed});
+   result={text:L('PDF je dostupan. Dostava nije pokrenuta.','PDF is accessible. Delivery was not started.')+' [PDF_OK]'};
+  }catch(e){
+   result={bad:true,text:window.DormsyRentFile?.explain(e,L)||errors.MODULE};
+  }finally{
+   checking=null;
+   if(await foreground()){
+    if(probeResults.size>=20)probeResults.clear();
+    probeResults.set(id,result);paintChecks();counts();
+   }
+  }
+ }
  function renderHistory(r){
-  recent.replaceChildren();nav.replaceChildren();
+  recent.replaceChildren();nav.replaceChildren();checkNote.hidden=true;
   if(r.error||!Array.isArray(r.data)){recent.append(minor(L('Evidencija nije dostupna. Provjeri SQL 107 i prijavu.','History unavailable. Check SQL 107 and your session.')));return;}
   if(!r.data.length)recent.append(minor(L('Nema računa za prikaz.','No invoices to show.')));
   for(const x of r.data.slice(0,20)){
    const state=x.withdrawn_at?L('Povučen','Withdrawn'):x.sent_at?L('Dostavljeno','Delivered'):L('Nacrt','Draft');
    const extras=[tag(state,x.withdrawn_at?'':x.sent_at?'good':'warm')];
+   const draft=!x.withdrawn_at&&!x.sent_at;
+   if(draft){
+    checkNote.hidden=false;
+    const check=button(L('Provjeri PDF','Check PDF'),()=>checkDraft(x.id));
+    check.dataset.probe='';extras.push(check);
+   }else probeResults.delete(x.id);
    if(!x.withdrawn_at){
     const remove=button(x.sent_at?L('Povuci','Withdraw'):L('Odustani od nacrta','Discard draft'),async()=>{
-     if(locked||!window.confirm(x.person+' · '+x.invoice_no+'\n'+L('Povući račun? Već preuzete kopije ostaju na uređajima.','Withdraw this invoice? Previously downloaded copies remain on devices.')))return;
+     if(locked||checking||!window.confirm(x.person+' · '+x.invoice_no+'\n'+L('Povući račun? Već preuzete kopije ostaju na uređajima.','Withdraw this invoice? Previously downloaded copies remain on devices.')))return;
      remove.disabled=true;
      const s=await rpc('igk_rent_withdraw',{p_id:x.id});if(!await foreground())return;
      toast(s.data===true?L('Račun je povučen.','Invoice withdrawn.'):L('Povlačenje nije potvrđeno. Provjeri evidenciju.','Not confirmed. Check history.'),s.data!==true);
@@ -256,8 +296,14 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
      void log();
     });extras.push(remove);
    }
-   row(recent,x.person+' · '+eur(x.cents),x.invoice_no+' · '+stamp(x.withdrawn_at||x.sent_at||x.created_at),...extras);
+   const line=row(recent,x.person+' · '+eur(x.cents),x.invoice_no+' · '+stamp(x.withdrawn_at||x.sent_at||x.created_at),...extras);
+   if(draft){
+    line.dataset.draft=x.id;
+    const output=minor('');output.dataset.result='';output.setAttribute('role','status');
+    line.querySelector('.d-copy').append(output);
+   }
   }
+  paintChecks();
   pages(nav,skip>0,r.data.length>20,d=>{skip+=d*20;void log();},skip/20+1);
  }
  search.oninput=()=>{clearTimeout(logTimer);logTimer=setTimeout(()=>{if(alive()){skip=0;void log();}},300);};
@@ -274,7 +320,7 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
   renderHistory(r);release();
  };
  update.dispose=()=>{
-  disposed=true;clearTimeout(logTimer);logToken++;
+  disposed=true;probeResults.clear();clearTimeout(logTimer);logToken++;
   pdfs.value='';csv.value='';clear();main.remove();release();
  };
  return update;
