@@ -698,7 +698,7 @@ function openRent(p){
  status.setAttribute('role','status');status.classList.add('rp-status');
  m.content.append(identity,status,items);
  const money=c=>new Intl.NumberFormat(L('hr-HR','en-IE'),{style:'currency',currency:'EUR'}).format(c/100);
- const method=k=>k==='cash'?L('Gotovina','Cash'):L('Kartica','Card');
+ const method=k=>k==='bank'?L('Banka','Bank transfer'):k==='cash'?L('Gotovina','Cash'):L('Kartica','Card');
  const refresh=action(L('Osvježi','Refresh'),()=>read(true),false,'refresh');
  m.foot.append(refresh,action(L('Zatvori','Close'),()=>dismiss()));
  let bills=[],signature='',token=0,selection=null;
@@ -720,7 +720,8 @@ function openRent(p){
   for(const x of bills){
    const box=bill(x);
    if(x.paid_at){
-    box.append(minor(method(x.method)+' · '+stamp(x.paid_at)));
+    const source=x.recorded_role==='admin'?L('Administracija','Administration'):L('Recepcija','Reception');
+    box.append(minor(method(x.method)+' · '+(x.bank_date?dateFmt(x.bank_date):stamp(x.paid_at))+' · '+source));
    }else{
     const options=wrap('rp-options');
     for(const k of ['cash','card']){
@@ -732,7 +733,7 @@ function openRent(p){
    }
    items.append(box);
   }
-  items.append(minor(L('Ovdje su prikazane samo uplate evidentirane na recepciji.','Only payments recorded at reception are shown here.')));
+  items.append(minor(L('Uplate preko banke potvrđuje administracija.','Bank transfers are confirmed by administration.')));
  }
  function choose(x,k){
   if(!valid()||!bills.includes(x)||x.paid_at)return;
@@ -750,7 +751,7 @@ function openRent(p){
  function isBill(x){
   return x&&uuid(x.id)&&typeof x.number==='string'&&Number.isSafeInteger(x.cents)&&x.cents>0
    &&dateRE.test(x.start)&&dateRE.test(x.due)
-   &&((x.paid_at===null&&x.method===null)||(Number.isFinite(Date.parse(x.paid_at))&&['cash','card'].includes(x.method)));
+   &&((x.paid_at===null&&x.method===null)||(Number.isFinite(Date.parse(x.paid_at))&&(['cash','card'].includes(x.method)||(x.method==='bank'&&dateRE.test(x.bank_date)))));
  }
  async function read(force=false){
   if(!valid()||busy)return;

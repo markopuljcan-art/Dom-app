@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const moduleURL=new URL('./dormsy-rent-reader.mjs?v=2900',document.currentScript.src).href;
-window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,minor,eur,stamp,dateFmt,timed,valid,toast})=>{
+window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,minor,eur,stamp,dateFmt,timed,valid,toast,refreshAlerts})=>{
  const main=el('div','rent107');host.append(main);
  // Keep the original file inputs and local review in this document's memory.
  // Stop starting work while hidden, including between steps of a confirmed upload.
@@ -44,7 +44,7 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
  month.setAttribute('aria-label',L('Mjesec uplate','Month paid'));
  const today=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Zagreb',year:'numeric',month:'2-digit'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
  month.value=today.year+'-'+today.month;month.placeholder=L('GGGG-MM','YYYY-MM');
- const payBox=card(main,L('Uplate na recepciji','Reception payments'),'finance',month);
+ const payBox=card(main,L('Uplate za smještaj','Rent payments'),'finance',month);
  const totals=el('div','rp-totals');
  const desc=minor(L('Zbroj prema datumu uplate za cijeli IGK, neovisno o pretrazi računa.','IGK totals by payment date, independent of the invoice search.'));
  payBox.append(totals,desc);
@@ -57,30 +57,38 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
   const r=await rpc('igk_rent_totals',{p_month:key+'-01'});
   if(!alive()||rev!==summaryVersion||key!==month.value)return;
   const x=r.data;
-  if(r.error||!x||!['cash','card','total','count'].every(k=>Number.isSafeInteger(x[k]))){
+  if(r.error||!x||!['cash','card','bank','total','count'].every(k=>Number.isSafeInteger(x[k])&&x[k]>=0)||x.total!==x.cash+x.card+x.bank){
    totals.replaceChildren(minor(L('Pregled uplata nije dostupan.','Payment totals unavailable.')));return;
   }
   const tiles=[[L('Ukupno','Total'),eur(x.total)],[L('Gotovina','Cash'),eur(x.cash)],
-   [L('Kartica','Card'),eur(x.card)],[L('Broj uplata','Payments'),String(x.count)]];
+   [L('Kartica','Card'),eur(x.card)],[L('Banka','Bank transfer'),eur(x.bank)],[L('Broj uplata','Payments'),String(x.count)]];
   totals.replaceChildren(...tiles.map(([label,value])=>{
    const tile=el('div');tile.append(minor(label),el('strong','',value));return tile;
   }));
  }
  month.oninput=()=>{totals.replaceChildren();void summaryRead();};
- const history=card(main,L('Evidencija dostave','Delivery history'),'audit');
+ const history=card(main,L('Računi i uplate','Invoices and payments'),'audit');
+ const statusFilter=el('select','d-field');
+ statusFilter.setAttribute('aria-label',L('Status računa','Invoice status'));
+ for(const [id,title] of [['all',L('Svi računi','All invoices')],['unpaid',L('Neplaćeno','Unpaid')],['paid',L('Plaćeno','Paid')]]){
+  const option=el('option','',title);option.value=id;statusFilter.append(option);
+ }
+ let anchor=location.hash==='#placeno';
+ if(anchor)statusFilter.value='paid';
  const search=el('input','d-field');search.type='search';search.placeholder=L('Ime, prezime ili broj računa','Name or invoice number');search.maxLength=100;search.setAttribute('aria-label',search.placeholder);
  const recent=stack(),nav=tools();
  const probeResults=new Map();
  let checking=null;
  const checkNote=minor(L('„Provjeri PDF” provjerava možeš li otvoriti spremljeni nacrt. Račun ostaje neposlan.','“Check PDF” tests access to a saved draft. The invoice stays unsent.'));
  checkNote.hidden=true;
- history.append(tools(search,button(L('Osvježi','Refresh'),()=>{void log();void summaryRead();})),checkNote,recent,nav);
+ const filters=tools(search,statusFilter,button(L('Osvježi','Refresh'),()=>{if(!saving){void log();void summaryRead();void refreshAlerts();}}));
+ filters.classList.add('rap-filter');history.append(filters,checkNote,recent,nav);
  let data=[],reader,registry,people=[],locked=false,round=0,skip=0,logToken=0,paging=0,logTimer,filter='all';
  function notify(t,bad=false){message.textContent=t;message.classList.toggle('rent-error',bad);}
  function lock(state){
   locked=state;for(const x of [scan,reset,pdfs,csv,tick,send])x.disabled=state;
   list.inert=pagebar.inert=summary.inert=state;
-  recent.inert=state;
+  recent.inert=state||saving;
   progress.hidden=!state;
  }
  function clear(){
@@ -114,7 +122,7 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
  };
  function reject(x,why){x.reason=why;x.selected=false;}
  async function inspect(){
-  if(locked||!pdfs.files.length)return;
+  if(saving||locked||!pdfs.files.length)return;
   clear();const files=Array.from(pdfs.files),r=round;
   if(files.length>2000)return notify(L('Podijeli uvoz u skupine do 2.000 PDF-ova.','Split the import into groups of up to 2,000 files.'),true);
   lock(true);progress.max=files.length;progress.value=0;
@@ -240,7 +248,7 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
   return L('Dostavljeno','Delivered');
  }
  async function deliver(){
-  const jobs=candidates();if(locked||checking||!tick.checked||!jobs.length)return;
+  const jobs=candidates();if(saving||locked||checking||!tick.checked||!jobs.length)return;
   if(!window.confirm(L('Dostaviti odabrane račune i obavijestiti primatelje? Broj računa – ','Deliver selected invoices and notify recipients? Invoice count – ')+jobs.length))return;
   lock(true);progress.max=jobs.length;progress.value=0;tick.checked=false;
   let completed=0,offset=0,stop=false;
@@ -262,12 +270,89 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
    if(await foreground()){
     const n=jobs.filter(j=>j.sent).length;
     const t=L('Potvrđena dostava ','Delivery confirmed ')+n+' / '+jobs.length;
-    notify(t,n!==jobs.length);result.textContent=t;draw();skip=0;search.value='';void log();
+    notify(t,n!==jobs.length);result.textContent=t;draw();skip=0;search.value='';statusFilter.value='all';closePane();void log();
    }
   }
  }
- const queryHistory=()=>rpc('igk_rent_history',{p_search:search.value.trim(),p_skip:skip});
+ const methodName=k=>k==='bank'?L('Banka','Bank transfer'):k==='cash'?L('Gotovina','Cash'):L('Kartica','Card');
+ const canPay=x=>x?.sent_at&&!x.withdrawn_at&&x.paid_at===null&&x.student_id&&Number.isSafeInteger(x.cents)&&x.cents>0;
+ const todayHR=()=>{
+  const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Zagreb',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  const d=Object.fromEntries(parts.map(({type,value})=>[type,value]));return d.year+'-'+d.month+'-'+d.day;
+ };
+ let pane=null,saving=false;
+ function closePane(){pane?.node.remove();pane=null;}
+ function openPayment(x,line){
+  if(locked||checking||saving||!alive()||!line.isConnected||!canPay(x))return;
+  closePane();
+  const node=stack(),methods=tools(),description=minor(''),when=el('label','d-label'),day=el('input','d-field');
+  node.classList.add('rap-confirm');methods.classList.add('rap-methods');
+  const current=pane={x,node,kind:''};
+  const subject=el('strong','',x.person+' · '+eur(x.cents));
+  day.type='date';day.min=x.issued;day.max=todayHR();day.required=true;
+  when.append(el('span','',L('Datum uplate s izvoda','Payment date on statement')),day);when.hidden=true;
+  const cancel=button(L('Odustani','Cancel'),()=>{if(!saving)closePane();});
+  const save=button(L('Potvrdi uplatu','Confirm payment'),submit,true);
+  save.disabled=true;
+  const feedback=minor('');feedback.setAttribute('role','status');
+  function allow(){
+   const bank=current.kind==='bank';
+   const validDate=!!day.value&&day.validity.valid;
+   save.disabled=saving||!current.kind||(bank&&!validDate);
+   feedback.textContent=bank&&day.value?(validDate?L('Datum uplate · ','Payment date · ')+dateFmt(day.value):
+    L('Odaberi datum od izdavanja računa do danas.','Select a date between issue and today.')):'';
+  }
+  day.oninput=day.onchange=allow;
+  for(const kind of ['cash','card','bank']){
+   const pick=button(methodName(kind),()=>{
+    if(saving||pane!==current)return;
+    for(const child of methods.children)child.setAttribute('aria-pressed',String(child===pick));
+    current.kind=kind;when.hidden=kind!=='bank';
+    description.textContent=kind==='bank'
+     ?L('Provjeri studenta, broj računa i puni iznos na bankovnom izvodu. Datum uplate određuje mjesec u Financijama.','Verify the student, invoice and full amount on the bank statement. The payment date determines the month in Finance.')
+     :kind==='card'?L('Potvrdi tek kad POS uređaj odobri puni iznos.','Confirm only after the terminal approves the full amount.')
+     :L('Potvrdi tek kad primiš puni iznos u gotovini.','Confirm only after receiving the full amount in cash.');
+    allow();
+   });
+   pick.setAttribute('aria-pressed','false');methods.append(pick);
+  }
+  node.append(subject,minor(L('Račun ','Invoice ')+x.invoice_no+' · '+dateFmt(x.period_start,{month:'long',year:'numeric'})),
+   el('strong','',L('Kako je račun plaćen?','How was the invoice paid?')),methods,description,when,
+   minor(L('Dormsy bilježi uplatu i šalje obavijest studentu. Potvrđena uplata ne može se poništiti u aplikaciji.','Dormsy records the payment and notifies the student. A confirmed payment cannot be undone in the app.')),
+   feedback,tools(cancel,save));
+  line.after(node);methods.firstChild.focus({preventScroll:true});node.scrollIntoView({block:'nearest'});
+  async function submit(){
+   if(pane!==current||!node.isConnected||saving||checking||locked||!alive()||save.disabled||!current.kind)return;
+   if(navigator.onLine===false){feedback.textContent=L('Nema internetske veze.','Offline.');return;}
+   const method=current.kind,bankDate=method==='bank'?day.value:null;
+   if(method==='bank'&&(!bankDate||!day.checkValidity()))return;
+   saving=true;logToken++;recent.inert=true;nav.inert=true;statusFilter.disabled=search.disabled=true;
+   save.disabled=true;feedback.textContent=L('Spremam uplatu…','Recording payment…');
+   let response;
+   try{
+    response=await timed(()=>client.rpc('igk_rent_record',{p_id:x.id,p_student:x.student_id,p_expected_cents:x.cents,
+     p_actor:uid,p_method:method,p_bank_date:bankDate,p_confirmed:true}),22000);
+   }catch(error){response={error};}
+   if(!await foreground())return;
+   saving=false;recent.inert=locked;nav.inert=false;statusFilter.disabled=search.disabled=false;
+   closePane();recent.replaceChildren();nav.replaceChildren();
+   const v=response?.data,code=response?.error?.message;
+   const good=!response?.error&&v?.id===x.id&&v.cents===x.cents&&v.method===method&&v.paid_at&&v.bank_date===bankDate;
+   const notes={
+    RENT_ALREADY_PAID:L('Uplata je već evidentirana. Nemoj ponovno naplatiti.','Already paid. Do not collect again.'),
+    RENT_CHANGED:L('Račun je povučen ili promijenjen. Uplata nije upisana.','Invoice changed or withdrawn. Payment not recorded.'),
+    RENT_BANK_DATE:L('Provjeri datum na izvodu. Mora biti od izdavanja računa do danas.','Use a statement date between the invoice date and today.'),
+    STUDENT_NOT_AVAILABLE:L('Student više nije aktivan u IGK-u.','Student no longer active at IGK.'),
+    ACCESS_DENIED:L('Provjeri prijavu i ovlasti.','Check your session and permissions.')
+   };
+   toast(good?L('Plaćeno','Paid')+' · '+x.person+' · '+eur(x.cents)+' · '+methodName(method):
+    notes[code]||L('Spremanje nije potvrđeno. Provjeri stanje računa prije novog pokušaja. Nemoj ponovno naplatiti.','Save unconfirmed. Verify the record before retrying. Do not collect again.'),!good);
+   await Promise.all([log(),summaryRead(),refreshAlerts()]);
+  }
+ }
+ const queryHistory=()=>rpc('igk_rent_ledger',{p_search:search.value.trim(),p_skip:skip,p_state:statusFilter.value});
  async function log(){
+  if(saving)return;
   const t=++logToken,r=await queryHistory();
   if(!alive()||t!==logToken)return;
   renderHistory(r);
@@ -302,8 +387,18 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
   }
  }
  function renderHistory(r){
+  if(saving)return;
+  if(pane){
+   const same=r.data?.slice?.(0,20)?.find?.(y=>y.id===pane.x.id);
+   if(r.error||!canPay(same)||JSON.stringify(same)!==JSON.stringify(pane.x)){
+    closePane();
+    toast(same?.paid_at?L('Račun je već plaćen. Nemoj ponovno naplatiti.','Already paid. Do not collect again.'):
+     L('Podaci su promijenjeni ili nedostupni. Ponovno provjeri račun.','Details changed or unavailable. Check the invoice again.'),true);
+   }
+  }
   recent.replaceChildren();nav.replaceChildren();checkNote.hidden=true;
-  if(r.error||!Array.isArray(r.data)){recent.append(minor(L('Evidencija nije dostupna. Provjeri SQL 107 i prijavu.','History unavailable. Check SQL 107 and your session.')));return;}
+  if(r.error||!Array.isArray(r.data)){recent.append(minor(L('Evidencija nije dostupna. Provjeri SQL 108.2 i prijavu.','History unavailable. Check SQL 108.2 and your session.')));return;}
+  if(!r.data.length&&skip>=20){skip-=20;void log();return;}
   if(!r.data.length)recent.append(minor(L('Nema računa za prikaz.','No invoices to show.')));
   for(const x of r.data.slice(0,20)){
    const state=x.withdrawn_at?L('Povučen','Withdrawn'):x.sent_at?L('Dostavljeno','Delivered'):L('Nacrt','Draft');
@@ -314,11 +409,13 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
     const check=button(L('Provjeri PDF','Check PDF'),()=>checkDraft(x.id));
     check.dataset.probe='';extras.push(check);
    }else probeResults.delete(x.id);
-   if(x.sent_at&&!x.withdrawn_at&&'paid_at' in x)
-    extras.push(x.paid_at?tag(L('Plaćeno','Paid'),'good'):tag(L('Bez evidentirane uplate','No payment recorded'),'warm'));
+   if(x.sent_at&&!x.withdrawn_at){
+    extras.splice(0,1,x.paid_at?tag(L('Plaćeno','Paid'),'good'):tag(L('Neplaćeno','Unpaid'),'warm'));
+    if(canPay(x))extras.push(button(L('Označi kao plaćeno','Mark as paid'),()=>openPayment(x,line),true));
+   }
    if(!x.withdrawn_at&&!x.paid_at){
     const remove=button(x.sent_at?L('Povuci','Withdraw'):L('Odustani od nacrta','Discard draft'),async()=>{
-     if(locked||checking||!window.confirm(x.person+' · '+x.invoice_no+'\n'+L('Povući račun? Već preuzete kopije ostaju na uređajima.','Withdraw this invoice? Previously downloaded copies remain on devices.')))return;
+     if(saving||locked||checking||!window.confirm(x.person+' · '+x.invoice_no+'\n'+L('Povući račun? Već preuzete kopije ostaju na uređajima.','Withdraw this invoice? Previously downloaded copies remain on devices.')))return;
      remove.disabled=true;
      const s=await rpc('igk_rent_withdraw',{p_id:x.id});if(!await foreground())return;
      if(s.error?.message==='RENT_ALREADY_PAID'){
@@ -330,11 +427,14 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
      void log();
     });extras.push(remove);
    }
-   const line=row(recent,x.person+' · '+eur(x.cents),x.invoice_no+' · '+stamp(x.withdrawn_at||x.sent_at||x.created_at),...extras);
+   const line=row(recent,x.person+' · '+eur(x.cents),x.invoice_no+' · '+(x.sent_at&&!x.withdrawn_at?L('Dostavljeno ','Delivered '):'')+stamp(x.withdrawn_at||x.sent_at||x.created_at),...extras);
+   if(pane?.x.id===x.id)line.after(pane.node);
    if(x.paid_at){
-    const who=x.cashier?' · '+L('Evidentirao/la ','Recorded by ')+x.cashier:'';
-    const details=(x.method==='cash'?L('Gotovina','Cash'):L('Kartica','Card'))+' · '+stamp(x.paid_at)+who;
-    line.querySelector('.d-copy').append(minor(details));
+    const role=x.recorded_role==='admin'?L('Administracija','Administration'):L('Recepcija','Reception');
+    const who=role+(x.cashier?' · '+x.cashier:'');
+    const details=methodName(x.method)+' · '+(x.bank_date?dateFmt(x.bank_date):stamp(x.paid_at));
+    const copy=line.querySelector('.d-copy');
+    copy.append(minor(details),minor(who+(x.bank_date?' · '+L('Evidentirano ','Recorded ')+stamp(x.paid_at):'')));
    }
    if(draft){
     line.dataset.draft=x.id;
@@ -342,15 +442,18 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
     line.querySelector('.d-copy').append(output);
    }
   }
+  if(anchor){anchor=false;requestAnimationFrame(()=>{if(alive())history.scrollIntoView({block:'start'});});}
   paintChecks();
-  pages(nav,skip>0,r.data.length>20,d=>{skip+=d*20;void log();},skip/20+1);
+  pages(nav,skip>0,r.data.length>20,d=>{closePane();skip+=d*20;void log();},skip/20+1);
  }
- search.oninput=()=>{clearTimeout(logTimer);logTimer=setTimeout(()=>{if(alive()){skip=0;void log();}},300);};
+ statusFilter.onchange=()=>{clearTimeout(logTimer);closePane();skip=0;recent.replaceChildren();nav.replaceChildren();void log();};
+ search.oninput=()=>{logToken++;closePane();recent.replaceChildren();nav.replaceChildren();clearTimeout(logTimer);logTimer=setTimeout(()=>{if(alive()){skip=0;void log();}},300);};
  const update=async (_valid,changes)=>{
   if(['sync','check','rent','people'].some(k=>changes.has(k))){
    await Promise.all([summaryRead(),locked?null:log()]);
   }
  };
+ update.paid=()=>{if(!alive()||saving)return;anchor=true;search.value='';statusFilter.value='paid';statusFilter.onchange();};
  update.checkAccess=queryHistory;
  update.suspend=()=>{
   if(hold||disposed)return;
@@ -363,7 +466,7 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
   renderHistory(r);release();void summaryRead();
  };
  update.dispose=()=>{
-  disposed=true;probeResults.clear();clearTimeout(logTimer);logToken++;
+  disposed=true;closePane();probeResults.clear();clearTimeout(logTimer);logToken++;
   pdfs.value='';csv.value='';clear();main.remove();release();
  };
  return update;

@@ -1,4 +1,4 @@
-/* Dormsy 2.9.1 | IGK, student. Staff and Trsat use their existing entry point. */
+/* Dormsy 2.9.2 | IGK, student. Staff and Trsat use their existing entry point. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),root=new URL('./',document.currentScript.src),site=document.body.dataset.site,role=document.body.dataset.role,view=document.body.dataset.restoredView;
 if(site!=="igk"||role!=="student")return;
@@ -686,15 +686,16 @@ function rentPanel(host){
    const total=el('div','rent-total');
    total.append(el('strong','',euros(x.cents)),minor(L('Rok plaćanja ','Due ')+dateFmt(x.due)));
    if(x.paid_at){
-    const how=x.method==='cash'?L('Gotovina','Cash'):L('Kartica','Card');
-    copy.append(minor(L('Recepcija','Reception')+' · '+how+' · '+stamp(x.paid_at)));
+    const how=x.method==='bank'?L('Uplata preko banke','Bank transfer'):x.method==='cash'?L('Gotovina','Cash'):L('Kartica','Card');
+    const source=x.recorded_role==='admin'?L('Administracija','Administration'):L('Recepcija','Reception');
+    copy.append(minor(how+' · '+(x.bank_date?dateFmt(x.bank_date):stamp(x.paid_at))+' · '+source));
     total.append(chip(L('Plaćeno','Paid'),'ok'));
    }else if(x.paid_at===null){
     total.append(chip(L('Bez evidentirane uplate','No payment recorded'),'warm'));
    }
    item.append(copy,total,b);list.append(item);
   }
-  if(r.data.some(x=>x.paid_at===null))list.append(minor(L('Prikazane su samo uplate evidentirane na recepciji.','Only payments recorded at reception are shown here.')));
+  if(r.data.some(x=>x.paid_at===null))list.append(minor(L('Uplate potvrđuju recepcija ili administracija.','Payments are confirmed by reception or administration.')));
   if(!located){located=true;locate();}
  }
  return read;

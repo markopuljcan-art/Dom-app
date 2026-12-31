@@ -1,4 +1,4 @@
-/* Dormsy V2.9.1.1 · IGK admin */
+/* Dormsy V2.9.2 · IGK admin */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),root=new URL('./',document.currentScript.src),site=document.body.dataset.site,role=document.body.dataset.role,view=document.body.dataset.restoredView;
 const lang=()=>window.DORM_I18N?.language()||'hr',L=(hr,en)=>lang()==='en'?en:hr;
@@ -89,7 +89,7 @@ async function verify(){
    page.seq=seq;update=page.update;
    header();host.append(page.node);
    page.paused=false;
-   page.update.resume(checkedHistory);
+   page.update.resume(checkedHistory);void refreshAlerts();
    put('updated',L('Provjera · ','Checked · ')+timeOf(Date.now()));
    show();
    window.scrollTo({top:page.top,behavior:'instant'});
@@ -250,6 +250,7 @@ const host=$('restored-module'),bar=$('fast'),warning=$('warning');
 const path=k=>pages[k]?.[0]||pages.home[0],label=k=>pages[k]?L(pages[k][1],pages[k][2]):k==='sports'?L('Sportska oprema','Sports equipment'):k==='games'?L('Društvene igre','Board games'):k;
 const activities=['laundry','dryers','gym','playstation','sports','games'];
 const icons={
+ bell:'M5 10a7 7 0 0 1 14 0v3l2 4H3l2-4v-3M10 20a2.5 2.5 0 0 0 4 0',
  rent:'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6m-6 4h6m-6 4h3',
  finance:'M3 5h18v14H3zM3 10h18M6 15h4',
  staff:'M9 6V3h6v3M3 6h18v14H3zM3 11q9 5 18 0M12 12v4',
@@ -333,6 +334,7 @@ const searchHint=()=>L('Ime, prezime, broj domske ili objekt-soba','First name, 
 const guard=seq=>seq===serial&&ready&&account?.role==='admin'&&account?.residenceId==='igk';
 let wire=null,update=null,machine=null,busy=false,dialog=null,cycle=0,diningRefresh=null;
 function hide(temporary=false){
+ clearAlerts();
  if(rentPage){
   if(temporary&&rentPage.key&&!signingOut&&rentPage.update.suspend){
    if(!rentPage.paused){
@@ -458,7 +460,7 @@ function setMode(){
  document.documentElement.dataset.theme=dark?'dark':'light';
 }
 const scopes={rent:['people','rent'],
- home:['laundry','dryers','playstation','people','cards','expenses','issues','inventory','schedule','shifts'],
+ home:['rent','laundry','dryers','playstation','people','cards','expenses','issues','inventory','schedule','shifts'],
  finance:['people','expenses','shifts','rent'],stats:['laundry','dryers','playstation','cards','issues','inventory'],gym:['people','shifts','expenses','schedule'],
  staff:['people','shifts','audit'],students:['people','cards'],custody:['cards','people','playstation','inventory'],
  laundry:['laundry','schedule','people'],dryers:['dryers','schedule','people'],closures:['schedule'],newClosure:['schedule'],
@@ -480,7 +482,7 @@ function connectDesk(){
  }
  async function drain(){
   flush=null;if(!valid()||!dirty.size||navigator.onLine===false)return;
-  if(dialog||busy||refreshing||machine?.locked()||document.querySelector('dialog[open]')){flush=setTimeout(drain,500);return;}
+  if((dialog&&!dialog.rentAlerts)||busy||refreshing||machine?.locked()||document.querySelector('dialog[open]:not(.rent-alerts)')){flush=setTimeout(drain,500);return;}
   const changes=new Set(dirty);dirty.clear();next=Date.now()+1400;
   await reload(changes);
  }
@@ -536,7 +538,7 @@ function connectDesk(){
 
 const captions={
  home:['Stanje u domu i financije teretane','Residence status and gym finances'],
- rent:['Dostava računa i pregled uplata na recepciji IGK-a','Invoice delivery and payments at IGK reception'],
+ rent:['Dostava računa i evidencija uplata za smještaj','Invoice delivery and rent payments'],
  finance:['Uplate za smještaj i promet teretane prema datumu naplate','Rent receipts and gym transactions by payment date'],
  stats:['Korištenje usluga i opreme u odabranom razdoblju','Use of services and equipment over the selected period'],
  students:['Podaci o studentima, domskim iskaznicama i članarinama','Student details, residence cards and memberships'],
@@ -557,6 +559,63 @@ const captions={
  audit:['Evidentirane radnje osoblja u IGK-u','Staff activity recorded in IGK'],
  settings:['Podaci o domu i postavke prikaza','Residence details and display preferences']
 };
+// The private channel carries only an invalidation. Read payment details after
+// the server has checked the IGK admin session. Never store names on the device.
+const alertsEnabled=['home','rent','finance'].includes(view);
+let rentAlertVersion=0,rentLatest=null,rentNew=false;
+function clearAlerts(){
+ rentAlertVersion++;rentLatest=null;rentNew=false;
+ if(dialog?.rentAlerts)dismiss(true);
+}
+function setAlertMark(){
+ const node=$('rent-bell');
+ if(!node)return;
+ node.dataset.new=String(rentNew);
+ const title=rentNew?L('Nova uplata za smještaj','New rent payment'):L('Uplate za smještaj','Rent payments');
+ node.title=title;node.setAttribute('aria-label',title);
+}
+function showAlerts(){
+ if(!dialog?.rentAlerts)return;
+ const target=dialog.rentAlerts;
+ target.replaceChildren();
+ if(!rentLatest)return failed(target);
+ if(!rentLatest.length)return empty(target,L('Nema evidentiranih uplata za smještaj.','No rent payments recorded.'));
+ for(const x of rentLatest){
+  const method=x.method==='bank'?L('Banka','Bank transfer')+' · '+dateFmt(x.bank_date):tender(x.method);
+  row(target,x.person+' · '+eur(x.cents),x.invoice_no+' · '+method,tag(L('Plaćeno','Paid'),'good'));
+  target.lastChild.querySelector('.d-copy').append(minor(L('Evidentirano ','Recorded ')+stamp(x.paid_at)));
+ }
+}
+function openAlerts(){
+ const m=modal(L('Uplate za smještaj','Rent payments'),L('Zadnjih pet evidentiranih uplata u IGK-u.','Last five payments recorded for IGK.'));
+ if(!m)return;
+ m.d.classList.add('rent-alerts');m.d.rentAlerts=m.content;rentNew=false;setAlertMark();
+ if(view==='rent')m.foot.append(action(L('Prikaži plaćene','View paid invoices'),()=>{dismiss();rentPage?.update.paid?.();},true));
+ else m.foot.append(jump('rent',L('Prikaži plaćene','View paid invoices'),'',true,'#placeno'));
+ m.content.append(minor(L('Učitavanje…','Loading…')));
+ void refreshAlerts();
+}
+async function refreshAlerts(){
+ if(!alertsEnabled||!ready||document.hidden)return;
+ const seq=serial,n=++rentAlertVersion;
+ const r=await rpc('igk_rent_ledger',{p_search:'',p_skip:0,p_state:'latest'});
+ if(n!==rentAlertVersion||!guard(seq)||document.hidden)return;
+ if(!ok(r)||!r.data.every(x=>x?.payment_id&&x.person&&Number.isSafeInteger(x.cents)&&
+     ['cash','card','bank'].includes(x.method)&&(x.method!=='bank'||Number.isFinite(Date.parse(x.bank_date))))){
+  rentLatest=null;rentNew=false;setAlertMark();showAlerts();return;
+ }
+ const list=r.data;
+ const fresh=rentLatest?list.filter(x=>!rentLatest.some(y=>y.payment_id===x.payment_id)):[];
+ rentLatest=list;
+ if(dialog?.rentAlerts){rentNew=false;showAlerts();}
+ else if(fresh.length){
+  rentNew=true;
+  const x=fresh[0];
+  if(!$('notice'))toast(L('Smještaj plaćen','Rent paid')+' · '+x.person+' · '+eur(x.cents)+(fresh.length>1?' +'+(fresh.length-1):''));
+ }
+ setAlertMark();
+}
+
 function header(){
  setMode();put('res',L('Administrator','Admin')+' · IGK');
  const nav=$('actions'),menu=$('sections');nav.replaceChildren();menu.replaceChildren();
@@ -569,7 +628,11 @@ function header(){
  theme.setAttribute('aria-label',L('Promijeni temu','Change theme'));
  const toggle=action(L('Izbornik','Menu'),()=>{const open=menu.classList.toggle('expanded');toggle.setAttribute('aria-expanded',String(open));});
  toggle.id='toggle';toggle.setAttribute('aria-controls','sections');toggle.setAttribute('aria-expanded','false');menu.classList.remove('expanded');
- nav.append(toggle,window.DORM_I18N.languageControl(),theme,action(L('Odjava','Sign out'),logout,false,'exit'));
+ nav.append(toggle);
+ if(alertsEnabled){
+  const bell=action('',openAlerts,false,'bell');bell.id='rent-bell';bell.setAttribute('aria-haspopup','dialog');nav.append(bell);setAlertMark();
+ }
+ nav.append(window.DORM_I18N.languageControl(),theme,action(L('Odjava','Sign out'),logout,false,'exit'));
  for(const [h,keys] of [[L('Upravljanje','Management'),['home','finance','rent','stats','audit']],
   [L('Dom','Residence'),['students','staff','custody','issues','board']],
   [L('Usluge','Services'),['gym','laundry','dryers','playstation','inventory','menza']],
@@ -738,7 +801,7 @@ function dashboard(){
   if(all||['period','shifts','expenses','payments'].some(k=>changes.has(k)))jobs.push(rpc('igk_admin_finance',dates).then(res=>{
    if(valid()){const x=readReport(res,dates,true);draw(x,()=>financePanel(money,x,true));}
   }));
-  if(all||!changes.has('period'))jobs.push(rpc('igk_admin_now').then(r=>{
+  if(all||(!changes.has('period')&&!(changes.size===1&&changes.has('rent'))))jobs.push(rpc('igk_admin_now').then(r=>{
    if(!valid())return;const x=r.data;
    drawNow(x||null,()=>{
     live.replaceChildren();if(!Number.isInteger(x?.students))return failed(live);
@@ -762,15 +825,15 @@ function rentReport(result,range){
  const r=result?.data;
  if(result?.error||!r||r.start!==range.p_from||r.end!==range.p_to||
     !Array.isArray(r.days)||r.days.length>days(r.start,r.end))return null;
- const fields=['payments','cash_count','card_count','total','cash','card'];
+ const fields=['payments','cash_count','card_count','bank_count','total','cash','card','bank'];
  const totals=Object.fromEntries(fields.map(k=>[k,0]));
  let last='';
  for(const d of r.days){
   if(!d||typeof d.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||
      d.date<r.start||d.date>r.end||d.date<=last||!Number.isFinite(Date.parse(d.date))||add(d.date,0)!==d.date||
      !fields.every(k=>Number.isSafeInteger(d[k])&&d[k]>=0)||
-     d.payments===0||d.cash_count+d.card_count!==d.payments||d.cash+d.card!==d.total||
-     ['cash','card'].some(k=>d[k]<d[k+'_count']||(!d[k+'_count']&&d[k])))return null;
+     d.payments===0||d.cash_count+d.card_count+d.bank_count!==d.payments||d.cash+d.card+d.bank!==d.total||
+     ['cash','card','bank'].some(k=>d[k]<d[k+'_count']||(!d[k+'_count']&&d[k])))return null;
   last=d.date;
   for(const k of fields){totals[k]+=d[k];if(!Number.isSafeInteger(totals[k]))return null;}
  }
@@ -782,26 +845,26 @@ function showRentFinance(h,r){
  if(!r)return failed(h);
  const totals=r.totals,cols=wrap('rf-figures');
  cols.setAttribute('aria-live','polite');cols.setAttribute('aria-atomic','true');
- for(const k of ['total','cash','card']){
-  const title=k==='total'?L('Ukupno naplaćeno','Total collected'):tender(k);
+ for(const k of ['total','cash','card','bank']){
+  const title=k==='total'?L('Ukupno naplaćeno','Total collected'):k==='bank'?L('Banka','Bank transfer'):tender(k);
   const count=totals[k==='total'?'payments':k+'_count'];
   const desc=L('Broj uplata','Payments')+' · '+num(count);
   cols.append(wrap('rf-'+k,el('span','',title),el('strong','',eur(totals[k])),minor(desc)));
  }
  h.append(cols);
  if(!r.days.length){
-  h.append(minor(L('U odabranom razdoblju na recepciji nema evidentiranih uplata za smještaj.','No rent payments were recorded at reception in this period.')));
+  h.append(minor(L('U odabranom razdoblju nema evidentiranih uplata za smještaj.','No rent payments were recorded in this period.')));
   return;
  }
- const keys=['cash','card','total'];
- const heads=[L('Datum naplate','Payment date'),L('Broj uplata','Payments'),tender('cash'),tender('card'),L('Ukupno','Total')];
+ const keys=['cash','card','bank','total'];
+ const heads=[L('Datum naplate','Payment date'),L('Broj uplata','Payments'),tender('cash'),tender('card'),L('Banka','Bank transfer'),L('Ukupno','Total')];
  const rows=r.days.map(d=>[d.date,d.payments,...keys.map(k=>(d[k]/100).toFixed(2).replace('.',lang()==='hr'?',':'.'))]);
  const csv=exportButton('smjestaj-EUR-'+r.start+'-'+r.end,heads.map((s,i)=>i>1?s+' (EUR)':s),rows);
  csv.setAttribute('aria-label',L('Preuzmi dnevne uplate za smještaj u CSV-u','Download daily rent payments as CSV'));
  const details=el('details','d-extra'),body=stack();
  details.append(el('summary','',L('Uplate po danima','Payments by day')),body);
  details.open=!!open;
- body.append(wrap('rf-explain',minor(L('Prikazani su dani kad je recepcija evidentirala uplatu.','Only days with payments recorded at reception are shown.')),csv));
+ body.append(wrap('rf-explain',minor(L('Za bankovne uplate vrijedi datum s izvoda. Za gotovinu i kartice vrijedi datum evidencije.','Bank transfers use the statement date. Cash and card payments use the date recorded.')),csv));
  table(body,heads,r.days.slice().reverse().map(d=>[dateFmt(d.date),num(d.payments),...keys.map(k=>eur(d[k]))]));
  for(const row of body.querySelectorAll('tbody tr')){
   for(let i=1;i<heads.length;i++)row.cells[i].dataset.label=heads[i];
@@ -1418,7 +1481,9 @@ async function reload(change='sync'){
  const seq=serial,n=++cycle,valid=()=>guard(seq)&&n===cycle;
  refreshing=true;
  try{
-  await update(valid,change instanceof Set?change:new Set([change]));
+  const changes=change instanceof Set?change:new Set([change]);
+  const alerts=alertsEnabled&&['sync','rent','check','people'].some(k=>changes.has(k));
+  await Promise.all([update(valid,changes),alerts?refreshAlerts():null]);
   if(valid()){warn('');put('updated',L('Provjera · ','Checked · ')+timeOf(Date.now()));}
  }catch(e){if(valid())warn(L('Prikaz nije potpuno osvježen. Provjeri vezu i pokušaj ponovno.','This view could not refresh completely. Check your connection and retry.'));}
  finally{if(valid())refreshing=false;}
@@ -1437,7 +1502,7 @@ async function startPage(){
    dropRent();
    const page={owner:account.id,key:rentKey,seq:serial,paused:false};
    update=window.DormsyRentAdmin({client,uid:page.owner,rpc,L,el,btn,host,tools,stack,tag,row,card,minor,eur,stamp,dateFmt,timed,
-    valid:()=>rentPage===page&&!page.paused&&guard(page.seq),toast});
+    refreshAlerts,valid:()=>rentPage===page&&!page.paused&&guard(page.seq),toast});
    page.node=host.firstElementChild;page.update=update;
    rentPage=page;
   }else update=({home:dashboard,finance:financePage,stats:statsPage,gym:gymPage,audit:auditPage,students:directory,staff:directory,custody:custodyPage,inventory:inventoryPage,activities:activitiesPage,prices:pricesPage,settings:settingsPage,playstation:roomPage,issues:issuesPage,closures:closuresPage,newClosure:newClosurePage,laundry:devices,dryers:devices,board:boardPage})[view]();

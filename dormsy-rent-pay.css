@@ -23,3 +23,25 @@
  .rpay .rp-options .d-btn{padding-inline:6px}
  .rpay .rp-confirm .rp-options{grid-template-columns:minmax(0,1fr)}
 }
+/* IGK · ručna potvrda uplate nakon provjere */
+.rent107 .rap-filter{display:grid;grid-template-columns:minmax(0,1fr) minmax(136px,auto) auto}
+.rent107 .rap-confirm{padding:18px;border:1px solid var(--line);border-radius:15px;background:var(--wash);gap:10px}
+.rent107 .rap-methods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.rent107 .rap-methods .d-btn[aria-pressed=true]{color:var(--on);background:var(--primary);border-color:var(--primary)}
+.rent107 .rap-confirm .d-label[hidden]{display:none}
+.rent107 .rap-confirm .d-label{max-width:250px;min-width:0}
+.rent107 .rap-confirm .d-tools:last-child{justify-content:flex-end}
+.rent107 .rap-confirm .d-tools:last-child>*{min-height:44px}
+.rent107 .rap-confirm p{font-size:13px}
+@media(max-width:680px){
+ .rent107 .rap-filter{grid-template-columns:minmax(0,1fr) auto}
+ .rent107 .rap-filter input{grid-column:1/-1}
+ .rent107 .rap-confirm{padding:12px}
+ .rent107 .rap-methods{gap:5px}
+ .rent107 .rap-methods .d-btn{font-size:13px;padding:8px 4px;min-height:43px;white-space:normal}
+ .rent107 .rap-confirm .d-tools:last-child>*{flex:1 1 auto}
+ .rent107 .rp-totals{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rent107 .rp-totals>div:first-child{grid-column:1/-1}
+ .rent107 .rp-totals>div{padding:12px}
+ .rent107 .rp-totals strong{font-size:20px}
+}
