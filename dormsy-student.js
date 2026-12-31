@@ -1,4 +1,4 @@
-/* Dormsy 2.9.2 | IGK, student. Staff and Trsat use their existing entry point. */
+/* Dormsy 2.9.3 | IGK, student. Staff and Trsat use their existing entry point. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),root=new URL('./',document.currentScript.src),site=document.body.dataset.site,role=document.body.dataset.role,view=document.body.dataset.restoredView;
 if(site!=="igk"||role!=="student")return;
@@ -654,15 +654,28 @@ function rentPanel(host){
   requestAnimationFrame(()=>{if(alive())node.scrollIntoView({block:'center'});});
  };
  box.addEventListener('rent-focus',locate);
+ async function readBatch(x){
+  if(!alive()||!uid||!x.id||!Number.isSafeInteger(x.bytes)||x.bytes<100||x.bytes>5242880||
+     !/^[0-9a-f]{64}$/.test(x.digest))throw Error('PDF_META');
+  const r=await timed(()=>client.rpc('igk_rent_document',{p_id:x.id,p_actor:uid}),45000);
+  if(!alive()||r?.error||typeof r?.data!=='string'||r.data.length>7300000)throw Error('PDF_SESSION');
+  const raw=atob(r.data);
+  if(raw.length!==x.bytes||!raw.startsWith('%PDF-'))throw Error('PDF_LENGTH');
+  const bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+  if(!alive()||digest!==x.digest)throw Error('PDF_MISMATCH');
+  return bytes;
+ }
  async function download(x,button){
   if(!alive()||button.disabled)return;
   button.disabled=true;const original=button.textContent;
   button.textContent=L('Preuzimanje…','Downloading…');status.textContent='';
   try{
-   const bytes=await window.DormsyRentFile.read({client,uid,file:x,active:alive,timed});
+   const bytes=x.batch===true?await readBatch(x):await window.DormsyRentFile.read({client,uid,file:x,active:alive,timed});
    if(!alive()||!button.isConnected)return;
    const tmp=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
-   const a=el('a');a.href=tmp;a.download='Dormsy-'+x.start.slice(0,7)+'.pdf';box.append(a);a.click();a.remove();
+   const a=el('a');a.href=tmp;a.download=(x.test?'Dormsy-TEST-':'Dormsy-')+x.start.slice(0,7)+'.pdf';box.append(a);a.click();a.remove();
    setTimeout(()=>URL.revokeObjectURL(tmp),30000);
   }catch(e){
    if(alive()){status.textContent=window.DormsyRentFile?.explain(e,L)||L('Preuzimanje nije uspjelo. Provjeri vezu ili dostupnost računa.','Download failed. Check your connection or invoice availability.');void read(alive);}
@@ -683,6 +696,7 @@ function rentPanel(host){
    const copy=el('div','st-copy');
    copy.append(el('strong','',month(x.start)),minor(L('Račun ','Invoice ')+x.number+' · '+L('Izdano ','Issued ')+dateFmt(x.issued)),
     minor(L('Razdoblje ','Period ')+dateFmt(x.start)+' – '+dateFmt(x.end)));
+   if(x.test)copy.append(chip(L('TEST · Ne plaćati','TEST · Do not pay'),'warm'));
    const total=el('div','rent-total');
    total.append(el('strong','',euros(x.cents)),minor(L('Rok plaćanja ','Due ')+dateFmt(x.due)));
    if(x.paid_at){

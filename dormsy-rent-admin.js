@@ -1,4 +1,4 @@
-/* Dormsy 2.9 · IGK. Separate local review from explicit, per-document publication. */
+/* Dormsy 2.9.3 · IGK. Separate local review from explicit, per-document publication. */
 (()=>{
 'use strict';
 const moduleURL=new URL('./dormsy-rent-reader.mjs?v=2900',document.currentScript.src).href;
@@ -16,25 +16,143 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
   const done=wake;hold=wake=null;done?.();
  }
  const button=(t,f,p=false)=>btn('d-btn'+(p?' d-primary':''),t,()=>{if(alive())f();});
- const importBox=card(main,L('Pripremi račune','Prepare invoices'),'rent');
+ // A summary is the only input to bulk delivery. The browser never submits any
+ // names, recipients, prices or documents for an approved accounting batch.
+ const batchBox=el('section','b109'),banner=el('div','b109-head'),body=el('div','b109-body');
+ const art=document.getElementById('b109-art');
+ if(art)banner.append(art.content.cloneNode(true));
+ banner.append(el('div','b109-site',L('Studentsko naselje IGK','IGK residence')),el('h2','',L('Mjesečna dostava','Monthly delivery')));
+ const select=el('select','d-field'),pickMonth=el('label','b109-picker');
+ select.id='b109-month';select.disabled=true;
+ pickMonth.append(el('span','',L('Mjesec obračuna','Billing month')),select);
+ const badge=el('div','b109-type'),metrics=el('div','b109-metrics');
+ const metric=(label)=>{
+  const area=el('div'),caption=minor(label),value=el('strong','','—'),extra=el('small');
+  area.append(caption,value,extra);metrics.append(area);return {caption,value,extra};
+ };
+ const quantity=metric(L('Za slanje','Ready')),balance=metric(L('Ukupan iznos','Total amount'));
+ const aside=el('p','b109-details'),bar=el('progress'),feedback=el('div','b109-feedback');
+ aside.hidden=bar.hidden=badge.hidden=true;
+ bar.setAttribute('aria-label',L('Dostava računa','Invoice delivery'));
+ const all=button(L('Pošalji svima','Send to all'),sendAll,true);
+ all.id='b109-send';all.disabled=true;
+ const pilot=minor('');pilot.classList.add('b109-help');
+ const fresh=button(L('Provjeri stanje','Check status'),()=>{feedback.textContent='';void loadBatches()});
+ fresh.hidden=true;feedback.setAttribute('role','status');
+ body.append(pickMonth,badge,metrics,aside,bar,all,pilot,feedback,fresh);
+ batchBox.append(banner,body);main.append(batchBox);
+ const fold=t=>{const f=el('details','b109-fold');f.append(el('summary','',t));return f;};
+ const manual=fold(L('Pojedinačna dostava PDF-a','Individual PDF delivery'));
+ const archive=fold(L('Evidencija računa i uplata','Invoice and payment records'));
+ let batches=[],batchSeq=0,batchBusy=false,loading=false;
+ const selectedBatch=()=>batches.find(x=>x.month===select.value);
+ const positive=x=>Number.isSafeInteger(x)&&x>=0;
+ const validBatch=x=>x&&/^20[0-9]{2}-(0[1-9]|1[0-2])-01$/.test(x.month)&&
+   typeof x.test==='boolean'&&typeof x.mixed==='boolean'&&/^[0-9a-f]{64}$/.test(x.token)&&
+   [x.total,x.ready,x.sent,x.held,x.withdrawn,x.existing,x.cents,x.sent_cents].every(positive)&&
+   x.ready+x.sent+x.held+x.withdrawn+x.existing===x.total&&x.cents>=x.ready;
+ function enableBatch(){
+  const m=selectedBatch();
+  all.disabled=batchBusy||loading||!m?.ready||m.mixed||locked||saving||!!checking||!!pane;
+  select.disabled=batchBusy||loading||!batches.length;
+ }
+ function showBatch(){
+  if(batchBusy)return;
+  const m=selectedBatch();
+  badge.hidden=!m?.test;badge.textContent=m?.test?L('TEST · Bez stvarnog plaćanja','TEST · No real payment'):'';
+  const sentOnly=!!m&&m.ready===0&&m.sent>0;
+  quantity.caption.textContent=sentOnly?L('Dostavljeno','Delivered'):L('Za slanje','Ready');
+  quantity.value.textContent=m?String(sentOnly?m.sent:m.ready):'—';
+  quantity.extra.textContent=m?L(' od ',' of ')+m.total:'';
+  balance.value.textContent=m?eur(sentOnly?m.sent_cents:m.cents):'—';
+  const notes=[];
+  if(m?.mixed)notes.push(L('Probni i redovni računi ne mogu se zajedno slati.','Test and regular invoices cannot be combined.'));
+  if(m?.held)notes.push(L('Za provjeru','Review')+' · '+m.held);
+  if(m?.existing||m?.ready&&m?.sent)notes.push(L('Već dostavljeno','Already delivered')+' · '+(m.existing+m.sent));
+  if(m?.withdrawn)notes.push(L('Povučeno','Withdrawn')+' · '+m.withdrawn);
+  aside.textContent=notes.join('   /   ');aside.hidden=!notes.length;
+  all.textContent=!m||m.ready||m.mixed?L('Pošalji svima','Send to all'):m.held?L('Nema spremnih računa','No invoices ready'):L('Dostava završena','Delivery complete');
+  all.classList.toggle('b109-ok',!!m&&!m.ready&&!m.held&&!m.mixed);
+  pilot.textContent=m?.ready?L('Svaki student dobiva samo svoj račun i obavijest. Ostavi stranicu otvorenu do kraja dostave.','Each student receives only their invoice and a notification. Keep this page open until delivery finishes.'):
+    m?L('Već dostavljeni, povučeni i nepotvrđeni računi neće se slati.','Delivered, withdrawn and unverified invoices are excluded.'):
+    L('Nema pripremljenog obračuna.','No approved batch available.');
+  enableBatch();
+ }
+ async function loadBatches(){
+  if(batchBusy||!alive())return;
+  const seq=++batchSeq,previous=select.value;
+  loading=true;enableBatch();
+  const r=await rpc('igk_rent_batches');
+  if(!alive()||seq!==batchSeq||batchBusy)return;
+  loading=false;
+  const bad=r.error||!Array.isArray(r.data)||!r.data.every(validBatch);
+  batches=bad?[]:r.data;
+  select.replaceChildren();
+  for(const x of batches){
+   const o=el('option','',dateFmt(x.month,{month:'long',year:'numeric'}));o.value=x.month;select.append(o);
+  }
+  if(!batches.length)select.append(el('option','','—'));
+  select.value=batches.some(m=>m.month===previous)?previous:(batches[0]?.month??'—');
+  fresh.hidden=!!batches.length;showBatch();
+  if(bad)pilot.textContent=L('Obračun nije dostupan. Provjeri SQL 109 i vezu.','Billing unavailable. Check SQL 109 and your connection.');
+ }
+ select.onchange=()=>{feedback.textContent='';showBatch()};
+ async function sendAll(){
+  const m=selectedBatch();
+  if(!alive()||!m||all.disabled||batchBusy||locked||saving||checking||pane||!m.ready||m.mixed)return;
+  if(navigator.onLine===false){feedback.textContent=L('Nema internetske veze.','Offline.');return}
+  // Only test batches send directly. A future real batch has one aggregate confirmation.
+  if(!m.test&&!window.confirm(dateFmt(m.month,{month:'long',year:'numeric'})+' · '+m.ready+' · '+eur(m.cents)+'\n'+L('Dostaviti sve spremne račune za IGK?','Send all ready IGK invoices?')))return;
+  batchBusy=true;batchSeq++;loading=false;enableBatch();
+  manual.inert=archive.inert=true;bar.hidden=false;bar.max=m.ready;bar.value=0;
+  fresh.hidden=true;feedback.textContent='';feedback.classList.remove('rent-error');
+  let done=0,amount=0,token=m.token,problem=false;
+  const status=()=>{all.textContent=L('Šaljem ','Sending ')+done+' / '+m.ready;bar.value=done;};
+  status();
+  try{
+   while(done<m.ready){
+    if(!await foreground())return;
+    if(navigator.onLine===false)throw Error('offline');
+    const r=await timed(()=>client.rpc('igk_rent_distribute',{p_month:m.month,p_token:token,p_actor:uid}),35000);
+    const v=r?.data;
+    if(r?.error)throw r.error;
+    if(!v||v.month!==m.month||v.count!==Math.min(25,m.ready-done)||v.remaining!==m.ready-done-v.count||
+       !positive(v.cents)||!v.cents||amount+v.cents>m.cents||!/^[a-f0-9]{64}$/.test(v.token))throw Error('result');
+    done+=v.count;amount+=v.cents;token=v.token;status();
+    if(v.remaining)await new Promise(resolve=>setTimeout(resolve,300));
+   }
+   if(amount!==m.cents)throw Error('amount');
+   feedback.textContent=L('Potvrđena dostava ','Delivery confirmed ')+done+' / '+m.ready+' · '+eur(amount);
+  }catch(e){
+   problem=true;feedback.classList.add('rent-error');
+   feedback.textContent=(e?.message==='RENT109_BUSY'||e?.message==='RENT109_CHANGED'?
+    L('Obračun je promijenjen ili je slanje već pokrenuto.','Batch changed or already running.'):
+    L('Dostava nije u cijelosti potvrđena.','Delivery was not fully confirmed.'))+' '+
+    L('Provjeri stanje. Nastavak uključuje samo preostale spremne račune.','Check status. Resuming includes only the remaining ready invoices.');
+  }finally{
+   if(await foreground()){
+    batchBusy=false;bar.hidden=true;manual.inert=archive.inert=false;
+    await Promise.all([loadBatches(),log(),summaryRead(),refreshAlerts()]);
+    if(problem&&alive())fresh.hidden=false;
+   }
+  }
+ }
+ const importBox=card(manual,L('Pripremi račune','Prepare invoices'),'rent');
  const pickers=el('div','rent-pickers');
- const mode=L('Odaberi PDF-ove pa klikni „Provjeri račune”. Svaki student prima svoj račun tek nakon tvoje potvrde.','Choose PDFs, then select “Check invoices”. Students receive their invoices only after you confirm.');
+ const mode=L('Za pojedinačnu dostavu odaberi jedan izvorni PDF i provjeri primatelja.','For individual delivery choose one original PDF and verify its recipient.');
  importBox.append(minor(mode),pickers);
  function picker(title,detail,accept,multiple){
   const lab=el('label','rent-picker'),f=el('input');f.type='file';f.accept=accept;f.multiple=multiple;
   lab.append(el('strong','',title),minor(detail),f);pickers.append(lab);return f;
  }
- const pdfs=picker(L('Računi u PDF-u','PDF invoices'),L('Jedan student po PDF-u · do 5 MB po datoteci','One student per PDF · up to 5 MB per file'),'.pdf,application/pdf',true);
- const csv=picker(L('Popis studenata · po želji','Student roster · optional'),L('CSV iz provjerene evidencije za skupno povezivanje','A verified CSV roster for batch matching'),'.csv,text/csv',false);
+ const pdfs=picker(L('Račun u PDF-u','PDF invoice'),L('Jedan student po PDF-u · do 5 MB po datoteci','One student per PDF · up to 5 MB per file'),'.pdf,application/pdf',false);
  const explain=el('details','rent-help');explain.append(el('summary','',L('Kako provjeriti primatelja?','How do I verify a recipient?')),
-  minor(L('Za pojedinačni račun provjeri identitet u službenoj evidenciji doma. Iz te evidencije prepiši OIB i broj domske ili ID profila. Ako postoji više studenata istog imena, upotrijebi provjereni popis.','For individual invoices use the residence’s independent record to check the student and enter the registered OIB and residence card number or profile ID. For identical names use a verified roster.')),
-  minor(L('Za skupni uvoz pripremi CSV u UTF-8 s dva stupca. Prvi red mora biti oib;broj_iskaznice ili oib;student_id. Student_id je UUID profila u Dormsyju. Zadrži početne nule i izostavi prazne retke.','Use a UTF-8 CSV with exactly two columns. The header must be oib;broj_iskaznice or oib;student_id. Student_id is the Dormsy profile UUID. Keep leading zeros.')),
-  minor(L('Preglednik uspoređuje podatke lokalno. Ne sprema popis ni zasebni OIB. Izvorni PDF sadrži osobne podatke. Možeš prijeći u drugi prozor i vratiti se. Odabir se briše pri osvježavanju, zatvaranju stranice ili odjavi.','The browser matches locally. It does not store the roster or a separate OIB. The original PDF contains personal data. You can switch windows and return. Reloading, leaving the page or signing out clears your selection.')));
- const scan=button(L('Provjeri račune','Check invoices'),inspect,true),reset=button(L('Očisti odabir','Clear selection'),()=>{pdfs.value='';csv.value='';clear();});
+  minor(L('U službenoj evidenciji doma provjeri OIB i broj domske ili ID profila. Ako dva studenta imaju isto ime, ručna dostava se zaustavlja.','Use the independent residence register to check the OIB and card or profile ID. Ambiguous names block individual delivery.')));
+ const scan=button(L('Provjeri račune','Check invoices'),inspect,true),reset=button(L('Očisti odabir','Clear selection'),()=>{pdfs.value='';clear();});
  const progress=el('progress');progress.hidden=true;progress.setAttribute('aria-label',L('Napredak','Progress'));
  const message=minor('');message.setAttribute('role','status');
  importBox.append(explain,tools(scan,reset),progress,message);
- const preview=card(main,L('Pregled prije slanja','Review before sending'),'students');preview.hidden=true;
+ const preview=card(manual,L('Pregled prije slanja','Review before sending'),'students');preview.hidden=true;
  const summary=tools(),list=stack(),pagebar=tools(),approve=el('label','rent-check'),tick=el('input');tick.type='checkbox';
  approve.append(tick,el('span','',L('Usporedio/la sam primatelje s evidencijom doma i potvrđujem dostavu označenih računa.','I checked the recipients against residence records and confirm delivery of the selected invoices.')));
  const send=button(L('Pošalji','Send'),deliver,true),result=minor('');result.setAttribute('role','status');
@@ -67,14 +185,15 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
   }));
  }
  month.oninput=()=>{totals.replaceChildren();void summaryRead();};
- const history=card(main,L('Računi i uplate','Invoices and payments'),'audit');
+ const history=card(archive,L('Računi i uplate','Invoices and payments'),'audit');
  const statusFilter=el('select','d-field');
  statusFilter.setAttribute('aria-label',L('Status računa','Invoice status'));
  for(const [id,title] of [['all',L('Svi računi','All invoices')],['unpaid',L('Neplaćeno','Unpaid')],['paid',L('Plaćeno','Paid')]]){
   const option=el('option','',title);option.value=id;statusFilter.append(option);
  }
  let anchor=location.hash==='#placeno';
- if(anchor)statusFilter.value='paid';
+ main.append(archive,manual);
+ if(anchor){archive.open=true;statusFilter.value='paid';}
  const search=el('input','d-field');search.type='search';search.placeholder=L('Ime, prezime ili broj računa','Name or invoice number');search.maxLength=100;search.setAttribute('aria-label',search.placeholder);
  const recent=stack(),nav=tools();
  const probeResults=new Map();
@@ -86,7 +205,7 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
  let data=[],reader,registry,people=[],locked=false,round=0,skip=0,logToken=0,paging=0,logTimer,filter='all';
  function notify(t,bad=false){message.textContent=t;message.classList.toggle('rent-error',bad);}
  function lock(state){
-  locked=state;for(const x of [scan,reset,pdfs,csv,tick,send])x.disabled=state;
+  locked=state;enableBatch();for(const x of [scan,reset,pdfs,tick,send])x.disabled=state;
   list.inert=pagebar.inert=summary.inert=state;
   recent.inert=state||saving;
   progress.hidden=!state;
@@ -95,17 +214,14 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
   round++;data=[];people=[];registry=null;preview.hidden=true;tick.checked=false;scan.disabled=!pdfs.files.length;
   list.replaceChildren();pagebar.replaceChildren();summary.replaceChildren();result.textContent='';notify('');paging=0;filter='all';
  }
- pdfs.onchange=csv.onchange=clear;clear();
+ pdfs.onchange=clear;clear();
  const errors={
   SIZE:L('Potreban je PDF do 5 MB.','PDF up to 5 MB required.'),
   PAGES:L('Potrebna je jedna stranica po računu.','One page per invoice required.'),
   SITE:L('Predložak SCRI-ja za IGK nije prepoznat.','Unrecognized SCRI IGK template.'),
   RECIPIENT:L('Primatelj nije jednoznačan.','Recipient could not be verified.'),
   FORMAT:L('Ne mogu pouzdano pročitati račun.','Could not read the invoice reliably.'),
-  CSV:L('Provjeri zaglavlje, 11 znamenki OIB-a i jedinstvenost zapisa u CSV-u.','Check CSV headers, 11-digit OIB and unique entries.'),
-  REPEAT:L('Ponavlja se račun ili mjesec za istu osobu. Ukloni duplikate i ponovi provjeru.','Duplicate invoice or billing month for this student. Remove duplicates and recheck.'),
   PERSON:L('Nema jednoznačnog podudaranja s aktivnim profilom IGK-a.','No unique match with an active IGK profile.'),
-  ROSTER:L('Popis, ime na PDF-u i profil ne podudaraju se.','Roster, invoice name and profile do not match.'),
   RENT_CONFLICT:L('Postoji drugi račun ili nacrt. Provjeri evidenciju.','Conflicting invoice or draft. Check history.'),
   RECIPIENT_CHANGED:L('Profil se promijenio. Ponovi provjeru.','Profile changed. Check again.'),
   ACCESS_DENIED:L('Provjeri ovlasti i prijavu.','Check your permissions and session.'),
@@ -122,40 +238,26 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
  };
  function reject(x,why){x.reason=why;x.selected=false;}
  async function inspect(){
-  if(saving||locked||!pdfs.files.length)return;
+  if(saving||locked||batchBusy||!pdfs.files.length)return;
   clear();const files=Array.from(pdfs.files),r=round;
-  if(files.length>2000)return notify(L('Podijeli uvoz u skupine do 2.000 PDF-ova.','Split the import into groups of up to 2,000 files.'),true);
+  if(files.length!==1)return notify(L('Odaberi jedan PDF.','Choose one PDF.'),true);
   lock(true);progress.max=files.length;progress.value=0;
   try{
    notify(L('Učitavam aktivne profile…','Loading active profiles…'));
    reader=await import(moduleURL);
-   const rosterFile=csv.files[0];if(rosterFile?.size>3000000)throw Error('CSV');
-   const records=rosterFile?reader.roster(await rosterFile.text()):null;
    if(!await foreground()||round!==r)return;
    const lookup=await rpc('igk_rent_directory');
    if(!await foreground()||round!==r)return;
    if(lookup.error||!Array.isArray(lookup.data))throw Error('ACCESS_DENIED');
    people=lookup.data;registry=reader.directory(people);
-   const buckets=new Map();
-   function unique(k,x){
-    if(buckets.has(k)){reject(buckets.get(k),'REPEAT');reject(x,'REPEAT');}else buckets.set(k,x);
-   }
    for(const f of files){
     if(!await foreground()||round!==r)return;
     const x={file:f};data.push(x);
     try{
      Object.assign(x,await reader.readInvoice(f));
      if(!await foreground()||round!==r)return;
-     const same=records?[]:people.filter(p=>reader.matchInvoice(x,{mode:'student_id',ref:p.id},registry));
-     if(records){
-      x.person=reader.matchInvoice(x,records.get(x.oid),registry);
-      if(!x.person)reject(x,'ROSTER');else x.selected=true;
-     }else if(same.length===1){x.candidate=same[0];}
-     else reject(x,'PERSON');
-     unique('n'+x.issued.slice(0,4)+'/'+x.number,x);
-     unique('o'+x.oid+'/'+x.start.slice(0,7),x);
-     if(records)delete x.oid;
-     if(x.person||x.candidate)unique('p'+(x.person||x.candidate).id+'/'+x.start.slice(0,7),x);
+     const same=people.filter(p=>reader.matchInvoice(x,{mode:'student_id',ref:p.id},registry));
+     if(same.length===1)x.candidate=same[0];else reject(x,'PERSON');
     }catch(e){reject(x,errors[e.message]?e.message:'FORMAT');}
     progress.value=data.length;
     notify(L('Provjereno ','Checked ')+data.length+' / '+files.length);
@@ -168,7 +270,7 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
  const pending=x=>!x.sent&&(x.reason||!x.person||x.error);
  const candidates=()=>data.filter(x=>x.selected&&x.person&&!x.reason&&!x.sent);
  function counts(){
-  const n=candidates().length,bad=data.filter(pending).length;
+  enableBatch();const n=candidates().length,bad=data.filter(pending).length;
   send.disabled=locked||!!checking||!n||!tick.checked;send.textContent=L('Pošalji odabrane','Send selected')+' ('+n+')';
   summary.replaceChildren(tag(L('Odabrano ','Selected ')+n,'good'),tag(L('Za provjeru ','Review ')+bad,bad?'warm':''),tag(L('Dostavljeno ','Delivered ')+data.filter(x=>x.sent).length),
    button(filter==='all'?L('Samo za provjeru','Review only'):L('Prikaži sve','Show all'),()=>{filter=filter==='all'?'bad':'all';paging=0;draw();}));
@@ -248,7 +350,7 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
   return L('Dostavljeno','Delivered');
  }
  async function deliver(){
-  const jobs=candidates();if(saving||locked||checking||!tick.checked||!jobs.length)return;
+  const jobs=candidates();if(saving||locked||checking||batchBusy||!tick.checked||!jobs.length)return;
   if(!window.confirm(L('Dostaviti odabrane račune i obavijestiti primatelje? Broj računa – ','Deliver selected invoices and notify recipients? Invoice count – ')+jobs.length))return;
   lock(true);progress.max=jobs.length;progress.value=0;tick.checked=false;
   let completed=0,offset=0,stop=false;
@@ -270,7 +372,7 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
    if(await foreground()){
     const n=jobs.filter(j=>j.sent).length;
     const t=L('Potvrđena dostava ','Delivery confirmed ')+n+' / '+jobs.length;
-    notify(t,n!==jobs.length);result.textContent=t;draw();skip=0;search.value='';statusFilter.value='all';closePane();void log();
+    notify(t,n!==jobs.length);result.textContent=t;draw();skip=0;search.value='';statusFilter.value='all';closePane();void log();void loadBatches();
    }
   }
  }
@@ -281,13 +383,13 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
   const d=Object.fromEntries(parts.map(({type,value})=>[type,value]));return d.year+'-'+d.month+'-'+d.day;
  };
  let pane=null,saving=false;
- function closePane(){pane?.node.remove();pane=null;}
+ function closePane(){pane?.node.remove();pane=null;enableBatch();}
  function openPayment(x,line){
-  if(locked||checking||saving||!alive()||!line.isConnected||!canPay(x))return;
+  if(batchBusy||locked||checking||saving||!alive()||!line.isConnected||!canPay(x))return;
   closePane();
   const node=stack(),methods=tools(),description=minor(''),when=el('label','d-label'),day=el('input','d-field');
   node.classList.add('rap-confirm');methods.classList.add('rap-methods');
-  const current=pane={x,node,kind:''};
+  const current=pane={x,node,kind:''};enableBatch();
   const subject=el('strong','',x.person+' · '+eur(x.cents));
   day.type='date';day.min=x.issued;day.max=todayHR();day.required=true;
   when.append(el('span','',L('Datum uplate s izvoda','Payment date on statement')),day);when.hidden=true;
@@ -316,6 +418,7 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
    });
    pick.setAttribute('aria-pressed','false');methods.append(pick);
   }
+  if(x.test)node.append(tag(L('TEST · Bez stvarne naplate','TEST · No real payment'),'warm'));
   node.append(subject,minor(L('Račun ','Invoice ')+x.invoice_no+' · '+dateFmt(x.period_start,{month:'long',year:'numeric'})),
    el('strong','',L('Kako je račun plaćen?','How was the invoice paid?')),methods,description,when,
    minor(L('Dormsy bilježi uplatu i šalje obavijest studentu. Potvrđena uplata ne može se poništiti u aplikaciji.','Dormsy records the payment and notifies the student. A confirmed payment cannot be undone in the app.')),
@@ -369,7 +472,7 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
   }
  }
  async function checkDraft(id){
-  if(locked||checking||!alive())return;
+  if(batchBusy||locked||checking||!alive())return;
   checking=id;probeResults.delete(id);paintChecks();counts();
   let result;
   try{
@@ -415,7 +518,7 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
    }
    if(!x.withdrawn_at&&!x.paid_at){
     const remove=button(x.sent_at?L('Povuci','Withdraw'):L('Odustani od nacrta','Discard draft'),async()=>{
-     if(saving||locked||checking||!window.confirm(x.person+' · '+x.invoice_no+'\n'+L('Povući račun? Već preuzete kopije ostaju na uređajima.','Withdraw this invoice? Previously downloaded copies remain on devices.')))return;
+     if(batchBusy||saving||locked||checking||!window.confirm(x.person+' · '+x.invoice_no+'\n'+L('Povući račun? Već preuzete kopije ostaju na uređajima.','Withdraw this invoice? Previously downloaded copies remain on devices.')))return;
      remove.disabled=true;
      const s=await rpc('igk_rent_withdraw',{p_id:x.id});if(!await foreground())return;
      if(s.error?.message==='RENT_ALREADY_PAID'){
@@ -424,10 +527,10 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
      }
      toast(s.data===true?L('Račun je povučen.','Invoice withdrawn.'):L('Povlačenje nije potvrđeno. Provjeri evidenciju.','Not confirmed. Check history.'),s.data!==true);
      if(s.data===true){const entry=data.find(k=>k.number===x.invoice_no&&k.start===x.period_start);if(entry){entry.sent='';entry.selected=false;entry.error=L('Povučen','Withdrawn');tick.checked=false;draw();}}
-     void log();
+     void log();void loadBatches();
     });extras.push(remove);
    }
-   const line=row(recent,x.person+' · '+eur(x.cents),x.invoice_no+' · '+(x.sent_at&&!x.withdrawn_at?L('Dostavljeno ','Delivered '):'')+stamp(x.withdrawn_at||x.sent_at||x.created_at),...extras);
+   const line=row(recent,(x.test===true?'TEST · ':'')+x.person+' · '+eur(x.cents),x.invoice_no+' · '+(x.sent_at&&!x.withdrawn_at?L('Dostavljeno ','Delivered '):'')+stamp(x.withdrawn_at||x.sent_at||x.created_at),...extras);
    if(pane?.x.id===x.id)line.after(pane.node);
    if(x.paid_at){
     const role=x.recorded_role==='admin'?L('Administracija','Administration'):L('Recepcija','Reception');
@@ -450,24 +553,24 @@ window.DormsyRentAdmin=({client,uid,rpc,L,el,btn,host,tools,stack,tag,row,card,m
  search.oninput=()=>{logToken++;closePane();recent.replaceChildren();nav.replaceChildren();clearTimeout(logTimer);logTimer=setTimeout(()=>{if(alive()){skip=0;void log();}},300);};
  const update=async (_valid,changes)=>{
   if(['sync','check','rent','people'].some(k=>changes.has(k))){
-   await Promise.all([summaryRead(),locked?null:log()]);
+   await Promise.all([summaryRead(),locked||batchBusy?null:log(),loadBatches()]);
   }
  };
- update.paid=()=>{if(!alive()||saving)return;anchor=true;search.value='';statusFilter.value='paid';statusFilter.onchange();};
+ update.paid=()=>{if(!alive()||saving||batchBusy)return;archive.open=true;anchor=true;search.value='';statusFilter.value='paid';statusFilter.onchange();};
  update.checkAccess=queryHistory;
  update.suspend=()=>{
   if(hold||disposed)return;
   hold=new Promise(resolve=>{wake=resolve;});
-  clearTimeout(logTimer);logToken++;summaryVersion++;totals.replaceChildren();
+  batchSeq++;clearTimeout(logTimer);logToken++;summaryVersion++;totals.replaceChildren();
   recent.replaceChildren();nav.replaceChildren();
  };
  update.resume=r=>{
   if(disposed)return;
-  renderHistory(r);release();void summaryRead();
+  renderHistory(r);release();void summaryRead();void loadBatches();
  };
  update.dispose=()=>{
-  disposed=true;closePane();probeResults.clear();clearTimeout(logTimer);logToken++;
-  pdfs.value='';csv.value='';clear();main.remove();release();
+  disposed=true;batchSeq++;closePane();probeResults.clear();clearTimeout(logTimer);logToken++;
+  pdfs.value='';clear();main.remove();release();
  };
  return update;
 };

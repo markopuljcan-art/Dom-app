@@ -1,4 +1,4 @@
-/* Dormsy V2.9.1 · IGK reception */
+/* Dormsy V2.9.3 · IGK reception */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),root=new URL('./',document.currentScript.src),site=document.body.dataset.site,role=document.body.dataset.role,view=document.body.dataset.restoredView;
 const lang=()=>window.DORM_I18N?.language()||'hr',L=(hr,en)=>lang()==='en'?en:hr;
@@ -711,6 +711,7 @@ function openRent(p){
   const top=wrap('rp-head',name,el('strong','rp-amount',money(x.cents)));
   const info=minor(L('Br. ','No. ')+x.number+' · '+L('Rok ','Due ')+dateFmt(x.due));
   const box=wrap('rp-bill',top,info);
+  if(x.test)box.append(tag(L('TEST · Bez stvarne naplate','TEST · No real payment'),'warm'));
   box.append(tag(x.paid_at?L('Plaćeno','Paid'):L('Bez evidentirane uplate','No payment recorded'),x.paid_at?'good':'warm'));
   return box;
  }
@@ -740,7 +741,7 @@ function openRent(p){
   selection={x,k};tell();
   const box=bill(x);
   const title=el('strong','rp-question',method(k)+' · '+money(x.cents));
-  const note=minor(k==='cash'?
+  const note=minor(x.test?L('Probna uplata. Ne primaj novac i ne koristi POS uređaj.','Test only. Do not collect cash or use a payment terminal.'):k==='cash'?
    L('Potvrdi tek kad primiš puni iznos u gotovini.','Confirm only after receiving the full amount in cash.'):
    L('Potvrdi tek kad POS uređaj odobri plaćanje. Dormsy samo bilježi uplatu.','Confirm only after POS approval. Dormsy only records the payment.'));
   const cancel=action(L('Odustani','Cancel'),()=>{showList();refresh.focus();});
