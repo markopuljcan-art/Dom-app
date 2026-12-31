@@ -1,4 +1,4 @@
-/* Dormsy V2.9.1 · IGK admin */
+/* Dormsy V2.9.1.1 · IGK admin */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),root=new URL('./',document.currentScript.src),site=document.body.dataset.site,role=document.body.dataset.role,view=document.body.dataset.restoredView;
 const lang=()=>window.DORM_I18N?.language()||'hr',L=(hr,en)=>lang()==='en'?en:hr;
@@ -459,7 +459,7 @@ function setMode(){
 }
 const scopes={rent:['people','rent'],
  home:['laundry','dryers','playstation','people','cards','expenses','issues','inventory','schedule','shifts'],
- finance:['people','expenses','shifts'],stats:['laundry','dryers','playstation','cards','issues','inventory'],gym:['people','shifts','expenses','schedule'],
+ finance:['people','expenses','shifts','rent'],stats:['laundry','dryers','playstation','cards','issues','inventory'],gym:['people','shifts','expenses','schedule'],
  staff:['people','shifts','audit'],students:['people','cards'],custody:['cards','people','playstation','inventory'],
  laundry:['laundry','schedule','people'],dryers:['dryers','schedule','people'],closures:['schedule'],newClosure:['schedule'],
  inventory:['inventory','people'],activities:['schedule','inventory','laundry','dryers','playstation','cards'],prices:['schedule'],
@@ -537,7 +537,7 @@ function connectDesk(){
 const captions={
  home:['Stanje u domu i financije teretane','Residence status and gym finances'],
  rent:['Dostava računa i pregled uplata na recepciji IGK-a','Invoice delivery and payments at IGK reception'],
- finance:['Uplate, storna i evidentirani troškovi teretane','Gym payments, reversals and recorded expenses'],
+ finance:['Uplate za smještaj i promet teretane prema datumu naplate','Rent receipts and gym transactions by payment date'],
  stats:['Korištenje usluga i opreme u odabranom razdoblju','Use of services and equipment over the selected period'],
  students:['Podaci o studentima, domskim iskaznicama i članarinama','Student details, residence cards and memberships'],
  staff:['Računi zaposlenika, ovlasti i primopredaje teretane','Staff accounts, permissions and gym handovers'],
@@ -757,9 +757,64 @@ function dashboard(){
   await Promise.all(jobs);
  };
 }
+// IGK smještaj. Zbrajamo iznose u centima samo za potvrđene dane naplate.
+function rentReport(result,range){
+ const r=result?.data;
+ if(result?.error||!r||r.start!==range.p_from||r.end!==range.p_to||
+    !Array.isArray(r.days)||r.days.length>days(r.start,r.end))return null;
+ const fields=['payments','cash_count','card_count','total','cash','card'];
+ const totals=Object.fromEntries(fields.map(k=>[k,0]));
+ let last='';
+ for(const d of r.days){
+  if(!d||typeof d.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||
+     d.date<r.start||d.date>r.end||d.date<=last||!Number.isFinite(Date.parse(d.date))||add(d.date,0)!==d.date||
+     !fields.every(k=>Number.isSafeInteger(d[k])&&d[k]>=0)||
+     d.payments===0||d.cash_count+d.card_count!==d.payments||d.cash+d.card!==d.total||
+     ['cash','card'].some(k=>d[k]<d[k+'_count']||(!d[k+'_count']&&d[k])))return null;
+  last=d.date;
+  for(const k of fields){totals[k]+=d[k];if(!Number.isSafeInteger(totals[k]))return null;}
+ }
+ return {...r,totals};
+}
+function showRentFinance(h,r){
+ const open=h.querySelector('details')?.open;
+ h.replaceChildren();
+ if(!r)return failed(h);
+ const totals=r.totals,cols=wrap('rf-figures');
+ cols.setAttribute('aria-live','polite');cols.setAttribute('aria-atomic','true');
+ for(const k of ['total','cash','card']){
+  const title=k==='total'?L('Ukupno naplaćeno','Total collected'):tender(k);
+  const count=totals[k==='total'?'payments':k+'_count'];
+  const desc=L('Broj uplata','Payments')+' · '+num(count);
+  cols.append(wrap('rf-'+k,el('span','',title),el('strong','',eur(totals[k])),minor(desc)));
+ }
+ h.append(cols);
+ if(!r.days.length){
+  h.append(minor(L('U odabranom razdoblju na recepciji nema evidentiranih uplata za smještaj.','No rent payments were recorded at reception in this period.')));
+  return;
+ }
+ const keys=['cash','card','total'];
+ const heads=[L('Datum naplate','Payment date'),L('Broj uplata','Payments'),tender('cash'),tender('card'),L('Ukupno','Total')];
+ const rows=r.days.map(d=>[d.date,d.payments,...keys.map(k=>(d[k]/100).toFixed(2).replace('.',lang()==='hr'?',':'.'))]);
+ const csv=exportButton('smjestaj-EUR-'+r.start+'-'+r.end,heads.map((s,i)=>i>1?s+' (EUR)':s),rows);
+ csv.setAttribute('aria-label',L('Preuzmi dnevne uplate za smještaj u CSV-u','Download daily rent payments as CSV'));
+ const details=el('details','d-extra'),body=stack();
+ details.append(el('summary','',L('Uplate po danima','Payments by day')),body);
+ details.open=!!open;
+ body.append(wrap('rf-explain',minor(L('Prikazani su dani kad je recepcija evidentirala uplatu.','Only days with payments recorded at reception are shown.')),csv));
+ table(body,heads,r.days.slice().reverse().map(d=>[dateFmt(d.date),num(d.payments),...keys.map(k=>eur(d[k]))]));
+ for(const row of body.querySelectorAll('tbody tr')){
+  for(let i=1;i<heads.length;i++)row.cells[i].dataset.label=heads[i];
+ }
+ h.append(details);
+}
 function financePage(){
- const get=period(),summary=stack();host.append(summary);
- const p=card(host,L('Promet','Transactions'),'finance'),sel=choices([['payments',L('Uplate i storna','Payments and reversals')],['expenses',L('Troškovi','Expenses')],['corrections',L('Ispravci recepcije','Reception corrections')]]);
+ const get=period(),summary=stack(),receipts=stack();
+ const rent=card(host,L('Smještaj','Accommodation'),'rent',jump('rent',L('Otvori račune','View invoices')));
+ rent.classList.add('rf-rent');rent.append(receipts);
+ const gymTitle=el('h2','',L('Teretana','Gym'));gymTitle.prepend(icon('gym'));
+ host.append(stack(wrap('d-cardtop rf-gym',gymTitle),summary));
+ const p=card(host,L('Promet teretane','Gym transactions'),'finance'),sel=choices([['payments',L('Uplate i storna','Payments and reversals')],['expenses',L('Troškovi','Expenses')],['corrections',L('Ispravci recepcije','Reception corrections')]]);
  const area=stack();p.append(field(L('Evidencija','Ledger'),sel),area);let log;
  function choose(){
   area.replaceChildren();
@@ -770,10 +825,35 @@ function financePage(){
   },sel.value==='payments'?[allOpt(),['cash',tender('cash')],['card',tender('card')],['month',payType('month')],['single',payType('single')],['void',L('Storna','Reversals')]]:[allOpt()]);
  }
  choose();sel.onchange=()=>{choose();reload('filter');};
- const draw=signature();
+ let draw=signature(),drawRent=signature(),periodKey='',rentPending=false,gymPending=false;
  return async(valid,changes)=>{
-  const dates=get(),jobs=[log(valid,dates,sel.value)];
-  if(!changes.has('filter')&&!changes.has('page'))jobs.push(rpc('igk_admin_finance',dates).then(r=>{if(valid()){const x=readReport(r,dates,true);draw(x,()=>financePanel(summary,x));}}));
+  const dates=get(),key=dates.p_from+'/'+dates.p_to,jobs=[];
+  const changed=key!==periodKey;
+  if(changed){
+   periodKey=key;draw=signature();drawRent=signature();
+   const loading=()=>minor(L('Učitavanje…','Loading…'));
+   receipts.replaceChildren(loading());summary.replaceChildren(loading());
+  }
+  // Novi odabir može prekinuti prethodni zahtjev. Ne ostavljaj iznose za stari raspon.
+  if(changed||rentPending||['sync','check','clock','period','rent'].some(k=>changes.has(k))){
+   rentPending=true;
+   jobs.push(rpc('igk_rent_finance',dates).then(result=>{
+    if(!valid())return;
+    rentPending=false;
+    const r=rentReport(result,dates);
+    drawRent(r,()=>showRentFinance(receipts,r));
+   }));
+  }
+  const onlyRent=changes.size===1&&changes.has('rent');
+  if(changed||!onlyRent||gymPending)jobs.push(log(valid,dates,sel.value));
+  if(changed||gymPending||[...changes].some(k=>!['rent','filter','page'].includes(k))){
+   gymPending=true;
+   jobs.push(rpc('igk_admin_finance',dates).then(r=>{
+    if(!valid())return;
+    gymPending=false;
+    const x=readReport(r,dates,true);draw(x,()=>financePanel(summary,x));
+   }));
+  }
   await Promise.all(jobs);
  };
 }

@@ -1,0 +1,42 @@
+/* Dormsy · Financije IGK */
+.rf-figures{
+ display:grid;grid-template-columns:1.2fr 1fr 1fr;align-items:stretch;
+ border-radius:14px;background:var(--wash);font-variant-numeric:tabular-nums
+}
+.rf-figures>div{display:grid;align-content:center;min-width:0;padding:16px 22px;gap:4px}
+.rf-figures .rf-total{border-radius:14px;background:var(--mint);color:var(--good)}
+.rf-figures span{font-size:14px;color:var(--muted);font-weight:600}
+.rf-figures strong{font-size:clamp(20px,2vw,26px);font-weight:700;line-height:1.25;letter-spacing:-.7px;overflow-wrap:anywhere}
+.rf-figures .rf-total strong{font-size:clamp(25px,2.4vw,32px)}
+.rf-total :is(span,.d-minor){color:inherit}
+.rf-figures .d-minor{font-size:13px}
+.rf-card{position:relative}
+.rf-card:before{content:"";position:absolute;inset:18% auto 18% 0;width:1px;background:var(--line)}
+.rf-rent .d-extra{min-width:0}
+.rf-rent summary{cursor:pointer;width:fit-content}
+.rf-explain{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.rf-rent .a-table :is(td,th):not(:first-child){text-align:right}
+.rf-gym{margin:5px 0 2px}
+@media(max-width:720px){
+ .rf-figures{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .rf-figures>div{padding:14px}
+ .rf-figures .rf-total{grid-column:1/-1}
+ .rf-rent .d-cardtop{gap:8px}
+}
+@media(max-width:365px){
+ .rf-figures>div{padding:12px 9px}
+ .rf-figures .d-minor{font-size:12px}
+}
+/* Na užim zaslonima svaki dan stane u dva reda. */
+@media(max-width:680px){
+ .rf-rent .a-table,.rf-rent tbody{display:block}
+ .rf-rent thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .rf-rent tbody tr{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-top:1px solid var(--line)}
+ .rf-rent tbody tr:first-child{border-top:0}
+ .rf-rent .a-table tbody td:nth-child(n){grid-column:span 2;display:block;min-width:0;padding:10px 6px;border:0;text-align:center;font-weight:600;line-height:1.4}
+ .rf-rent .a-table tbody td:nth-child(-n+2){grid-column:span 3;background:var(--wash);padding-inline:10px}
+ .rf-rent .a-table tbody td:first-child{text-align:left}
+ .rf-rent .a-table tbody td:nth-child(2){text-align:right}
+ .rf-rent .a-table tbody td[data-label]:before{display:block;content:attr(data-label);font-size:12px;font-weight:500;color:var(--muted)}
+ .rf-rent .a-table tbody td:nth-child(2):before{display:inline;content:attr(data-label) " · "}
+}
