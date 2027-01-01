@@ -1,4 +1,4 @@
-/* Dormsy 2.9.3 | IGK, student. Staff and Trsat use their existing entry point. */
+/* Dormsy 2.10.0 | IGK, student. Staff and Trsat use their existing entry point. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),root=new URL('./',document.currentScript.src),site=document.body.dataset.site,role=document.body.dataset.role,view=document.body.dataset.restoredView;
 if(site!=="igk"||role!=="student")return;
@@ -238,7 +238,9 @@ function login(reason=''){hide();const u=new URL('index.html',root);if(reason)u.
 function dest(a){return new URL((a.residenceId==='trsat'?'trsat/':'')+({student:'mainpage.html',reception:'recepcija.html',admin:'admin.html'}[a.role]),root).href;}
 function validKey(k){if(typeof k!=='string')return false;if(/^sb_publishable_[A-Za-z0-9_-]+$/.test(k))return !k.includes('REPLACE_ME');try{let p=k.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(p.padEnd(Math.ceil(p.length/4)*4,'='))).role==='anon';}catch{return false;}}
 function init(){const c=window.DOM_AUTH_CONFIG;try{const u=new URL(c.url);if(u.protocol!=='https:'||!u.hostname.endsWith('.supabase.co')||u.pathname!=='/'||u.search||u.hash||u.username||u.password||!validKey(c.key))throw Error();sessionStorage.setItem(sk+'-check','1');sessionStorage.removeItem(sk+'-check');if(!window.DormsySecurity)throw Error('SECURITY_INIT');client=window.supabase.createClient(u.origin,c.key,{auth:{storage:sessionStorage,storageKey:sk,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});window.DormsySecurity.attach(client);client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'&&!signingOut){serial++;login('expired');}});return true;}catch{gateMsg('Prijava nije dostupna. Provjeri konfiguraciju i vezu.','Authentication unavailable. Check your connection and configuration.',true);return false;}}
-async function logout(){signingOut=true;serial++;hide();gateMsg('Odjava…','Signing out…');let ok=false;try{ok=!(await timed(()=>client.auth.signOut({scope:'local'}),AUTH_TIMEOUT)).error;}catch{}finally{try{sessionStorage.removeItem(sk);}catch{}login(ok?'':'logoutError');}}
+async function logout(){signingOut=true;serial++;hide();
+ try{await timed(()=>Promise.resolve(window.DormsyAlerts?.logout(rpc)),1800);}catch{}
+ gateMsg('Odjava…','Signing out…');let ok=false;try{ok=!(await timed(()=>client.auth.signOut({scope:'local'}),AUTH_TIMEOUT)).error;}catch{}finally{try{sessionStorage.removeItem(sk);}catch{}login(ok?'':'logoutError');}}
 async function verify(){
  const seq=++serial,deadline=Date.now()+AUTH_TIMEOUT;
  const check=task=>timed(task,Math.max(1,deadline-Date.now()));
@@ -386,11 +388,19 @@ function buildHeader(){
     if(compact&&toolbar.parentElement===compact)compact.append(toolbar);
     setTheme();
 }
+let unreadRequest=0;
 async function refreshUnread(){
  const badge=$('da-unread');if(!badge||!ready||role!=='student')return;
- const seq=serial;try{const {count,error}=await readRequest(()=>client.from('notifications').select('id',{count:'exact',head:true}).eq('residence_id',site).eq('student_id',account.id).is('read_at',null));
- if(seq!==serial||!ready)return;badge.hidden=!!error||!count;badge.textContent=count>99?'99+':String(count||0);
- }catch{if(seq===serial)badge.hidden=true;}
+ const seq=serial,ticket=++unreadRequest;
+ try{
+  const {count,error,data}=await readRequest(()=>client.from('notifications')
+   .select('id,source_id,event_type,event_key,created_at',{count:'exact'})
+   .eq('residence_id',site).eq('student_id',account.id).is('read_at',null)
+   .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(8));
+  if(seq!==serial||ticket!==unreadRequest||!ready||error)return;
+  badge.hidden=!count;badge.textContent=count>99?'99+':String(count||0);
+  window.DormsyAlerts?.observe(data);
+ }catch{}
 }
 // Student-specific UI. Realtime events are hints, never trusted records.
 let pageUpdate=null,diningRefresh=null,writing=false,notifyRead=0,reminding=false,scopeOwner=null,hasCurrentGym=false;
@@ -421,6 +431,7 @@ const euros=c=>new Intl.NumberFormat(lang()==='en'?'en-IE':'hr-HR',{style:'curre
 const my=(table,columns,fn=q=>q)=>query(table,columns,q=>fn(q.eq('student_id',account.id)));
 const stateError=(host,again)=>{host.dataset.failed='1';host.replaceChildren(minor(L('Podatke trenutačno nije moguće učitati.','Data is temporarily unavailable.')));if(again)host.append(command(L('Pokušaj ponovno','Try again'),again));};
 function resetStudent(){
+ window.DormsyAlerts?.clear();unreadRequest++;
  if(view==='profile'||view==='board')$('restored-module')?.replaceChildren();
  pageUpdate=diningRefresh=liveGymRead=null;hasCurrentGym=false;notifyRead++;
  $('student-message')?.remove();$('da-header-notices')?.remove();
@@ -727,8 +738,10 @@ function setupProfile(host){
  const tools=group(go(L('Teretana','Gym'),'teretana.html'),go(L('Moje rezervacije','My bookings'),'moje-rezervacije.html'));
  tools.firstChild.prepend(profileIcon('gym'));tools.lastChild.prepend(profileIcon('calendar'));
  const pay=profileFold(L('Uplate za teretanu','Gym payments'),'payment');info.append(pay);
- const settings=profileFold(L('Obavijesti u aplikaciji','In-app notifications'),'bell');
+ const settings=profileFold(L('Obavijesti','Notifications'),'bell');
  settings.id='obavijesti';const mount=el('div');
+ const pushOwner=account.id,pushSequence=serial;
+ window.DormsyAlerts?.mount(settings,rpc,()=>ready&&serial===pushSequence&&account?.id===pushOwner);
  settings.append(minor(L('Odaberi što želiš primati i koliko ranije želiš podsjetnik.','Choose what to receive and when you want reminders.')),mount);
  const exit=command(L('Odjavi se','Sign out'),logout);exit.prepend(profileIcon('logout'));
  const foot=group(exit);foot.classList.add('id-exit');

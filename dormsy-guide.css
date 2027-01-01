@@ -1,0 +1,74 @@
+/* Dormsy. Keep the existing visual language of the active role. */
+html body #restored-app .ds-help {
+  display:inline-flex!important; align-items:center!important;justify-content:center!important;flex-shrink:0;
+  width:40px;height:40px;line-height:1!important;cursor:pointer; padding:0!important;
+}
+html body #restored-app .ds-help svg{width:21px!important;height:21px!important;display:block!important;fill:none;stroke:none}
+html body #restored-app .ds-help svg circle:last-child{fill:currentColor;stroke:none}
+html body #restored-app .ds-help svg :is(path,circle:first-child){stroke:currentColor;fill:none}
+html body #restored-app .da-header-actions > .ds-help{order:3!important}
+html body #restored-app #da-header-notices .ds-help {margin-left:auto;min-width:36px;width:36px;height:36px;min-height:36px}
+html body #restored-app #da-header-notices .ds-help + button{margin-left:0!important}
+html.ds-locked,html.ds-locked body{overflow:hidden!important;overscroll-behavior:none!important;scroll-behavior:auto!important}
+html body #restored-app :is(.tile,.d-tile).ds-highlight{transform:translateY(-3px) scale(1.015)!important;box-shadow:0 12px 28px #0f37572c!important}
+html body .ds-tour,html body .ds-alert{
+ --ds-bg:#fff;--ds-ink:#102942;--ds-muted:#485f72;--ds-soft:#e4eff4;--ds-brand:#096f88;--ds-on:#fff;--ds-pin:#38c8ca;
+ font:500 15px/1.48 var(--da-header-font,system-ui,-apple-system,sans-serif);text-align:left;color:var(--ds-ink);
+}
+html body[data-role=reception] .ds-tour{--ds-brand:#354450;--ds-pin:#d1e4f4;--ds-soft:#e9edf0;--ds-ink:#1f2932;--ds-muted:#4a5862}
+html[data-theme=dark] body .ds-tour,html[data-theme=dark] body .ds-alert{--ds-bg:#192734;--ds-ink:#f4f9ff;--ds-muted:#c6d6e2;--ds-soft:#334857;--ds-brand:#8be3e2;--ds-on:#10363d}
+html[data-theme=dark] body[data-role=reception] .ds-tour{--ds-brand:#dbe7f0;--ds-on:#142132;--ds-bg:#1e2832}
+html body dialog.ds-tour[open]{
+ display:block!important;position:fixed!important; inset:0!important; width:100vw!important;height:100vh!important;height:100dvh!important;
+ max-width:none!important;max-height:none!important;margin:0!important; padding:0!important;border:0!important;
+ border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:hidden!important;backdrop-filter:none!important;
+}
+html body .ds-tour::backdrop{background:transparent!important;backdrop-filter:none!important}
+.ds-tour *,.ds-alert *{box-sizing:border-box}
+html body .ds-halo{position:absolute;pointer-events:none;border:2px solid #fff;box-shadow:0 0 0 3px var(--ds-pin),0 0 0 200vmax rgba(7,19,34,.71)}
+html body .ds-tour .ds-tip{position:absolute;width:min(342px,100vw - 28px);margin:0;padding:17px 20px 19px;background:var(--ds-bg);color:var(--ds-ink);
+  border-radius:20px;box-shadow:0 15px 44px #071a3540;overflow:auto;overscroll-behavior:contain}
+html body .ds-tour .ds-head,html body .ds-tour .ds-foot{display:flex;align-items:center;gap:8px;justify-content:space-between}
+html body .ds-tour .ds-step{font-weight:770;font-size:12px;letter-spacing:.085em;text-transform:uppercase;color:var(--ds-brand)}
+html body .ds-tour .ds-title{color:var(--ds-ink)!important;font:800 22px/1.22 var(--da-header-font,system-ui);letter-spacing:-.035em;margin:5px 0 7px;text-align:left}
+html body .ds-tour .ds-text{font:500 14px/1.54 var(--da-header-font,system-ui);color:var(--ds-muted);margin:0;max-width:none;text-align:left}
+html body .ds-tour button,html body .ds-alert button{font:700 14px/1 var(--da-header-font,system-ui);border:0;border-radius:11px;background:transparent;box-shadow:none;color:var(--ds-muted);min-height:40px;cursor:pointer;padding:0 12px;width:auto;min-width:0;margin:0;display:grid;place-items:center}
+html body .ds-tour .ds-quit,html body .ds-alert button{font:400 25px/1 system-ui;padding:0;width:36px;min-height:36px;margin:-5px -7px -4px 0}
+html body .ds-tour .ds-track{height:4px;background:var(--ds-soft);border-radius:8px;margin:17px 0}
+.ds-track>div{height:100%;border-radius:inherit;background:var(--ds-brand);transition:width .18s ease}
+html body .ds-tour button[hidden]{display:none!important}
+html body .ds-tour .ds-skip{padding-left:4px;padding-right:4px;font-weight:600;font-size:13px}
+html body .ds-tour .ds-back{background:var(--ds-soft);margin-left:auto;color:var(--ds-ink)}
+html body .ds-tour .ds-next{background:var(--ds-brand);color:var(--ds-on);padding:0 20px}
+html body .ds-tour button:focus-visible,html body .ds-help:focus-visible,html body .ds-alert :focus-visible{outline:3px solid var(--ds-pin,#0298ac)!important;outline-offset:2px}
+html body .ds-tour button:hover,html body .ds-alert button:hover{filter:brightness(.93);text-decoration:underline}
+html body .ds-alert{position:fixed;right:max(15px,env(safe-area-inset-right));top:max(18px,env(safe-area-inset-top));z-index:2147482000;
+ display:flex;align-items:center;gap:16px;border:1px solid var(--ds-soft);border-left:5px solid var(--ds-brand);
+ border-radius:16px;box-shadow:0 12px 35px #0b284330;background:var(--ds-bg);width:min(360px,100% - 30px);padding:15px 18px}
+html body .ds-alert a{flex:auto;min-width:0;display:grid;color:inherit;text-decoration:none}
+html body .ds-alert span{font-size:13px;color:var(--ds-brand)}
+html body .ds-alert a:hover span{text-decoration:underline}
+html body #ds-push{background:transparent;border:1px solid #8296a555;border-radius:16px; padding:16px; margin:12px 0 18px}
+html body #ds-push p{font-size:14px;line-height:1.55;margin:6px 0 10px;color:inherit}
+html body #ds-push .ds-status{font-weight:650}
+html body .ds-buttons{display:flex;gap:9px;flex-wrap:wrap}
+html body #ds-push button{width:auto;min-height:42px}
+@media(max-width:700px){
+ html body #restored-app :is(.da-header-actions,#actions){flex-wrap:wrap!important;gap:5px!important}
+ html body #restored-app .da-header-actions>.da-header-icon{min-width:34px!important;min-height:36px!important;width:36px!important;height:36px!important}
+ html body #restored-app #actions .ds-help{width:38px;min-width:38px}
+ html body .ds-tour .ds-tip{padding:15px 16px}
+}
+@media(max-width:460px){
+ html body #restored-app .da-header-actions>[data-da-header-kind=logout] .da-header-text{display:none!important}
+ html body #restored-app .da-header-actions>[data-da-header-kind=logout]{padding:0!important;width:36px!important;min-width:36px!important}
+}
+@media(max-height:500px){
+ html body .ds-tour .ds-tip{padding:10px 16px}
+ html body .ds-tour .ds-title{font-size:18px;margin:2px 0 4px}
+ html body .ds-tour .ds-text{font-size:13px}
+ html body .ds-tour .ds-track{margin:8px 0}
+}
+@media(prefers-reduced-motion:no-preference){.ds-alert,.ds-tour .ds-tip{animation:ds-in .18s ease-out}}
+@keyframes ds-in{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){html body #restored-app .ds-highlight,.ds-track>div{transition:none!important}}
