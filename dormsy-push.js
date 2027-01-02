@@ -53,6 +53,42 @@
    else document.getElementById('racuni')?.dispatchEvent(new Event('rent-focus'));
   });
  }
+ // Restore only an existing, opted-in device owned by the verified student.
+ // Never prompt, subscribe, or reconnect a device that was switched off.
+ const resumeFlag='dormsy.igk.push.checked';
+ let restoring;
+ async function reconnect(sub, api, valid, status, publicKey){
+  if(!status?.mine || status.enabled || Notification.permission!=='granted' || !valid())return status;
+  const key=publicKey || (await api('config'))?.publicKey;
+  if(!key || !valid())return status;
+  const old=sub.options?.applicationServerKey;
+  if(old){
+   const wanted=decode(key), previous=new Uint8Array(old);
+   if(wanted.length!==previous.length || !wanted.every((v,i)=>previous[i]===v))return status;
+  }
+  return api('on',{...describe(sub),key});
+ }
+ async function resume(rpc,valid){
+  if(restoring)return;
+  try{
+   if(!supported() || Notification.permission!=='granted' || sessionStorage.getItem(resumeFlag))return;
+   restoring=(async()=>{
+    const sub=(await current())?.sub;
+    if(!sub || !valid())return;
+    const api=async(action,device={})=>{
+     if(!valid())throw Error('SESSION');
+     const r=await rpc('igk_push_device',{p_action:action,p_device:device});
+     if(!valid() || r.error || !r.data)throw Error('PUSH');
+     return r.data;
+    };
+    const status=await api('status',{endpoint:sub.endpoint});
+    const result=await reconnect(sub,api,valid,status);
+    if(valid() && result?.enabled)sessionStorage.setItem(resumeFlag,'1');
+   })();
+   await restoring;
+  }catch{ /* The profile can retry without blocking the dashboard. */ }
+  finally{restoring=null;}
+ }
  function mount(box,rpc,valid){
   const area=node('section','ds-push');area.id='ds-push';
   const head=node('strong','',L('Obavijesti na uređaju','Device notifications'));
@@ -112,7 +148,10 @@
    }
    if(!supported()){state.textContent=L('Ovaj preglednik ne podržava push. Poruke su dostupne na zvoncu.','Push is not supported here. Use the bell to check your messages.');return;}
    const {publicKey}=await api('config'),sub=(await current())?.sub;
-   const status=sub&&publicKey?await api('status',{endpoint:sub.endpoint}):null;
+   let status=sub&&publicKey?await api('status',{endpoint:sub.endpoint}):null;
+   if(status?.mine && !status.enabled && window.DormsyStudentSession?.active()){
+    status=await reconnect(sub,api,open,status,publicKey);
+   }
    if(!open())return;
    if(status?.enabled&&Notification.permission==='granted'){
     state.textContent=L('Uključeno na ovom uređaju. Objave prate postavku „Nove objave doma”.','Enabled here. Posts follow your “New residence announcements” setting.');
@@ -137,6 +176,7 @@
   box.addEventListener('toggle',()=>{if(box.open&&open()&&!loaded){loaded=true;read().catch(failure);}});
  }
  async function logout(rpc){
+  try{sessionStorage.removeItem(resumeFlag);}catch{}
   if(!supported())return;
   try{
    const info=await current();if(!info)return;
@@ -148,5 +188,5 @@
    for(const n of await reg.getNotifications())n.close();
   }catch{}
  }
- window.DormsyAlerts=Object.freeze({mount,observe,clear,logout});
+ window.DormsyAlerts=Object.freeze({mount,observe,clear,logout,resume});
 })();

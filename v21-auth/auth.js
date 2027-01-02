@@ -61,7 +61,7 @@
     void window.DormsyConnection?.checkFailure();
     return true;
   }
-  function setBusy(v){busy=v;if($('submit'))$('submit').disabled=v||!client;if($('logout'))$('logout').disabled=v||!client;}
+  function setBusy(v){busy=v;if($('remember-student'))$('remember-student').disabled=v;if($('submit'))$('submit').disabled=v||!client;if($('logout'))$('logout').disabled=v||!client;}
   function hideAccount(){account=null;user=null;if($('account-content')){$('account-content').hidden=true;for(const id of ['person','account-email','site','role'])$(id).textContent='';for(const node of document.querySelectorAll('[data-person-name]'))node.textContent='';}if($('auth-gate'))$('auth-gate').hidden=false;}
   function destination(a){const page={student:'mainpage.html',reception:'recepcija.html',admin:'admin.html'}[a.role];return new URL((a.residenceId==='trsat'?'trsat/':'')+page,appRoot).href;}
   function safeAccount(a,u){return a && a.status==='ok' && a.id===u.id && sites.includes(a.residenceId) && roles.includes(a.role);}
@@ -84,7 +84,7 @@
     return true;
   }
   async function endSession(){try{const {error}=await client.auth.signOut({scope:'local'});return !error;}catch{return false;}finally{clearLocal();}}
-  async function check({login=false}={}) {
+  async function check({login=false,submitted=false}={}) {
     const id=++generation;
     hideAccount();
     if(offline()){setBusy(false);if($('retry'))$('retry').hidden=false;return;}
@@ -101,6 +101,9 @@
       if(id!==generation)return;
       if(ae)throw ae;
       if(!safeAccount(a,ud.user)){await endSession();if(login)notify('denied');else redirectLogin('denied');return;}
+      if(submitted && mode==='login' && a.role==='student'){
+        window.DormsyStudentSession?.remember(a,$('remember-student')?.checked===true);
+      }
       if(login || document.body.dataset.site!==a.residenceId || document.body.dataset.role!==a.role){location.replace(destination(a));return;}
       account=a;user=ud.user;notify();$('account-content').hidden=false;if($('auth-gate'))$('auth-gate').hidden=true;
     }catch{if(id===generation){hideAccount();notify('network');if($('retry'))$('retry').hidden=false;}}
@@ -108,6 +111,7 @@
   }
   for(const el of document.querySelectorAll('[data-lang]'))el.addEventListener('click',()=>{lang=el.dataset.lang;save('dom-app-language',lang);render();});
   $('theme').addEventListener('click',()=>{theme=theme==='dark'?'light':'dark';save('dom-app-login-theme',theme);render();});
+  if (mode==='login' && window.DormsyStudentSession?.resume()) return;
   render();if(!setup())return;
   window.addEventListener('dormsy:offline',()=>{
     if(protectedPage && !account){generation++;hideAccount();setBusy(false);notify('offline');}
@@ -123,7 +127,7 @@
     $('login-form').addEventListener('submit',async e=>{
       e.preventDefault();if(busy||offline())return;setBusy(true);notify('','signing');
       const password=$('password').value;$('password').value='';$('password').type='password';$('show-password').setAttribute('aria-pressed','false');
-      try{const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password});if(error){notify(!error.status||error.status>=500?'network':'invalid');return;}window.DormsySecurity.reset();await check({login:true});}
+      try{const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password});if(error){notify(!error.status||error.status>=500?'network':'invalid');return;}window.DormsySecurity.reset();await check({login:true,submitted:true});}
       catch{notify('network');}finally{setBusy(false);}
     });
     if(['denied','expired','logoutError'].includes(reason)){notify(reason);setBusy(false);}else check({login:true});

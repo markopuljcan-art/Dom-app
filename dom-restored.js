@@ -260,8 +260,14 @@ function gateMsg(hr,en,retry=false){put('restored-gate-msg',L(hr,en));$('restore
 function login(reason=''){hide();const u=new URL('index.html',root);if(reason)u.searchParams.set('reason',reason);location.replace(u.href);}
 function dest(a){return new URL((a.residenceId==='trsat'?'trsat/':'')+({student:'mainpage.html',reception:'recepcija.html',admin:'admin.html'}[a.role]),root).href;}
 function validKey(k){if(typeof k!=='string')return false;if(/^sb_publishable_[A-Za-z0-9_-]+$/.test(k))return !k.includes('REPLACE_ME');try{let p=k.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(p.padEnd(Math.ceil(p.length/4)*4,'='))).role==='anon';}catch{return false;}}
-function init(){const c=window.DOM_AUTH_CONFIG;try{const u=new URL(c.url);if(u.protocol!=='https:'||!u.hostname.endsWith('.supabase.co')||u.pathname!=='/'||u.search||u.hash||u.username||u.password||!validKey(c.key))throw Error();sessionStorage.setItem(sk+'-check','1');sessionStorage.removeItem(sk+'-check');if(!window.DormsySecurity)throw Error('SECURITY_INIT');client=window.supabase.createClient(u.origin,c.key,{auth:{storage:sessionStorage,storageKey:sk,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});window.DormsySecurity.attach(client);client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'&&!signingOut){serial++;login('expired');}});return true;}catch{gateMsg('Prijava nije dostupna. Provjeri konfiguraciju i vezu.','Authentication unavailable. Check your connection and configuration.',true);return false;}}
-async function logout(){signingOut=true;serial++;hide();gateMsg('Odjava…','Signing out…');let ok=false;try{ok=!(await timed(()=>client.auth.signOut({scope:'local'}),AUTH_TIMEOUT)).error;}catch{}finally{try{sessionStorage.removeItem(sk);}catch{}login(ok?'':'logoutError');}}
+let studentSession;
+function init(){const c=window.DOM_AUTH_CONFIG;try{const u=new URL(c.url);if(u.protocol!=='https:'||!u.hostname.endsWith('.supabase.co')||u.pathname!=='/'||u.search||u.hash||u.username||u.password||!validKey(c.key))throw Error();sessionStorage.setItem(sk+'-check','1');sessionStorage.removeItem(sk+'-check');if(!window.DormsySecurity)throw Error('SECURITY_INIT');
+ if(role==='student' && window.DormsyStudentSession){
+  studentSession=window.DormsyStudentSession.studentPage(()=>{serial++;login('expired');});
+ }
+ const storage=studentSession?.auth || {storage:sessionStorage,storageKey:sk};
+ client=window.supabase.createClient(u.origin,c.key,{auth:{...storage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});window.DormsySecurity.attach(client);client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'&&!signingOut){serial++;login('expired');}});return true;}catch{gateMsg('Prijava nije dostupna. Provjeri konfiguraciju i vezu.','Authentication unavailable. Check your connection and configuration.',true);return false;}}
+async function logout(){signingOut=true;serial++;hide();gateMsg('Odjava…','Signing out…');let ok=false;try{ok=!(await timed(()=>client.auth.signOut({scope:'local'}),AUTH_TIMEOUT)).error;}catch{}finally{try{if(studentSession)studentSession.clear();else sessionStorage.removeItem(sk);}catch{}login(ok?'':'logoutError');}}
 async function verify(){
  const seq=++serial,deadline=Date.now()+AUTH_TIMEOUT;
  const check=task=>timed(task,Math.max(1,deadline-Date.now()));
@@ -274,13 +280,16 @@ async function verify(){
  gateMsg('Provjera računa…','Checking account…');
  try{
   const session=await check(()=>client.auth.getSession());
-  if(seq!==serial)return;if(session.error)throw session.error;if(!session.data.session)return login('expired');
+  if(seq!==serial)return;if(session.error)throw session.error;if(!session.data.session){studentSession?.clear();return login('expired');}
   const {data:ud,error:ue}=await check(()=>client.auth.getUser());
   if(seq!==serial)return;if(ue||!ud?.user){if(ue&&(!ue.status||ue.status===429||ue.status>=500))throw ue;return logout();}
   const {data:a,error:ae}=await check(()=>client.rpc('get_my_account'));
   if(seq!==serial)return;if(ae)throw ae;
   if(!a||a.status!=='ok'||a.id!==ud.user.id||!roles.includes(a.role)||!['igk','trsat'].includes(a.residenceId)){await logout();return;}
+  // A saved student login can never become a persistent staff login.
+  if(studentSession?.existing && a.role!=='student'){await logout();return;}
   if(a.role!==role||a.residenceId!==site){location.replace(dest(a));return;}
+  if(studentSession?.upgrade?.(a)){location.reload();return;}
   account=a;user=ud.user;ready=true;
   gymStream=startGymStream();
   if(gymStream)await gymStream.begin();
