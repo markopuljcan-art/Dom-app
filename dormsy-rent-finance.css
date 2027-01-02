@@ -1,33 +1,13 @@
-/* Dormsy · Financije IGK */
-.rf-figures{
- display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;align-items:stretch;
- border-radius:14px;background:var(--wash);font-variant-numeric:tabular-nums
-}
-.rf-figures>div{display:grid;align-content:center;min-width:0;padding:16px clamp(12px,1.3vw,22px);gap:4px}
-.rf-figures .rf-total{border-radius:14px;background:var(--mint);color:var(--good)}
-.rf-figures span{font-size:14px;color:var(--muted);font-weight:600}
-.rf-figures strong{font-size:clamp(20px,2vw,26px);font-weight:700;line-height:1.25;letter-spacing:-.7px;overflow-wrap:anywhere}
-.rf-figures .rf-total strong{font-size:clamp(25px,2.4vw,32px)}
-.rf-total :is(span,.d-minor){color:inherit}
-.rf-figures .d-minor{font-size:13px}
-.rf-card,.rf-bank{position:relative}
-.rf-card:before,.rf-bank:before{content:"";position:absolute;inset:18% auto 18% 0;width:1px;background:var(--line)}
+/* Dormsy · Financije IGK · V2.10.2 */
+.rf-heading{margin:5px 0 2px}
+.rf-rent .d-half>.d-stack{align-content:stretch}
+.rf-rent .d-half>.d-stack:last-child>.d-card{align-content:space-between}
+.rf-rent .a-meter .d-between{flex-wrap:wrap;row-gap:2px}
+.rf-rent .a-meter strong{margin-inline-start:auto}
+.rf-rent .bank .a-track i{background:#8764a2}
+html[data-theme=dark] .rf-rent .bank .a-track i{background:#bfabdf}
 .rf-rent .d-extra{min-width:0}
-.rf-rent summary{cursor:pointer;width:fit-content}
-.rf-explain{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .rf-rent .a-table :is(td,th):not(:first-child){text-align:right}
-.rf-gym{margin:5px 0 2px}
-@media(max-width:840px){
- .rf-figures{grid-template-columns:repeat(2,minmax(0,1fr))}
- .rf-figures>div{padding:14px}
- .rf-figures .rf-total strong{font-size:22px}
- .rf-card:before{display:none}
- .rf-rent .d-cardtop{gap:8px}
-}
-@media(max-width:365px){
- .rf-figures>div{padding:12px 9px}
- .rf-figures .d-minor{font-size:12px}
-}
 /* Na užim zaslonima su iznosi grupirani po danima. */
 @media(max-width:825px){
  .rf-rent .a-table,.rf-rent tbody{display:block}
@@ -48,5 +28,3 @@
  .rf-rent .a-table tbody td:nth-child(2n+3){text-align:left;padding-left:10px}
  .rf-rent .a-table tbody td:nth-child(2n+4){text-align:right;padding-right:10px}
 }
-
-.rf-explain .d-btn{flex-shrink:0}

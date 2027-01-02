@@ -1,4 +1,4 @@
-/* Dormsy V2.9.2 · IGK admin */
+/* Dormsy V2.10.2 · IGK admin */
 (()=>{'use strict';
 const $=id=>document.getElementById(id),root=new URL('./',document.currentScript.src),site=document.body.dataset.site,role=document.body.dataset.role,view=document.body.dataset.restoredView;
 const lang=()=>window.DORM_I18N?.language()||'hr',L=(hr,en)=>lang()==='en'?en:hr;
@@ -843,40 +843,66 @@ function showRentFinance(h,r){
  const open=h.querySelector('details')?.open;
  h.replaceChildren();
  if(!r)return failed(h);
- const totals=r.totals,cols=wrap('rf-figures');
- cols.setAttribute('aria-live','polite');cols.setAttribute('aria-atomic','true');
- for(const k of ['total','cash','card','bank']){
-  const title=k==='total'?L('Ukupno naplaćeno','Total collected'):k==='bank'?L('Banka','Bank transfer'):tender(k);
-  const count=totals[k==='total'?'payments':k+'_count'];
-  const desc=L('Broj uplata','Payments')+' · '+num(count);
-  cols.append(wrap('rf-'+k,el('span','',title),el('strong','',eur(totals[k])),minor(desc)));
+ const {totals,days:paidDays,start,end}=r;
+ const {total,payments}=totals,span=days(start,end);
+ const m=kpis(h,[
+  [L('Ukupno naplaćeno','Total collected'),eur(total),L('Gotovina, kartice i banka','Cash, card and bank')],
+  [L('Prosječna uplata','Average payment'),eur(payments?total/payments:null),L('Po plaćenom računu','Per paid invoice')],
+  [L('Dnevni prosjek','Daily average'),eur(total/span),L('Uključuje dane bez uplata','Includes days without payments')],
+  [L('Broj uplata','Payments'),num(payments),L('Dani s uplatama','Days with payments')+' · '+paidDays.length+'\u00a0/\u00a0'+span]
+ ]);
+ m.firstChild.classList.add('a-highlight');
+
+ const [left,right]=split(h);
+ const flow=card(left,L('Prihod od smještaja','Accommodation receipts'),'finance');
+ // Rent only returns dates with payments. Keep the same time axis as the gym.
+ const byDate=new Map(paidDays.map(d=>[d.date,d.total]));
+ const series=Array.from({length:span},(_,i)=>{
+  const date=add(start,i);
+  return {date,total:byDate.get(date)??0};
+ });
+ chart(flow,series,'total',eur);
+ flow.append(minor(!payments
+  ?L('U odabranom razdoblju nema evidentiranih uplata za smještaj.','No rent payments were recorded in this period.')
+  :L('Za bankovne uplate vrijedi datum s izvoda. Za gotovinu i kartice vrijedi datum evidencije.','Bank transfers use the statement date. Cash and card payments use the date recorded.')));
+
+ const methods=card(right,L('Način plaćanja','Payment methods'),'items');
+ const bank=L('Banka','Bank transfer');
+ const plural=new Intl.PluralRules(lang()==='hr'?'hr':'en');
+ for(const k of ['cash','card','bank']){
+  const n=totals[k+'_count'],type=plural.select(n);
+  const count=num(n)+' '+L(type==='few'?'uplate':'uplata',type==='one'?'payment':'payments');
+  meter(methods,(k==='bank'?bank:tender(k))+' · '+count,totals[k],total,eur(totals[k]),k);
  }
- h.append(cols);
- if(!r.days.length){
-  h.append(minor(L('U odabranom razdoblju nema evidentiranih uplata za smještaj.','No rent payments were recorded in this period.')));
-  return;
- }
+
  const keys=['cash','card','bank','total'];
- const heads=[L('Datum naplate','Payment date'),L('Broj uplata','Payments'),tender('cash'),tender('card'),L('Banka','Bank transfer'),L('Ukupno','Total')];
- const rows=r.days.map(d=>[d.date,d.payments,...keys.map(k=>(d[k]/100).toFixed(2).replace('.',lang()==='hr'?',':'.'))]);
- const csv=exportButton('smjestaj-EUR-'+r.start+'-'+r.end,heads.map((s,i)=>i>1?s+' (EUR)':s),rows);
+ const heads=[L('Datum naplate','Payment date'),L('Broj uplata','Payments'),tender('cash'),tender('card'),bank,L('Ukupno','Total')];
+ const rows=paidDays.map(d=>[d.date,d.payments,...keys.map(k=>(d[k]/100).toFixed(2).replace('.',lang()==='hr'?',':'.'))]);
+ const csv=exportButton('smjestaj-EUR-'+start+'-'+end,heads.map((s,i)=>i>1?s+' (EUR)':s),rows);
  csv.setAttribute('aria-label',L('Preuzmi dnevne uplate za smještaj u CSV-u','Download daily rent payments as CSV'));
+ csv.disabled=!payments;
+ const list=card(h,L('Po danima · EUR','Daily · EUR'),'stats',csv);
  const details=el('details','d-extra'),body=stack();
- details.append(el('summary','',L('Uplate po danima','Payments by day')),body);
+ details.append(el('summary','',L('Prikaži dnevne iznose','Show daily amounts')),body);
  details.open=!!open;
- body.append(wrap('rf-explain',minor(L('Za bankovne uplate vrijedi datum s izvoda. Za gotovinu i kartice vrijedi datum evidencije.','Bank transfers use the statement date. Cash and card payments use the date recorded.')),csv));
- table(body,heads,r.days.slice().reverse().map(d=>[dateFmt(d.date),num(d.payments),...keys.map(k=>eur(d[k]))]));
+ table(body,heads,paidDays.slice().reverse().map(d=>[dateFmt(d.date),num(d.payments),...keys.map(k=>eur(d[k]))]));
  for(const row of body.querySelectorAll('tbody tr')){
   for(let i=1;i<heads.length;i++)row.cells[i].dataset.label=heads[i];
  }
- h.append(details);
+ list.append(details);
 }
 function financePage(){
  const get=period(),summary=stack(),receipts=stack();
- const rent=card(host,L('Smještaj','Accommodation'),'rent',jump('rent',L('Otvori račune','View invoices')));
- rent.classList.add('rf-rent');rent.append(receipts);
- const gymTitle=el('h2','',L('Teretana','Gym'));gymTitle.prepend(icon('gym'));
- host.append(stack(wrap('d-cardtop rf-gym',gymTitle),summary));
+ function section(key,title,content,side){
+  const heading=el('h2','',title);
+  heading.prepend(icon(key));
+  const block=stack(wrap('d-cardtop rf-heading',heading,side),content);
+  block.classList.add('rf-'+key);
+  host.append(block);
+ }
+ receipts.setAttribute('aria-live','polite');
+ section('rent',L('Smještaj','Accommodation'),receipts,jump('rent',L('Otvori račune','View invoices')));
+ section('gym',L('Teretana','Gym'),summary);
  const p=card(host,L('Promet teretane','Gym transactions'),'finance'),sel=choices([['payments',L('Uplate i storna','Payments and reversals')],['expenses',L('Troškovi','Expenses')],['corrections',L('Ispravci recepcije','Reception corrections')]]);
  const area=stack();p.append(field(L('Evidencija','Ledger'),sel),area);let log;
  function choose(){
