@@ -136,13 +136,13 @@ function start(origin,inbox){
  const top=inbox?scroller.scrollTop:scrollY;
  const d=el('dialog','ds-tour'),halo=el('div','ds-halo'),box=el('section','ds-tip');
  const heading=el('h2','ds-title'),desc=el('p','ds-text'),eyebrow=el('span','ds-step'),track=el('div','ds-track'),meter=el('div','');
- const head=el('div','ds-head'),foot=el('div','ds-foot'),live=el('div','ds-live');
+ const head=el('div','ds-head'),foot=el('div','ds-foot'),live=el('div','ds-live'),copy=el('div','ds-copy');
  const quit=button('ds-quit','×',()=>close()),back=button('ds-back',L('Natrag','Back'),()=>move(-1)),next=button('ds-next','',()=>move(1));
  quit.setAttribute('aria-label',L('Zatvori vodič','Close guide'));quit.title=quit.getAttribute('aria-label');
  const skip=button('ds-skip',L('Preskoči','Skip'),()=>close());
- let index=0,frame=0,target=null,prior='',closing=false;
+ let index=0,frame=0,target=null,prior='',closing=false,lastW=0,lastH=0;
  d.setAttribute('aria-label',L('Vodič kroz Dormsy','Dormsy guide'));live.setAttribute('aria-live','polite');live.setAttribute('aria-atomic','true');
- track.append(meter);head.append(eyebrow,quit);foot.append(skip,back,next);live.append(heading,desc);box.append(head,live,track,foot);d.append(halo,box);
+ track.append(meter);head.append(eyebrow,quit);foot.append(skip,back,next);copy.append(heading,desc);live.append(copy);box.append(head,live,track,foot);d.append(halo,box);
  document.body.append(d);
  const lock=document.documentElement,wasLocked=lock.classList.contains('ds-locked');
  function close(restore=true){
@@ -151,46 +151,62 @@ function start(origin,inbox){
   d.close();d.remove();
   if(restore){scroller.scrollTo({top,behavior:'instant'});if(origin.isConnected)origin.focus({preventScroll:true});}
  }
+ // One clock drives the page, spotlight and guide. Interruptions continue from the
+ // last visible frame, even when Next is followed by Back before the move ends.
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi));
+ const mix=(a,b,t)=>a+(b-a)*t;
+ const ease=t=>t*t*(3-2*t);
+ const px=n=>Math.round(n*100)/100+'px';
+ const readTop=()=>inbox?scroller.scrollTop:window.scrollY;
+ const scrollToTop=y=>scroller.scrollTo({top:y,behavior:'instant'});
+ const grid=n=>n?.matches('.tile,.d-tile');
+ let scene=null,flight=null,oldText=null,rowY=null,ideal=0,bodyHeight=0,corner=0;
  function move(diff){
   const n=index+diff;
   if(n<0)return;if(n>=rows.length){close();return;}
   index=n;paint(diff);
  }
- function paint(dir=1){
-  const row=rows[index],n=find(row.s);
-  if(!n){if((dir<0&&index===0)||index===rows.length-1)return close();return move(dir);}
-  target?.classList.remove('ds-highlight');target=n;target.classList.add('ds-highlight');
-  eyebrow.textContent=L('Vodič','Guide')+'   '+(index+1)+' / '+rows.length;
-  heading.textContent=row.title;desc.textContent=row.body;
-  back.hidden=index===0;skip.hidden=index===rows.length-1;
-  next.textContent=index===rows.length-1?L('Gotovo','Done'):L('Dalje','Next');
-  meter.style.width=((index+1)/rows.length*100)+'%';
-  box.style.maxHeight='';box.scrollTop=0;prior='';
-  const r=n.getBoundingClientRect(),h=d.clientHeight,limit=Math.max(60,h-box.offsetHeight-44);
-  const desired=Math.max(16,(h-Math.min(limit,r.height)-box.offsetHeight-20)/2);
-  if(inbox)n.scrollIntoView({block:'center',behavior:'instant',inline:'nearest'});
-  else if(r.top<15||r.bottom>h-15||Math.max(h-r.bottom,r.top)<box.offsetHeight+32)
-   window.scrollBy({top:r.top-desired,behavior:'instant'});
-  position();
-  next.focus({preventScroll:true});
-  if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&live.animate)
-   live.animate([{opacity:.25,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:170});
+ function measure(){
+  box.style.maxHeight='';live.style.height='';
+  bodyHeight=copy.offsetHeight;
+  ideal=box.scrollHeight+2;
+  corner=Math.min(28,(parseFloat(getComputedStyle(target).borderTopLeftRadius)||8)+4);
  }
- function position(){
-  const r=target.getBoundingClientRect(),w=d.clientWidth,h=d.clientHeight;
-  const key=[w,h,r.left,r.top,r.width,r.height,box.scrollHeight].join('/');
-  if(prior===key)return;prior=key;
-  const clamp=(v,l,u)=>Math.max(l,Math.min(v,u));
+ function destination(r,h,start,stayOnRow,prefer){
+  const page=inbox?scroller:document.scrollingElement;
+  const max=Math.max(0,page.scrollHeight-page.clientHeight);
+  if(inbox){
+   const bounds=scroller.getBoundingClientRect();
+   const center=(r.top+r.bottom-bounds.top-bounds.bottom)/2;
+   return clamp(start+center,0,max);
+  }
+  const cap=h-ideal-38-r.height;
+  let y=r.top;
+  if(stayOnRow&&scene){
+   // Keep the controls within reach while moving between rows of tiles.
+   const line=rowY??(scene.y+4);
+   y=prefer==='bottom'?clamp(line,ideal+38,h-16-r.height):clamp(line,16,cap);
+   // Ignore the few pixels of lift from the hover effect.
+   if(Math.abs(y-r.top)<8)y=r.top;
+  }else if(r.top<15||r.bottom>h-15||Math.max(h-r.bottom,r.top)<ideal+33||
+      (prefer==='top'&&r.top>cap&&cap>16)){
+   const size=Math.min(Math.max(60,h-ideal-44),r.height);
+   const margin=Math.max(16,(h-size-ideal-20)/2);
+   y=prefer==='bottom'?Math.max(16,h-margin-size):margin;
+  }
+  return clamp(start+r.top-y,0,max);
+ }
+ function layout(r,w,h,shift,prefer){
   const pad=4,margin=14,space=14;
-  const x=clamp(r.left-pad,5,w-6),y=clamp(r.top-pad,5,h-6);
-  const right=clamp(r.right+pad,x+1,w-5),bottom=clamp(r.bottom+pad,y+1,h-5);
-  const radius=parseFloat(getComputedStyle(target).borderTopLeftRadius)||8;
+  const x=clamp(r.left-pad,5,w-6),y=clamp(r.top+shift-pad,5,h-6);
+  const right=clamp(r.right+pad,x+1,w-5),bottom=clamp(r.bottom+shift+pad,y+1,h-5);
   const bw=box.offsetWidth;
-  let left=clamp((x+right-bw)/2,margin,w-bw-margin),tt,side='';
-  const ideal=box.scrollHeight+2;
+  let left=w<=520?(w-bw)/2:clamp((x+right-bw)/2,margin,w-bw-margin),tt,side='';
   let endY=bottom;
-  if(h-bottom>=ideal+margin+space){side='top';tt=bottom+space;}
-  else if(y>=ideal+margin+space){side='bottom';tt=y-space-ideal;}
+  const below=h-bottom>=ideal+margin+space,above=y>=ideal+margin+space;
+  if(below&&!(prefer==='bottom'&&above)){side='top';tt=bottom+space;}
+  else if(above){side='bottom';tt=y-space-ideal;}
   else if(x>bw+margin+space||w-right>bw+space+margin){
    left=x>bw+margin+space?x-space-bw:right+space;
    tt=clamp((y+bottom-ideal)/2,margin,h-margin-ideal);
@@ -198,15 +214,103 @@ function start(origin,inbox){
    if(y>h/2&&y>h-bottom){side='bottom';tt=Math.max(margin,y-ideal-space);}
    else{side='top';endY=Math.max(y+Math.min(50,r.height),Math.min(bottom,h-ideal-margin-space));tt=endY+space;}
   }
-  const bh=side==='bottom'?y-space-tt:h-tt-margin;
-  Object.assign(halo.style,{left:x+'px',top:y+'px',width:right-x+'px',height:endY-y+'px',borderRadius:Math.min(28,radius+pad)+'px'});
-  Object.assign(box.style,{left:left+'px',top:tt+'px',maxHeight:Math.max(80,bh)+'px'});
-  box.dataset.side=side;box.style.setProperty('--pin',clamp((x+right)/2-left,24,bw-24)+'px');
+  const limit=side==='bottom'?y-space-tt:h-tt-margin;
+  return {x,y,width:right-x,height:endY-y,radius:corner,left,tt,side,
+    limit:Math.max(80,limit),bodyHeight,opacity:1};
  }
- function loop(){
+ function draw(s){
+  const translate=(x,y)=>'translate3d('+px(x)+','+px(y)+',0)';
+  halo.style.transform=translate(s.x,s.y);
+  halo.style.width=px(s.width);halo.style.height=px(s.height);halo.style.borderRadius=px(s.radius);
+  box.style.transform=translate(s.left,s.tt);box.style.maxHeight=px(s.limit);
+  box.style.opacity=String(s.opacity);box.dataset.side=s.side;
+  scene=s;
+ }
+ function cleanText(){
+  oldText?.remove();oldText=null;
+  live.style.height='';copy.style.opacity='';copy.style.transform='';
+ }
+ function paint(dir=1){
+  const row=rows[index],n=find(row.s);
+  if(!n){if((dir<0&&index===0)||index===rows.length-1)return close();return move(dir);}
+  const from=scene,animate=!!from&&!reduce.matches,tiles=grid(target)&&grid(n);
+  const prefer=from?.side||'';
+  flight=null;prior='';
+  const lastCopy=oldText&&Number(oldText.style.opacity)>Number(copy.style.opacity)?oldText:copy;
+  const previous=animate?lastCopy.cloneNode(true):null;
+  cleanText();
+  target?.classList.remove('ds-highlight');target=n;target.classList.add('ds-highlight');
+  eyebrow.textContent=L('Vodič','Guide')+'   '+(index+1)+' / '+rows.length;
+  heading.textContent=row.title;desc.textContent=row.body;
+  back.hidden=index===0;skip.hidden=index===rows.length-1;
+  next.textContent=index===rows.length-1?L('Gotovo','Done'):L('Dalje','Next');
+  meter.style.width=((index+1)/rows.length*100)+'%';
+  box.scrollTop=0;measure();
+  const r=n.getBoundingClientRect(),w=d.clientWidth,h=d.clientHeight,scroll=readTop();
+  const goal=destination(r,h,scroll,tiles,prefer);
+  if(!tiles)rowY=grid(n)?r.top+scroll-goal:null;
+  if(!animate){
+   scrollToTop(goal);draw(layout(n.getBoundingClientRect(),w,h,0,prefer));
+  }else{
+   const to=layout(r,w,h,scroll-goal,prefer);
+   const distance=Math.max(Math.abs(scroll-goal),Math.hypot(to.x-from.x,to.y-from.y));
+   const ms=clamp(265+distance*.21,290,470);
+   oldText=previous;oldText.classList.add('ds-outgoing');oldText.setAttribute('aria-hidden','true');
+   live.append(oldText);live.style.height=px(from.bodyHeight);copy.style.opacity='0';
+   flight={start:performance.now(),ms,from,scroll,goal,dir,w,h,prefer,
+    oldOpacity:Number(previous.style.opacity||1)};
+   draw(from);
+  }
+  next.focus({preventScroll:true});
+ }
+ function travel(t){
+  const a=flight,{from,dir}=a;
+  const p=clamp((t-a.start)/a.ms,0,1),k=ease(p);
+  const y=mix(a.scroll,a.goal,k);
+  // Project the last measured bounds into the final viewport. Reading before
+  // writing avoids a synchronous layout for every intermediate scroll offset.
+  const current=readTop(),r=target.getBoundingClientRect();
+  const to=layout(r,a.w,a.h,current-a.goal,a.prefer);
+  const s={...to};
+  for(const key of ['x','y','width','height','radius','left','tt','limit','bodyHeight'])
+   s[key]=mix(from[key],to[key],k);
+  // If the card has to change sides, dissolve across the gap instead of
+  // dragging a solid panel over the very control being explained.
+  if(from.side!==to.side){
+   const exit=p<.42,u=ease(exit?p/.42:(p-.42)/.58);
+   const anchor=exit?from:to;
+   s.side=anchor.side;s.tt=anchor.tt+(anchor.side==='bottom'?-8:8)*(exit?u:1-u);
+   s.left=anchor.left;s.limit=anchor.limit;s.opacity=exit?from.opacity*(1-u):u;
+  }else s.opacity=mix(from.opacity,1,k);
+  const fade=ease(clamp(p/.42,0,1)),enter=ease(clamp((p-.27)/.69,0,1));
+  if(Math.abs(y-current)>.35||p===1)scrollToTop(y);
+  draw(s);live.style.height=px(s.bodyHeight);
+  oldText.style.opacity=String(a.oldOpacity*(1-fade));
+  oldText.style.transform='translate3d('+px(-dir*9*fade)+',0,0)';
+  copy.style.opacity=String(enter);copy.style.transform='translate3d('+px(dir*10*(1-enter))+',0,0)';
+  if(p===1){cleanText();flight=null;prior='';}
+ }
+ function loop(t=performance.now()){
   if(closing)return;
   if(app.hidden||!origin.isConnected||!visible(target)||document.hidden)return close(false);
-  position();frame=requestAnimationFrame(loop);
+  const w=d.clientWidth,h=d.clientHeight;
+  if(flight&&(reduce.matches||flight.w!==w||flight.h!==h)){
+   cleanText();flight=null;prior='';measure();
+   scrollToTop(destination(target.getBoundingClientRect(),h,readTop(),false,scene.side));
+  }
+  if(flight)travel(t);
+  else{
+   const r=target.getBoundingClientRect(),key=[w,h,r.left,r.top,r.width,r.height,copy.offsetHeight].join('/');
+   if(prior!==key){
+    prior=key;
+    if(w!==lastW||h!==lastH||copy.offsetHeight!==bodyHeight){
+     if(lastW&&(lastW!==w||lastH!==h))rowY=null;
+     lastW=w;lastH=h;measure();
+    }
+    draw(layout(r,w,h,0,scene.side));
+   }
+  }
+  frame=requestAnimationFrame(loop);
  }
  d.oncancel=e=>{e.preventDefault();close();};
  d.onkeydown=e=>{
